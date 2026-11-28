@@ -91,6 +91,15 @@ object RepositoryModule {
     fun provideExportRepository(exportDao: ExportDao): ExportRepository {
         return ExportRepositoryImpl(exportDao)
     }
+
+    @Provides
+    @Singleton
+    fun provideClinicalRepository(
+        clinicalProfileDao: ClinicalProfileDao,
+        medicationDao: MedicationDao,
+    ): ClinicalRepository {
+        return ClinicalRepositoryImpl(clinicalProfileDao, medicationDao)
+    }
 }
 
 @Module

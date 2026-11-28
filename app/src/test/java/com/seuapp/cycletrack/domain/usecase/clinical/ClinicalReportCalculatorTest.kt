@@ -1,0 +1,147 @@
+package com.seuapp.cycletrack.domain.usecase.clinical
+
+import com.seuapp.cycletrack.domain.model.Cycle
+import com.seuapp.cycletrack.domain.model.Symptom
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalReportInput
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+/**
+ * Valida o ClinicalReportCalculator num cenário com ciclos irregulares e sintomas
+ * condicionais (endometriose), cobrindo os 4 blocos do relatório.
+ */
+class ClinicalReportCalculatorTest {
+
+    private val userId = "u1"
+    private val periodStart = LocalDate.of(2026, 1, 1)
+    private val periodEnd = LocalDate.of(2026, 3, 31)
+
+    private fun symptom(
+        date: LocalDate,
+        category: String,
+        name: String = "",
+        value: Double? = null,
+        notes: String = "",
+        severity: Int = 2,
+    ) = Symptom(
+        id = "$category-$name-$date",
+        userId = userId,
+        date = date,
+        name = name,
+        category = category,
+        severity = severity,
+        notes = notes,
+        value = value,
+    )
+
+    private fun cycle(start: LocalDate) =
+        Cycle.createManual(userId, start, periodLength = 5, previousCycleLength = 28)
+
+    private fun buildInput(): ClinicalReportInput {
+        val cycles = listOf(
+            cycle(LocalDate.of(2026, 1, 1)),   // -> gap 40 até o próximo
+            cycle(LocalDate.of(2026, 2, 10)),  // -> gap 23 até o próximo
+            cycle(LocalDate.of(2026, 3, 5)),
+        )
+        val symptoms = listOf(
+            // Fluxo (menstruação de fato) por ciclo: C1=3, C2=2, C3=1 -> média 2.0
+            symptom(LocalDate.of(2026, 1, 1), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_MODERATE),
+            symptom(LocalDate.of(2026, 1, 2), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_HEAVY),
+            symptom(LocalDate.of(2026, 1, 3), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_LIGHT),
+            symptom(LocalDate.of(2026, 2, 10), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_MODERATE),
+            symptom(LocalDate.of(2026, 2, 11), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_LIGHT),
+            symptom(LocalDate.of(2026, 3, 5), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_HEAVY),
+            // Dor
+            symptom(LocalDate.of(2026, 1, 2), ClinicalCatalog.CAT_PAIN, value = 7.0),
+            symptom(LocalDate.of(2026, 1, 3), ClinicalCatalog.CAT_PAIN, value = 9.0),
+            symptom(LocalDate.of(2026, 2, 15), ClinicalCatalog.CAT_PAIN, value = 3.0),
+            symptom(LocalDate.of(2026, 3, 6), ClinicalCatalog.CAT_PAIN, value = 6.0),
+            // Analgésico
+            symptom(LocalDate.of(2026, 1, 2), ClinicalCatalog.CAT_MEDICATION_TODAY, "Analgésico"),
+            symptom(LocalDate.of(2026, 3, 6), ClinicalCatalog.CAT_MEDICATION_TODAY, "Analgésico"),
+            // Impacto na rotina (crise)
+            symptom(LocalDate.of(2026, 1, 3), ClinicalCatalog.CAT_ROUTINE_IMPACT, ClinicalCatalog.IMPACT_ER),
+            // GI em 3 dias distintos
+            symptom(LocalDate.of(2026, 1, 5), ClinicalCatalog.CAT_GASTROINTESTINAL, "Inchaço abdominal severo"),
+            symptom(LocalDate.of(2026, 1, 6), ClinicalCatalog.CAT_GASTROINTESTINAL, "Inchaço abdominal severo"),
+            symptom(LocalDate.of(2026, 1, 7), ClinicalCatalog.CAT_GASTROINTESTINAL, "Inchaço abdominal severo"),
+            // Localização da dor em 2 dias
+            symptom(LocalDate.of(2026, 1, 5), ClinicalCatalog.CAT_PAIN_LOCATION, "Pélvica"),
+            symptom(LocalDate.of(2026, 1, 6), ClinicalCatalog.CAT_PAIN_LOCATION, "Pélvica"),
+            // Nota (crise por texto)
+            symptom(LocalDate.of(2026, 2, 20), ClinicalCatalog.CAT_NOTE, notes = "dor forte à noite"),
+            // Fora do período (deve ser ignorado)
+            symptom(LocalDate.of(2025, 12, 20), ClinicalCatalog.CAT_PAIN, value = 10.0),
+        )
+        return ClinicalReportInput(
+            periodStart = periodStart,
+            periodEnd = periodEnd,
+            conditions = listOf(ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS),
+            irregularCycle = false,
+            medications = emptyList(),
+            cycles = cycles,
+            symptoms = symptoms,
+        )
+    }
+
+    @Test
+    fun `KPIs tratam ciclos irregulares com media e min-max observados`() {
+        val r = ClinicalReportCalculator.build(buildInput())
+        assertEquals(3, r.summary.cyclesAnalyzed)
+        assertEquals(32, r.summary.averageCycleLength) // (40 + 23) / 2 = 31.5 -> 32
+        assertEquals(23, r.summary.minCycleLength)
+        assertEquals(40, r.summary.maxCycleLength)
+        assertEquals(2.0, r.summary.averageFlowDurationDays!!, 0.001)
+        assertEquals(3, r.summary.daysWithModerateSeverePain) // dor 7, 9, 6
+        assertEquals(2, r.summary.daysWithAnalgesic)
+    }
+
+    @Test
+    fun `timeline inclui dias de sangramento e dor com dia do ciclo correto`() {
+        val r = ClinicalReportCalculator.build(buildInput())
+        // 01-01, 01-02, 01-03, 02-10, 02-11, 02-15, 03-05, 03-06
+        assertEquals(8, r.bleedingPainTimeline.size)
+        assertTrue(r.bleedingPainTimeline.zipWithNext().all { !it.first.date.isAfter(it.second.date) })
+
+        val feb15 = r.bleedingPainTimeline.first { it.date == LocalDate.of(2026, 2, 15) }
+        assertEquals(6, feb15.cycleDay) // ciclo começou em 02-10 -> dia 6
+        assertEquals(3, feb15.painScore)
+        assertNull(feb15.flow)
+    }
+
+    @Test
+    fun `top sintomas ordenados por numero de dias`() {
+        val r = ClinicalReportCalculator.build(buildInput())
+        assertEquals("Inchaço abdominal severo", r.topSymptoms[0].name)
+        assertEquals(3, r.topSymptoms[0].days)
+        assertEquals("Pélvica", r.topSymptoms[1].name)
+        assertEquals(2, r.topSymptoms[1].days)
+    }
+
+    @Test
+    fun `crises incluem dor severa, pronto-socorro e notas`() {
+        val r = ClinicalReportCalculator.build(buildInput())
+        assertEquals(2, r.crisisEvents.size)
+
+        val jan3 = r.crisisEvents.first { it.date == LocalDate.of(2026, 1, 3) }
+        assertEquals(9, jan3.painScore)
+        assertTrue(jan3.reasons.contains("Dor 9/10"))
+        assertTrue(jan3.reasons.contains(ClinicalCatalog.IMPACT_ER))
+
+        val feb20 = r.crisisEvents.first { it.date == LocalDate.of(2026, 2, 20) }
+        assertEquals("dor forte à noite", feb20.note)
+    }
+
+    @Test
+    fun `sintomas fora do periodo sao ignorados`() {
+        val r = ClinicalReportCalculator.build(buildInput())
+        // A dor 10 em 2025-12-20 não deve aparecer em nenhuma seção.
+        assertTrue(r.bleedingPainTimeline.none { it.date.year == 2025 })
+        assertTrue(r.crisisEvents.none { it.date.year == 2025 })
+    }
+}

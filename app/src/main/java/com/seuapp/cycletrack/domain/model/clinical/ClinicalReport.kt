@@ -1,0 +1,74 @@
+package com.seuapp.cycletrack.domain.model.clinical
+
+import com.seuapp.cycletrack.domain.model.Cycle
+import com.seuapp.cycletrack.domain.model.Symptom
+import java.time.LocalDate
+
+/**
+ * Entrada pura do cálculo do relatório clínico: dados já carregados do banco. A lógica
+ * ([ClinicalReportCalculator]) não faz I/O, o que a torna totalmente testável.
+ */
+data class ClinicalReportInput(
+    val periodStart: LocalDate,
+    val periodEnd: LocalDate,
+    val conditions: List<ClinicalCondition>,
+    val irregularCycle: Boolean,
+    val medications: List<Medication>,
+    /** Todos os ciclos do usuário (usados para dia-do-ciclo e estatística de duração). */
+    val cycles: List<Cycle>,
+    /** Todos os sintomas do usuário (serão filtrados ao período internamente). */
+    val symptoms: List<Symptom>,
+)
+
+/**
+ * Objeto pronto para alimentar o gerador de PDF/CSV. Espelha as 4 seções do relatório.
+ */
+data class ClinicalReport(
+    val periodStart: LocalDate,
+    val periodEnd: LocalDate,
+    val conditions: List<ClinicalCondition>,
+    val irregularCycle: Boolean,
+    val medications: List<Medication>,
+    val summary: ClinicalSummary,
+    val bleedingPainTimeline: List<TimelineEntry>,
+    val topSymptoms: List<SymptomFrequency>,
+    val crisisEvents: List<CrisisEvent>,
+)
+
+/**
+ * Seção 1 (KPIs). Campos de ciclo/fluxo podem ser nulos quando não há dados suficientes
+ * (tratando ciclos irregulares sem inventar médias).
+ */
+data class ClinicalSummary(
+    val cyclesAnalyzed: Int,
+    val averageCycleLength: Int?,
+    val minCycleLength: Int?,
+    val maxCycleLength: Int?,
+    val averageFlowDurationDays: Double?,
+    val daysWithModerateSeverePain: Int,
+    val daysWithAnalgesic: Int,
+)
+
+/** Seção 2 (uma linha por dia relevante). */
+data class TimelineEntry(
+    val date: LocalDate,
+    val cycleDay: Int?,
+    val flow: String?,
+    val painScore: Int?,
+    val usedMedication: Boolean,
+)
+
+/** Seção 3 (ordenado por nº de dias, desc). */
+data class SymptomFrequency(
+    val category: String,
+    val name: String,
+    val days: Int,
+)
+
+/** Seção 4 (dias de crise grave). */
+data class CrisisEvent(
+    val date: LocalDate,
+    val painScore: Int?,
+    val reasons: List<String>,
+    val note: String?,
+)
