@@ -38,6 +38,8 @@ import androidx.navigation.navArgument
 import com.seuapp.cycletrack.data.local.prefs.OnboardingPrefs
 import com.seuapp.cycletrack.domain.model.AuthState
 import com.seuapp.cycletrack.presentation.ui.auth.AuthScreen
+import com.seuapp.cycletrack.presentation.ui.clinical.ClinicalProfileScreen
+import com.seuapp.cycletrack.presentation.ui.clinical.ReportsScreen
 import com.seuapp.cycletrack.presentation.ui.calendar.CalendarScreen
 import com.seuapp.cycletrack.presentation.ui.content.ArticleDetailScreen
 import com.seuapp.cycletrack.presentation.ui.content.ContentScreen
@@ -63,6 +65,8 @@ object Routes {
     const val INSIGHTS = "insights"
     const val PROFILE = "profile"
     const val CYCLE_SETTINGS = "cycle_settings"
+    const val CLINICAL_PROFILE = "clinical_profile"
+    const val REPORTS = "reports"
     const val REMINDERS = "reminders"
     const val CONTENT = "content"
     const val ARTICLE_DETAIL = "article_detail/{articleId}"
@@ -190,6 +194,8 @@ fun CycleTrackApp() {
                     onNavigateToCycleSettings = { navController.navigate(Routes.CYCLE_SETTINGS) },
                     onNavigateToReminders = { navController.navigate(Routes.REMINDERS) },
                     onNavigateToPartner = { navController.navigate(Routes.PARTNER) },
+                    onNavigateToClinicalProfile = { navController.navigate(Routes.CLINICAL_PROFILE) },
+                    onNavigateToReports = { navController.navigate(Routes.REPORTS) },
                     onSignOut = {
                         navController.navigate(Routes.AUTH) {
                             popUpTo(0) { inclusive = true }
@@ -200,6 +206,12 @@ fun CycleTrackApp() {
             }
             composable(Routes.CYCLE_SETTINGS) {
                 CycleSettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.CLINICAL_PROFILE) {
+                ClinicalProfileScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.REPORTS) {
+                ReportsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.REMINDERS) {
                 RemindersScreen(onBack = { navController.popBackStack() })

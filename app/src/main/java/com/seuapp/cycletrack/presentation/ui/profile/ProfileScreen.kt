@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Notifications
@@ -90,6 +91,8 @@ fun ProfileScreen(
     onNavigateToCycleSettings: () -> Unit = {},
     onNavigateToReminders: () -> Unit = {},
     onNavigateToPartner: () -> Unit = {},
+    onNavigateToClinicalProfile: () -> Unit = {},
+    onNavigateToReports: () -> Unit = {},
     onSignOut: () -> Unit = {},
     viewModel: UserProfileViewModel = hiltViewModel(),
     authViewModel: AuthViewModel = hiltViewModel(),
@@ -206,6 +209,20 @@ fun ProfileScreen(
                         title = "Lembretes",
                         subtitle = "Categorias e horários de período, ovulação e dicas",
                         onClick = onNavigateToReminders
+                    )
+                    Divider()
+                    ActionRow(
+                        icon = Icons.Filled.Favorite,
+                        title = "Meu Perfil Clínico",
+                        subtitle = "Condições em foco e medicações de uso contínuo",
+                        onClick = onNavigateToClinicalProfile
+                    )
+                    Divider()
+                    ActionRow(
+                        icon = Icons.Filled.Description,
+                        title = "Relatórios clínicos",
+                        subtitle = "Gere um PDF para levar ao ginecologista",
+                        onClick = onNavigateToReports
                     )
                 }
             }
