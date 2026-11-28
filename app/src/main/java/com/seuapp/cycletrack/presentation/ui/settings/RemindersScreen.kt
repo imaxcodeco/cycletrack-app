@@ -1,5 +1,9 @@
 package com.seuapp.cycletrack.presentation.ui.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,55 +28,70 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
+import com.seuapp.cycletrack.presentation.viewmodel.ReminderViewModel
+import com.seuapp.cycletrack.reminders.ReminderNotifier
+import com.seuapp.cycletrack.reminders.ReminderType
 
-private data class ReminderCategory(
+private data class ReminderDisplay(
+    val type: ReminderType,
     val title: String,
     val subtitle: String,
-    val times: List<String>
 )
 
-private val reminderCategories = listOf(
-    ReminderCategory(
-        title = "Lembrete de menstruação",
-        subtitle = "Avisa alguns dias antes do período previsto",
-        times = listOf("08:00", "12:00", "20:00")
+private val reminderDisplays = listOf(
+    ReminderDisplay(
+        ReminderType.PERIOD,
+        "Lembrete de menstruação",
+        "Avisa 2 dias antes do período previsto",
     ),
-    ReminderCategory(
-        title = "Lembrete de ovulação",
-        subtitle = "Avisa no início da janela fértil",
-        times = listOf("08:00", "12:00", "20:00")
+    ReminderDisplay(
+        ReminderType.OVULATION,
+        "Lembrete de ovulação",
+        "Avisa no início da janela fértil",
     ),
-    ReminderCategory(
-        title = "Dica diária",
-        subtitle = "Conteúdo personalizado sobre seu ciclo",
-        times = listOf("08:00", "12:00", "20:00")
-    )
+    ReminderDisplay(
+        ReminderType.DAILY_TIP,
+        "Dica diária",
+        "Conteúdo do dia sobre seu ciclo",
+    ),
 )
+
+private val timeOptions = listOf("08:00", "12:00", "20:00")
 
 /**
- * Tela de lembretes com categorias e horarios (Fase 4). A persistencia e
- * apenas local (preferencias), sem agendamento real via WorkManager.
+ * Lembretes agendados de verdade via WorkManager (ver ReminderScheduler). Opt-in: tudo
+ * começa desligado; ao ligar, pede a permissão de notificação no Android 13+.
  */
 @Composable
-fun RemindersScreen(onBack: () -> Unit = {}) {
+fun RemindersScreen(
+    onBack: () -> Unit = {},
+    viewModel: ReminderViewModel = hiltViewModel(),
+) {
+    val states by viewModel.states.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { /* resultado tratado pelo sistema; se negado, o lembrete fica salvo mas não notifica */ }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(
             horizontal = CycleTrackDimens.spacingMd,
-            vertical = CycleTrackDimens.spacingLg
+            vertical = CycleTrackDimens.spacingLg,
         ),
-        verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingMd)
+        verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingMd),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -82,41 +101,59 @@ fun RemindersScreen(onBack: () -> Unit = {}) {
                 Text(
                     text = "Lembretes",
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
 
-        items(reminderCategories) { category ->
-            ReminderCard(category)
+        items(reminderDisplays) { display ->
+            val state = states[display.type]
+            ReminderCard(
+                display = display,
+                enabled = state?.enabled ?: false,
+                selectedTime = state?.time ?: display.type.defaultTime,
+                onEnabledChange = { enable ->
+                    if (enable &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        !ReminderNotifier.hasPermission(context)
+                    ) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    viewModel.setEnabled(display.type, enable)
+                },
+                onTimeSelected = { viewModel.setTime(display.type, it) },
+            )
         }
     }
 }
 
 @Composable
-private fun ReminderCard(category: ReminderCategory) {
-    var enabled by remember { mutableStateOf(true) }
-    var selectedTime by remember { mutableStateOf(category.times.first()) }
-
+private fun ReminderCard(
+    display: ReminderDisplay,
+    enabled: Boolean,
+    selectedTime: String,
+    onEnabledChange: (Boolean) -> Unit,
+    onTimeSelected: (String) -> Unit,
+) {
     Card(
         shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = category.title,
+                        text = display.title,
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = category.subtitle,
+                        text = display.subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = enabled, onCheckedChange = { enabled = it })
+                Switch(checked = enabled, onCheckedChange = onEnabledChange)
             }
 
             if (enabled) {
@@ -124,13 +161,13 @@ private fun ReminderCard(category: ReminderCategory) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = CycleTrackDimens.spacingSm),
-                    horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
+                    horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
                 ) {
-                    category.times.forEach { time ->
+                    timeOptions.forEach { time ->
                         TimeChip(
                             time = time,
                             selected = time == selectedTime,
-                            onClick = { selectedTime = time }
+                            onClick = { onTimeSelected(time) },
                         )
                     }
                 }
@@ -146,15 +183,15 @@ private fun TimeChip(time: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .background(
                 if (selected) colors.primary else colors.surfaceVariant,
-                RoundedCornerShape(CycleTrackDimens.radiusSm)
+                RoundedCornerShape(CycleTrackDimens.radiusSm),
             )
             .clickable { onClick() }
-            .padding(horizontal = CycleTrackDimens.spacingSm, vertical = 6.dp)
+            .padding(horizontal = CycleTrackDimens.spacingSm, vertical = 6.dp),
     ) {
         Text(
             text = time,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) colors.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (selected) colors.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

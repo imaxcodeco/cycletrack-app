@@ -7,6 +7,7 @@ import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.model.Symptom
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
+import com.seuapp.cycletrack.reminders.CycleReminderManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -20,7 +21,8 @@ import timber.log.Timber
 class SymptomViewModel @Inject constructor(
     private val symptomRepository: SymptomRepository,
     private val cycleRepository: CycleRepository,
-    private val userSession: UserSession
+    private val userSession: UserSession,
+    private val reminderManager: CycleReminderManager
 ) : ViewModel() {
 
     private val _symptoms = MutableStateFlow<List<Symptom>>(emptyList())
@@ -208,6 +210,10 @@ class SymptomViewModel @Inject constructor(
                         _periodLogMessage.value = "Ciclo anterior registrado."
                     }
                 }
+                // O ciclo mudou: reagenda os lembretes de menstruação/ovulação com as
+                // novas datas previstas (se estiverem ativados).
+                val newLatest = cycleRepository.getRecentCycles(userId, 1).firstOrNull()
+                reminderManager.rescheduleCycleReminders(newLatest)
             } catch (e: Exception) {
                 _error.value = e.message
                 Timber.e(e, "Error logging period start")

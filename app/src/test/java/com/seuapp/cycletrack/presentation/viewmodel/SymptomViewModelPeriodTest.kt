@@ -4,6 +4,7 @@ import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
+import com.seuapp.cycletrack.reminders.CycleReminderManager
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -35,6 +36,7 @@ class SymptomViewModelPeriodTest {
     private val symptomRepository = mockk<SymptomRepository>(relaxed = true)
     private val cycleRepository = mockk<CycleRepository>(relaxed = true)
     private val userSession = mockk<UserSession>()
+    private val reminderManager = mockk<CycleReminderManager>(relaxed = true)
     private lateinit var viewModel: SymptomViewModel
 
     private val userId = "user_123"
@@ -44,7 +46,7 @@ class SymptomViewModelPeriodTest {
     fun setup() {
         Dispatchers.setMain(dispatcher)
         every { userSession.currentUserId() } returns userId
-        viewModel = SymptomViewModel(symptomRepository, cycleRepository, userSession)
+        viewModel = SymptomViewModel(symptomRepository, cycleRepository, userSession, reminderManager)
     }
 
     @After
