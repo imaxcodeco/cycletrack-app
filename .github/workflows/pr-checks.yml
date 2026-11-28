@@ -1,0 +1,33 @@
+name: PR Checks
+
+# CI leve para pull requests contra master: testes unitários como gate obrigatório
+# e análise de estilo (detekt/ktlint) como informativo (não bloqueia o merge).
+# O pipeline completo (instrumentado, OWASP, build/deploy) continua no ci.yml.
+on:
+  pull_request:
+    branches: [master]
+
+jobs:
+  checks:
+    name: Unit tests + lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon --console=plain
+
+      - name: Lint (detekt + ktlint, informativo)
+        continue-on-error: true
+        run: ./gradlew detekt ktlintCheck --no-daemon --console=plain
