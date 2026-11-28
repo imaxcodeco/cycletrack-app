@@ -143,8 +143,15 @@ fun ReportsScreen(
                         report = current,
                         isPro = isPro,
                         colors = colors,
-                        onUnlock = { viewModel.unlockProLocally() },
+                        onUnlock = { (context as? android.app.Activity)?.let { viewModel.startPurchase(it) } },
                     )
+                }
+                if (!isPro && com.seuapp.cycletrack.BuildConfig.DEBUG) {
+                    item {
+                        androidx.compose.material3.TextButton(onClick = { viewModel.debugGrantPro() }) {
+                            Text("Desbloquear (debug, sem compra)")
+                        }
+                    }
                 }
                 if (isPro) {
                     item {

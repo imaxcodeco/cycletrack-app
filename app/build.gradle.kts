@@ -241,6 +241,9 @@ dependencies {
     val biometric_version = "1.2.0-alpha04"
     implementation("androidx.biometric:biometric-ktx:$biometric_version")
 
+    // ============ Play Billing (assinatura Pro) ============
+    implementation("com.android.billingclient:billing-ktx:6.1.0")
+
     // ============ Sentry (Error Tracking) - DISABLED in DEBUG ============
     // val sentry_version = "7.11.0"
     // implementation("io.sentry:sentry-android:$sentry_version")
