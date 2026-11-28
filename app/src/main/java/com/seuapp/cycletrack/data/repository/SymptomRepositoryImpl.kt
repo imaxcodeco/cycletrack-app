@@ -17,6 +17,9 @@ class SymptomRepositoryImpl @Inject constructor(
         emit(symptomDao.getSymptoms(userId).map { it.toDomain() })
     }
 
+    override suspend fun getAllSymptoms(userId: String): List<Symptom> =
+        symptomDao.getSymptoms(userId).map { it.toDomain() }
+
     override suspend fun getSymptom(id: String): Symptom? {
         return symptomDao.getSymptom(id)?.toDomain()
     }

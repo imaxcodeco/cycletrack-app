@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -47,8 +46,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.AuthViewModel
+import com.seuapp.cycletrack.presentation.viewmodel.ExportViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import com.seuapp.cycletrack.presentation.ui.onboarding.GOAL_BODY
 import com.seuapp.cycletrack.presentation.ui.onboarding.GOAL_EXPECTING
 import com.seuapp.cycletrack.presentation.ui.onboarding.GOAL_PERIOD
@@ -86,12 +92,35 @@ fun ProfileScreen(
     onNavigateToPartner: () -> Unit = {},
     onSignOut: () -> Unit = {},
     viewModel: UserProfileViewModel = hiltViewModel(),
-    authViewModel: AuthViewModel = hiltViewModel()
+    authViewModel: AuthViewModel = hiltViewModel(),
+    exportViewModel: ExportViewModel = hiltViewModel()
 ) {
     val colors = CycleTrackColors()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     var showGoalSheet by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    // Exportação de dados (LGPD): o usuário escolhe onde salvar via Storage Access
+    // Framework e escrevemos o JSON no arquivo selecionado.
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                try {
+                    val content = exportViewModel.generateJson()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(content.toByteArray())
+                        }
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Erro ao exportar dados")
+                }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.loadProfile()
@@ -208,9 +237,12 @@ fun ProfileScreen(
                         onClick = onNavigateToPartner
                     )
                     Divider()
-                    ActionRow(Icons.Filled.Download, "Exportar meus dados", "CSV ou PDF")
-                    Divider()
-                    ActionRow(Icons.Filled.Lock, "Privacidade e segurança", "Senha e biometria")
+                    ActionRow(
+                        icon = Icons.Filled.Download,
+                        title = "Exportar meus dados",
+                        subtitle = "Arquivo JSON com seus ciclos e registros",
+                        onClick = { exportLauncher.launch(exportViewModel.suggestedFileName()) }
+                    )
                     Divider()
                     ActionRow(
                         icon = Icons.AutoMirrored.Filled.Logout,
