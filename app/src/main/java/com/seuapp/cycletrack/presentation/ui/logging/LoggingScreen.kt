@@ -29,8 +29,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -50,6 +52,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
+import com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.SymptomViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -60,12 +65,65 @@ private val ptBr = Locale("pt", "BR")
 
 private data class LogCategory(val title: String, val subtitle: String? = null, val options: List<String>)
 
-private val categories = listOf(
-    LogCategory(
-        title = "Fluxo menstrual",
-        subtitle = "Estime seu fluxo médio diário",
-        options = listOf("Leve", "Médio", "Intenso", "Coágulos")
+private data class ClinicalBlock(
+    val condition: ClinicalCondition,
+    val title: String,
+    val category: String,
+    val options: List<String>,
+)
+
+/** Blocos condicionais exibidos conforme o Perfil Clínico (ou via "mostrar todos"). */
+private val clinicalBlocks = listOf(
+    ClinicalBlock(
+        ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS,
+        "Localização da dor",
+        ClinicalCatalog.CAT_PAIN_LOCATION,
+        listOf("Pélvica", "Lombar", "Intestinal / ao evacuar", "Urinária / ao urinar", "Durante/após relação (dispareunia)"),
     ),
+    ClinicalBlock(
+        ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS,
+        "Sintomas gastrointestinais",
+        ClinicalCatalog.CAT_GASTROINTESTINAL,
+        listOf("Inchaço abdominal severo (Endo belly)", "Náusea", "Diarreia", "Constipação"),
+    ),
+    ClinicalBlock(
+        ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS,
+        "Impacto na rotina",
+        ClinicalCatalog.CAT_ROUTINE_IMPACT,
+        listOf(
+            ClinicalCatalog.IMPACT_NORMAL,
+            ClinicalCatalog.IMPACT_DIFFICULTY,
+            ClinicalCatalog.IMPACT_MISSED,
+            ClinicalCatalog.IMPACT_ER,
+        ),
+    ),
+    ClinicalBlock(
+        ClinicalCondition.PCOS,
+        "Sinais hormonais/metabólicos",
+        ClinicalCatalog.CAT_HORMONAL_SIGNS,
+        listOf("Acne inflamatória", "Queda de cabelo", "Oleosidade excessiva", "Fadiga extrema", "Compulsão por doces"),
+    ),
+    ClinicalBlock(
+        ClinicalCondition.PCOS,
+        "Muco cervical",
+        ClinicalCatalog.CAT_CERVICAL_MUCUS,
+        listOf("Seco", "Pegajoso", "Cremoso", "Clara de ovo"),
+    ),
+    ClinicalBlock(
+        ClinicalCondition.PMDD_SEVERE_PMS,
+        "Sintomas emocionais",
+        ClinicalCatalog.CAT_EMOTIONAL,
+        listOf("Ansiedade aguda", "Irritabilidade / Raiva", "Tristeza profunda / Choro fácil", "Insônia", "Névoa mental (brain fog)"),
+    ),
+    ClinicalBlock(
+        ClinicalCondition.PERIMENOPAUSE_MENOPAUSE,
+        "Sintomas vasomotores",
+        ClinicalCatalog.CAT_VASOMOTOR,
+        listOf("Fogachos / Ondas de calor", "Suores noturnos", "Secura vaginal", "Palpitações"),
+    ),
+)
+
+private val categories = listOf(
     LogCategory(
         title = "Testes de ovulação",
         subtitle = "Registre testes para saber seus dias férteis",
@@ -130,15 +188,22 @@ private val categories = listOf(
  * digestao, testes de gravidez, estilo de vida, atividade fisica, peso e temperatura.
  */
 @Composable
-fun LoggingScreen(viewModel: SymptomViewModel = hiltViewModel()) {
+fun LoggingScreen(
+    viewModel: SymptomViewModel = hiltViewModel(),
+    clinicalProfileViewModel: ClinicalProfileViewModel = hiltViewModel(),
+) {
     val colors = CycleTrackColors()
     val symptoms by viewModel.symptoms.collectAsStateWithLifecycle()
     val periodLogMessage by viewModel.periodLogMessage.collectAsStateWithLifecycle()
+    val activeConditions by clinicalProfileViewModel.conditions.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var weightText by remember { mutableStateOf("") }
     var temperatureText by remember { mutableStateOf("") }
+    var painValue by remember { mutableStateOf(0f) }
+    var noteText by remember { mutableStateOf("") }
+    var showAll by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedDate) {
         viewModel.loadSymptoms(selectedDate)
@@ -147,6 +212,8 @@ fun LoggingScreen(viewModel: SymptomViewModel = hiltViewModel()) {
     LaunchedEffect(symptoms) {
         weightText = symptoms.find { it.category == "Peso" }?.value?.let(::formatMeasurement) ?: ""
         temperatureText = symptoms.find { it.category == "Temperatura" }?.value?.let(::formatMeasurement) ?: ""
+        painValue = symptoms.find { it.category == ClinicalCatalog.CAT_PAIN }?.value?.toFloat() ?: 0f
+        noteText = symptoms.find { it.category == ClinicalCatalog.CAT_NOTE }?.notes ?: ""
     }
 
     LaunchedEffect(periodLogMessage) {
@@ -245,19 +312,111 @@ fun LoggingScreen(viewModel: SymptomViewModel = hiltViewModel()) {
             }
         }
 
-        items(categories) { category ->
-            SectionCard(title = category.title, subtitle = category.subtitle) {
+        // ---------- Bloco base (sempre visível) ----------
+        item {
+            SectionCard(title = "Fluxo menstrual", subtitle = "Estime seu fluxo do dia") {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
                     verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
                 ) {
-                    category.options.forEach { option ->
-                        val selected = isSelected(category.title, option)
+                    ClinicalCatalog.FLOW_VALUES.forEach { option ->
                         LogChip(
                             text = option,
-                            selected = selected,
-                            onClick = { viewModel.toggleSymptom(selectedDate, category.title, option) }
+                            selected = isSelected(ClinicalCatalog.CAT_FLOW, option),
+                            onClick = { viewModel.toggleSymptom(selectedDate, ClinicalCatalog.CAT_FLOW, option) }
                         )
+                    }
+                }
+            }
+        }
+
+        item {
+            SectionCard(title = "Escala de dor", subtitle = "0 = sem dor · 10 = incapacitante") {
+                Text(
+                    text = "Dor: ${painValue.toInt()}/10",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Slider(
+                    value = painValue,
+                    onValueChange = { painValue = it },
+                    valueRange = 0f..10f,
+                    steps = 9,
+                    onValueChangeFinished = {
+                        viewModel.saveMeasurement(selectedDate, ClinicalCatalog.CAT_PAIN, painValue.toDouble())
+                    }
+                )
+            }
+        }
+
+        item {
+            SectionCard(title = "Medicação pontual", subtitle = "Analgésico ou anti-inflamatório hoje") {
+                LogChip(
+                    text = "Usei analgésico / anti-inflamatório",
+                    selected = isSelected(ClinicalCatalog.CAT_MEDICATION_TODAY, "Analgésico"),
+                    onClick = {
+                        viewModel.toggleSymptom(selectedDate, ClinicalCatalog.CAT_MEDICATION_TODAY, "Analgésico")
+                    }
+                )
+            }
+        }
+
+        item {
+            SectionCard(title = "Notas") {
+                OutlinedTextField(
+                    value = noteText,
+                    onValueChange = {
+                        noteText = it
+                        viewModel.saveNote(selectedDate, it)
+                    },
+                    label = { Text("Observações do dia") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // ---------- Blocos condicionais (por condição do Perfil Clínico) ----------
+        items(clinicalBlocks.filter { it.condition in activeConditions || showAll }) { block ->
+            SectionCard(title = block.title) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+                    verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
+                ) {
+                    block.options.forEach { option ->
+                        LogChip(
+                            text = option,
+                            selected = isSelected(block.category, option),
+                            onClick = { viewModel.toggleSymptom(selectedDate, block.category, option) }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            OutlinedButton(
+                onClick = { showAll = !showAll },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (showAll) "Mostrar menos" else "+ Mostrar todos os sintomas")
+            }
+        }
+
+        if (showAll) {
+            items(categories) { category ->
+                SectionCard(title = category.title, subtitle = category.subtitle) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+                        verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
+                    ) {
+                        category.options.forEach { option ->
+                            val selected = isSelected(category.title, option)
+                            LogChip(
+                                text = option,
+                                selected = selected,
+                                onClick = { viewModel.toggleSymptom(selectedDate, category.title, option) }
+                            )
+                        }
                     }
                 }
             }

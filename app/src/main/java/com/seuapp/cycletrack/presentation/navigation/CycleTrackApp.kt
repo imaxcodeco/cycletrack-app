@@ -183,7 +183,8 @@ fun CycleTrackApp() {
                             launchSingleTop = true
                             restoreState = true
                         }
-                    }
+                    },
+                    onNavigateToReports = { navController.navigate(Routes.REPORTS) }
                 )
             }
             composable(Routes.CALENDAR) { CalendarScreen() }

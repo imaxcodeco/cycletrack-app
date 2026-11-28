@@ -2,6 +2,7 @@ package com.seuapp.cycletrack.presentation.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,10 +94,14 @@ private fun ovulationConfidenceLabel(cycleCount: Int): String =
 @Composable
 fun HomeScreen(
     onNavigateToLogging: () -> Unit = {},
-    viewModel: HomeViewModel = hiltViewModel()
+    onNavigateToReports: () -> Unit = {},
+    viewModel: HomeViewModel = hiltViewModel(),
+    clinicalProfileViewModel: com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel = hiltViewModel()
 ) {
     val colors = CycleTrackColors()
     val currentCycle by viewModel.currentCycle.collectAsStateWithLifecycle()
+    val conditions by clinicalProfileViewModel.conditions.collectAsStateWithLifecycle()
+    val irregularCycle by clinicalProfileViewModel.irregularCycle.collectAsStateWithLifecycle()
     val dayOfCycle by viewModel.dayOfCycle.collectAsStateWithLifecycle()
     val cyclePhase by viewModel.cyclePhase.collectAsStateWithLifecycle()
     val nextPeriodDate by viewModel.nextPeriod.collectAsStateWithLifecycle()
@@ -135,6 +140,19 @@ fun HomeScreen(
     var selectedDay by remember { mutableStateOf(today) }
     val cycleLength = currentCycle?.cycleLength ?: 28
     val progress = (dayOfCycle.toFloat() / cycleLength).coerceIn(0f, 1f)
+
+    // Regra clínica: SOP, perimenopausa ou ciclo irregular suprimem o alerta de atraso.
+    val suppressLateAlert = irregularCycle ||
+        com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition.PCOS in conditions ||
+        com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition.PERIMENOPAUSE_MENOPAUSE in conditions
+    val lateDays = nextPeriodDate?.let {
+        java.time.temporal.ChronoUnit.DAYS.between(it, today).toInt()
+    }?.takeIf { it > 0 } ?: 0
+    val showLateAlert = lateDays > 0 && !suppressLateAlert
+    // Atalho de crise: relevante para Endometriose e TDPM.
+    val showCrisisShortcut =
+        com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS in conditions ||
+            com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition.PMDD_SEVERE_PMS in conditions
 
     LazyColumn(
         modifier = Modifier
@@ -227,6 +245,77 @@ fun HomeScreen(
 
         item {
             QuickActionsRow(onAction = { onNavigateToLogging() })
+        }
+
+        if (showLateAlert) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
+                    colors = CardDefaults.cardColors(containerColor = colors.secondaryContainer)
+                ) {
+                    Text(
+                        text = "Menstruação atrasada há $lateDays ${if (lateDays == 1) "dia" else "dias"}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSecondaryContainer,
+                        modifier = Modifier.padding(CycleTrackDimens.spacingMd)
+                    )
+                }
+            }
+        }
+
+        if (showCrisisShortcut) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
+                    colors = CardDefaults.cardColors(containerColor = colors.phaseMenstrual),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigateToLogging() }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(CycleTrackDimens.spacingMd),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.Favorite, contentDescription = null, tint = Color.White)
+                        Spacer(Modifier.width(CycleTrackDimens.spacingSm))
+                        Text(
+                            text = "Registrar dor ou crise agora",
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNavigateToReports() }
+            ) {
+                Row(
+                    modifier = Modifier.padding(CycleTrackDimens.spacingMd),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = colors.primary)
+                    Spacer(Modifier.width(CycleTrackDimens.spacingSm))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "Vai ao ginecologista?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Gere seu relatório clínico em PDF",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
 
         item {

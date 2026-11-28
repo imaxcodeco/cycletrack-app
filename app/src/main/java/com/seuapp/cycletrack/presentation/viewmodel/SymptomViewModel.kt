@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.model.Symptom
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
 import com.seuapp.cycletrack.reminders.CycleReminderManager
@@ -130,6 +131,38 @@ class SymptomViewModel @Inject constructor(
             } catch (e: Exception) {
                 _error.value = e.message
                 Timber.e(e, "Error adding symptom")
+            }
+        }
+    }
+
+    /**
+     * Salva (ou remove, se em branco) a nota livre da paciente no dia. Id determinístico
+     * por data para sobrescrever em vez de duplicar. Usa [ClinicalCatalog.CAT_NOTE].
+     */
+    fun saveNote(date: LocalDate, text: String) {
+        viewModelScope.launch {
+            try {
+                val userId = userSession.currentUserId()
+                val id = "${userId}_${date.toEpochDay()}_note"
+                val trimmed = text.trim()
+                if (trimmed.isEmpty()) {
+                    symptomRepository.deleteSymptom(id)
+                    _symptoms.value = _symptoms.value.filterNot { it.id == id }
+                    return@launch
+                }
+                val symptom = Symptom(
+                    id = id,
+                    userId = userId,
+                    date = date,
+                    name = ClinicalCatalog.CAT_NOTE,
+                    category = ClinicalCatalog.CAT_NOTE,
+                    notes = trimmed,
+                )
+                symptomRepository.upsertSymptom(symptom)
+                _symptoms.value = _symptoms.value.filterNot { it.id == id } + symptom
+            } catch (e: Exception) {
+                _error.value = e.message
+                Timber.e(e, "Error saving note")
             }
         }
     }
