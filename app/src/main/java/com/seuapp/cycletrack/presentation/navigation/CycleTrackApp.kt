@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
@@ -84,7 +83,9 @@ private val bottomItems = listOf(
     BottomItem(Routes.CALENDAR, "Calendário", Icons.Filled.CalendarMonth),
     BottomItem(Routes.LOGGING, "Registrar", Icons.Filled.EditNote),
     BottomItem(Routes.CONTENT, "Conteúdo", Icons.Filled.MenuBook),
-    BottomItem(Routes.MESSAGES, "Mensagens", Icons.Filled.ChatBubble),
+    // "Mensagens" (chat de respostas fixas) removido do v1 por ser decorativo. As telas
+    // MessagesScreen/ChatScreen e as rotas MESSAGES/CHAT permanecem no código para um v1.1
+    // com assistente real — basta readicionar este item para reativar a aba.
     BottomItem(Routes.INSIGHTS, "Insights", Icons.Filled.Insights),
     BottomItem(Routes.PROFILE, "Perfil", Icons.Filled.Person)
 )
