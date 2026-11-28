@@ -23,6 +23,10 @@ class UserProfileViewModel @Inject constructor(
     val isLoading = _isLoading.asStateFlow()
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
+
+    /** Nome do usuário autenticado (fallback quando o perfil local ainda não tem nome). */
+    fun currentUserName(): String? = userSession.currentUserName()
+
     fun loadProfile() {
         viewModelScope.launch {
             try {

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -102,7 +103,7 @@ fun HomeScreen(
     val ovulationDate by viewModel.ovulationDate.collectAsStateWithLifecycle()
     val fertileWindow by viewModel.fertileWindow.collectAsStateWithLifecycle()
     val cycleCount by viewModel.cycleCount.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isInitialized by viewModel.isInitialized.collectAsStateWithLifecycle()
 
     // Recarrega o ciclo sempre que a Home volta ao primeiro plano (ex.: depois de
     // registrar uma menstruação na aba Registrar), não só na primeira composição.
@@ -115,6 +116,19 @@ fun HomeScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Até o primeiro carregamento terminar, mostra um loading em vez de valores vazios.
+    if (!isInitialized) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+        return
     }
 
     val today = LocalDate.now()

@@ -35,8 +35,8 @@ class OnboardingViewModel @Inject constructor(
 
             val profile = UserProfile(
                 id = userId,
-                email = "",
-                displayName = "",
+                email = userSession.currentUserEmail() ?: "",
+                displayName = userSession.currentUserName() ?: "",
                 goal = answers.goal,
                 dateOfBirth = dateOfBirth,
                 averageCycleLength = answers.cycleLength,

@@ -49,6 +49,13 @@ class HomeViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
 
+    /**
+     * Falso até o primeiro carregamento terminar. Evita o flash de estado vazio
+     * ("Dia 1 / —") enquanto o carregamento assíncrono inicial ainda não concluiu.
+     */
+    private val _isInitialized = MutableStateFlow(false)
+    val isInitialized = _isInitialized.asStateFlow()
+
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
 
@@ -96,6 +103,7 @@ class HomeViewModel @Inject constructor(
                 clearCycleState()
             } finally {
                 _isLoading.value = false
+                _isInitialized.value = true
             }
         }
     }

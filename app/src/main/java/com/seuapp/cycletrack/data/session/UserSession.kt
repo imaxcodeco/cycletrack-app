@@ -22,6 +22,12 @@ class UserSession @Inject constructor(
 ) {
     fun currentUserId(): String = firebaseAuth.currentUser?.uid ?: ANONYMOUS
 
+    /** Nome do usuário autenticado (definido no cadastro), ou null se indisponível. */
+    fun currentUserName(): String? = firebaseAuth.currentUser?.displayName?.takeIf { it.isNotBlank() }
+
+    /** E-mail do usuário autenticado, ou null se indisponível. */
+    fun currentUserEmail(): String? = firebaseAuth.currentUser?.email?.takeIf { it.isNotBlank() }
+
     companion object {
         const val ANONYMOUS = "anonymous"
     }

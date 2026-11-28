@@ -126,7 +126,9 @@ fun ProfileScreen(
         viewModel.loadProfile()
     }
 
-    val displayName = profile?.displayName?.ifBlank { "Ana Martins" } ?: "Ana Martins"
+    val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
+        ?: viewModel.currentUserName()
+        ?: "Minha conta"
 
     LazyColumn(
         modifier = Modifier
