@@ -203,6 +203,7 @@ fun LoggingScreen(
     var temperatureText by remember { mutableStateOf("") }
     var painValue by remember { mutableStateOf(0f) }
     var noteText by remember { mutableStateOf("") }
+    var basalTempText by remember { mutableStateOf("") }
     var showAll by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedDate) {
@@ -214,6 +215,7 @@ fun LoggingScreen(
         temperatureText = symptoms.find { it.category == "Temperatura" }?.value?.let(::formatMeasurement) ?: ""
         painValue = symptoms.find { it.category == ClinicalCatalog.CAT_PAIN }?.value?.toFloat() ?: 0f
         noteText = symptoms.find { it.category == ClinicalCatalog.CAT_NOTE }?.notes ?: ""
+        basalTempText = symptoms.find { it.category == ClinicalCatalog.CAT_BASAL_TEMP }?.value?.let(::formatMeasurement) ?: ""
     }
 
     LaunchedEffect(periodLogMessage) {
@@ -377,18 +379,64 @@ fun LoggingScreen(
 
         // ---------- Blocos condicionais (por condição do Perfil Clínico) ----------
         items(clinicalBlocks.filter { it.condition in activeConditions || showAll }) { block ->
-            SectionCard(title = block.title) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
-                    verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
-                ) {
+            if (block.category == ClinicalCatalog.CAT_EMOTIONAL) {
+                // Bloco emocional: cada sintoma com intensidade Leve / Moderada / Intensa.
+                SectionCard(title = block.title, subtitle = "Toque na intensidade de cada sintoma") {
                     block.options.forEach { option ->
-                        LogChip(
-                            text = option,
-                            selected = isSelected(block.category, option),
-                            onClick = { viewModel.toggleSymptom(selectedDate, block.category, option) }
+                        val current = symptoms.find {
+                            it.category == block.category && it.name == option
+                        }?.severity
+                        EmotionalSymptomRow(
+                            name = option,
+                            currentSeverity = current,
+                            onSelect = { severity ->
+                                viewModel.setSymptomIntensity(
+                                    selectedDate,
+                                    block.category,
+                                    option,
+                                    severity,
+                                )
+                            },
                         )
                     }
+                }
+            } else {
+                SectionCard(title = block.title) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+                        verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
+                    ) {
+                        block.options.forEach { option ->
+                            LogChip(
+                                text = option,
+                                selected = isSelected(block.category, option),
+                                onClick = { viewModel.toggleSymptom(selectedDate, block.category, option) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Temperatura basal (SOP): campo numérico opcional.
+        if (ClinicalCondition.PCOS in activeConditions || showAll) {
+            item {
+                SectionCard(title = "Temperatura basal", subtitle = "Medida ao acordar (°C)") {
+                    OutlinedTextField(
+                        value = basalTempText,
+                        onValueChange = { text ->
+                            basalTempText = text
+                            viewModel.saveMeasurement(
+                                selectedDate,
+                                ClinicalCatalog.CAT_BASAL_TEMP,
+                                text.toMeasurementOrNull(),
+                            )
+                        },
+                        label = { Text("Ex: 36,5") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -516,5 +564,33 @@ private fun LogChip(text: String, selected: Boolean, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             color = if (selected) colors.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/** Linha de sintoma emocional com seletor de intensidade (Leve / Moderada / Intensa). */
+@Composable
+private fun EmotionalSymptomRow(
+    name: String,
+    currentSeverity: Int?,
+    onSelect: (Int?) -> Unit,
+) {
+    val intensities = listOf(
+        ClinicalCatalog.INTENSITY_MILD to "Leve",
+        ClinicalCatalog.INTENSITY_MODERATE to "Moderada",
+        ClinicalCatalog.INTENSITY_SEVERE to "Intensa",
+    )
+    Column(Modifier.padding(vertical = CycleTrackDimens.spacingXs)) {
+        Text(text = name, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(CycleTrackDimens.spacingXs))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
+            intensities.forEach { (severity, label) ->
+                LogChip(
+                    text = label,
+                    selected = currentSeverity == severity,
+                    // Tocar na intensidade já selecionada limpa o registro do sintoma.
+                    onClick = { onSelect(if (currentSeverity == severity) null else severity) },
+                )
+            }
+        }
     }
 }
