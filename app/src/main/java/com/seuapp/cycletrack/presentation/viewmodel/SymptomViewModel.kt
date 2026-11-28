@@ -91,6 +91,37 @@ class SymptomViewModel @Inject constructor(
     }
 
     /**
+     * Define a intensidade (severity) de um sintoma para a data. Se [severity] for nulo,
+     * remove o registro (deseleção). Idempotente por data+categoria+nome.
+     */
+    fun setSymptomIntensity(date: LocalDate, category: String, name: String, severity: Int?) {
+        viewModelScope.launch {
+            try {
+                val userId = userSession.currentUserId()
+                val id = "${userId}_${date.toEpochDay()}_${category}_$name"
+                if (severity == null) {
+                    symptomRepository.deleteSymptom(id)
+                    _symptoms.value = _symptoms.value.filterNot { it.id == id }
+                    return@launch
+                }
+                val symptom = Symptom(
+                    id = id,
+                    userId = userId,
+                    date = date,
+                    name = name,
+                    category = category,
+                    severity = severity,
+                )
+                symptomRepository.upsertSymptom(symptom)
+                _symptoms.value = _symptoms.value.filterNot { it.id == id } + symptom
+            } catch (e: Exception) {
+                _error.value = e.message
+                Timber.e(e, "Error setting symptom intensity")
+            }
+        }
+    }
+
+    /**
      * Salva uma medida numerica (peso ou temperatura) para a data informada.
      * Usa um id deterministico por categoria+data para que editar sobrescreva
      * o valor anterior em vez de duplicar. Se [value] for nulo, remove o
