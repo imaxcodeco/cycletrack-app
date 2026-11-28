@@ -1,8 +1,9 @@
 package com.seuapp.cycletrack.presentation.viewmodel
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.seuapp.cycletrack.billing.ProAccessManager
+import com.seuapp.cycletrack.billing.BillingManager
 import com.seuapp.cycletrack.clinical.pdf.ClinicalPdfGenerator
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalReport
 import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalReportFormatter
@@ -29,10 +30,10 @@ enum class ReportPeriod(val label: String, val days: Long) {
 class ReportsViewModel @Inject constructor(
     private val reportService: ClinicalReportService,
     private val pdfGenerator: ClinicalPdfGenerator,
-    private val proAccessManager: ProAccessManager,
+    private val billingManager: BillingManager,
 ) : ViewModel() {
 
-    val isPro = proAccessManager.isPro
+    val isPro = billingManager.isPro
 
     private val _period = MutableStateFlow(ReportPeriod.LAST_30)
     val period = _period.asStateFlow()
@@ -44,6 +45,7 @@ class ReportsViewModel @Inject constructor(
     val isLoading = _isLoading.asStateFlow()
 
     init {
+        billingManager.start()
         generate()
     }
 
@@ -81,6 +83,9 @@ class ReportsViewModel @Inject constructor(
 
     fun suggestedCsvName(): String = "relatorio-cycletrack-${Instant.now().epochSecond}.csv"
 
-    /** Placeholder de assinatura: desbloqueia localmente, sem pagamento real. */
-    fun unlockProLocally() = proAccessManager.grantProLocally()
+    /** Abre o fluxo de compra do Google Play (assinatura Pro). */
+    fun startPurchase(activity: Activity) = billingManager.launchPurchase(activity)
+
+    /** Somente debug: libera o Pro sem compra para testar a UI. */
+    fun debugGrantPro() = billingManager.debugGrantPro()
 }
