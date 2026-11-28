@@ -52,9 +52,11 @@ fun InsightsScreen(
 ) {
     val colors = CycleTrackColors()
     val currentCycle by homeViewModel.currentCycle.collectAsStateWithLifecycle()
+    val recentCycles by homeViewModel.recentCycles.collectAsStateWithLifecycle()
     val symptoms by symptomViewModel.symptoms.collectAsStateWithLifecycle()
 
-    val realCycles = listOfNotNull(currentCycle).takeLast(6).reversed()
+    // Histórico real de ciclos (mais recente primeiro -> cronológico para exibição).
+    val realCycles = recentCycles.reversed()
 
     val symptomCounts = remember(symptoms) {
         symptoms
@@ -66,9 +68,18 @@ fun InsightsScreen(
     }
     val maxSymptomCount = symptomCounts.maxOfOrNull { it.value } ?: 1
 
-    // TODO: Implementar cálculo de stats quando CycleRepository estiver completa
-    val averageCycleLength = currentCycle?.cycleLength ?: 28
-    val averagePeriodLength = currentCycle?.periodLength ?: 5
+    // Médias calculadas sobre o histórico real; recai no ciclo atual / padrão clínico
+    // quando ainda não há dados suficientes.
+    val averageCycleLength = if (recentCycles.isNotEmpty()) {
+        recentCycles.map { it.cycleLength }.average().toInt()
+    } else {
+        currentCycle?.cycleLength ?: 28
+    }
+    val averagePeriodLength = if (recentCycles.isNotEmpty()) {
+        recentCycles.map { it.periodLength }.average().toInt()
+    } else {
+        currentCycle?.periodLength ?: 5
+    }
     val loggedDays = symptoms.distinctBy { it.date }.size
     val totalSymptoms = symptoms.size
     val cycleRegularity = remember(realCycles) {

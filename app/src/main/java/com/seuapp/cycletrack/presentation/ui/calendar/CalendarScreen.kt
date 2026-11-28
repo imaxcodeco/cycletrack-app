@@ -70,10 +70,12 @@ private enum class DayKind { NONE, PERIOD, FERTILE, OVULATION, PREDICTED, TODAY 
 fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val colors = CycleTrackColors()
     val currentCycle by viewModel.currentCycle.collectAsStateWithLifecycle()
+    val recentCycles by viewModel.recentCycles.collectAsStateWithLifecycle()
 
     val today = LocalDate.now()
-    val cycles = listOfNotNull(currentCycle)
-    val cycleDays = remember(currentCycle) { buildCycleDays(cycles, currentCycle, today) }
+    val cycleDays = remember(recentCycles, currentCycle) {
+        buildCycleDays(recentCycles, currentCycle, today)
+    }
 
     val months = remember { (-MONTHS_BACK..MONTHS_FORWARD).map { YearMonth.from(today).plusMonths(it.toLong()) } }
     val listState = rememberLazyListState()
@@ -324,13 +326,15 @@ private fun buildCycleDays(
     today: LocalDate
 ): Map<LocalDate, DayKind> {
     val result = mutableMapOf<LocalDate, DayKind>()
+    // Dias de menstruação de todos os ciclos registrados (histórico completo).
     cycles.forEach { cycle ->
         val periodDays = cycle.periodLength.coerceAtLeast(1)
         for (i in 0 until periodDays) {
             result[cycle.startDate.plusDays(i.toLong())] = DayKind.PERIOD
         }
     }
-    currentCycle?.let { cycle ->
+    // Janela fértil e ovulação de cada ciclo (sem sobrescrever dias de menstruação).
+    cycles.forEach { cycle ->
         val fertileStart = cycle.fertileWindowStart
         val fertileEnd = cycle.fertileWindowEnd
         if (fertileStart != null && fertileEnd != null) {
@@ -340,10 +344,12 @@ private fun buildCycleDays(
                 date = date.plusDays(1L)
             }
         }
-        if (cycle.ovulationDate != null) {
-            result[cycle.ovulationDate] = DayKind.OVULATION
+        val ovulation = cycle.ovulationDate
+        if (ovulation != null && result[ovulation] != DayKind.PERIOD) {
+            result[ovulation] = DayKind.OVULATION
         }
-
+    }
+    currentCycle?.let { cycle ->
         if (cycle.endDate != null) {
             val nextStart = cycle.endDate.plusDays(1)
             val nextEnd = nextStart.plusDays((cycle.cycleLength - 1).toLong())

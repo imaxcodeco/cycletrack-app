@@ -24,6 +24,10 @@ class HomeViewModel @Inject constructor(
     private val _currentCycle = MutableStateFlow<Cycle?>(null)
     val currentCycle = _currentCycle.asStateFlow()
 
+    /** Últimos ciclos registrados (mais recente primeiro), para o calendário e os insights. */
+    private val _recentCycles = MutableStateFlow<List<Cycle>>(emptyList())
+    val recentCycles = _recentCycles.asStateFlow()
+
     private val _dayOfCycle = MutableStateFlow(1)
     val dayOfCycle = _dayOfCycle.asStateFlow()
 
@@ -71,6 +75,7 @@ class HomeViewModel @Inject constructor(
                     emptyList()
                 }
 
+                _recentCycles.value = recentCycles
                 if (recentCycles.isEmpty()) {
                     // Sem dados reais: não inventamos um ciclo. A UI mostra o empty state.
                     clearCycleState()
@@ -97,6 +102,7 @@ class HomeViewModel @Inject constructor(
 
     private fun clearCycleState() {
         _currentCycle.value = null
+        _recentCycles.value = emptyList()
         _dayOfCycle.value = 1
         _cyclePhase.value = CyclePhase.UNKNOWN
         _nextPeriod.value = null
