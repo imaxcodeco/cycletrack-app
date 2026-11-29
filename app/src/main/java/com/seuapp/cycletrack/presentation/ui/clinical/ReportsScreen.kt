@@ -1,3 +1,8 @@
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+)
+
 package com.seuapp.cycletrack.presentation.ui.clinical
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -7,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,14 +30,21 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -50,6 +63,9 @@ import com.seuapp.cycletrack.presentation.viewmodel.ReportsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @Composable
 fun ReportsScreen(
@@ -62,9 +78,21 @@ fun ReportsScreen(
     val scope = rememberCoroutineScope()
 
     val period by viewModel.period.collectAsStateWithLifecycle()
+    val customRange by viewModel.customRange.collectAsStateWithLifecycle()
     val report by viewModel.report.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    if (showDatePicker) {
+        CustomRangePickerDialog(
+            onDismiss = { showDatePicker = false },
+            onConfirm = { start, end ->
+                showDatePicker = false
+                viewModel.selectCustomRange(start, end)
+            },
+        )
+    }
 
     val pdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
@@ -116,13 +144,13 @@ fun ReportsScreen(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
                 ReportPeriod.entries.forEach { p ->
                     // Grátis: só "Últimos 30 dias". Períodos maiores são Pro.
                     val locked = !isPro && p != ReportPeriod.LAST_30
                     PeriodChip(
                         label = p.label,
-                        selected = p == period,
+                        selected = p == period && customRange == null,
                         locked = locked,
                         colors = colors,
                         onClick = {
@@ -130,10 +158,22 @@ fun ReportsScreen(
                         },
                     )
                 }
+                // "Personalizado": sempre Pro (intervalo livre).
+                PeriodChip(
+                    label = customRange?.let { (s, e) ->
+                        "${ClinicalReportFormatter.shortDate(s)} – ${ClinicalReportFormatter.shortDate(e)}"
+                    } ?: "Personalizado",
+                    selected = customRange != null,
+                    locked = !isPro,
+                    colors = colors,
+                    onClick = {
+                        if (!isPro) onNavigateToSubscription() else showDatePicker = true
+                    },
+                )
             }
             if (!isPro) {
                 Text(
-                    text = "Períodos maiores que 30 dias fazem parte do Pro.",
+                    text = "Períodos maiores que 30 dias e intervalo personalizado fazem parte do Pro.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -286,6 +326,45 @@ private fun PeriodChip(
         }
     }
 }
+
+/**
+ * Dialog de seleção de intervalo personalizado. As datas do Material3 DatePicker são
+ * millis à meia-noite UTC; a conversão usa [ZoneOffset.UTC] para evitar o erro de ±1 dia.
+ */
+@Composable
+private fun CustomRangePickerDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate, LocalDate) -> Unit,
+) {
+    val todayUtcMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val state = rememberDateRangePickerState(
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= todayUtcMillis
+        },
+    )
+    val startMillis = state.selectedStartDateMillis
+    val endMillis = state.selectedEndDateMillis
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                enabled = startMillis != null && endMillis != null,
+                onClick = {
+                    if (startMillis != null && endMillis != null) {
+                        onConfirm(millisToLocalDate(startMillis), millisToLocalDate(endMillis))
+                    }
+                },
+            ) { Text("Aplicar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    ) {
+        DateRangePicker(state = state, showModeToggle = false)
+    }
+}
+
+private fun millisToLocalDate(millis: Long): LocalDate =
+    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
 
 /** Selo "PRO" para marcar recursos premium. */
 @Composable

@@ -37,6 +37,10 @@ class ReportsViewModel @Inject constructor(
     private val _period = MutableStateFlow(ReportPeriod.LAST_30)
     val period = _period.asStateFlow()
 
+    /** Intervalo personalizado (início, fim) quando a usuária escolhe "Personalizado". */
+    private val _customRange = MutableStateFlow<Pair<LocalDate, LocalDate>?>(null)
+    val customRange = _customRange.asStateFlow()
+
     private val _report = MutableStateFlow<ClinicalReport?>(null)
     val report = _report.asStateFlow()
 
@@ -49,8 +53,18 @@ class ReportsViewModel @Inject constructor(
     }
 
     fun selectPeriod(period: ReportPeriod) {
-        if (period == _period.value) return
+        if (period == _period.value && _customRange.value == null) return
+        _customRange.value = null
         _period.value = period
+        generate()
+    }
+
+    /** Define um intervalo personalizado. Normaliza a ordem e ignora datas futuras. */
+    fun selectCustomRange(first: LocalDate, second: LocalDate) {
+        val today = LocalDate.now()
+        val start = minOf(first, second)
+        val end = minOf(maxOf(first, second), today)
+        _customRange.value = start to end
         generate()
     }
 
@@ -58,8 +72,10 @@ class ReportsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _isLoading.value = true
-                val end = LocalDate.now()
-                val start = end.minusDays(_period.value.days - 1)
+                val (start, end) = _customRange.value ?: run {
+                    val e = LocalDate.now()
+                    e.minusDays(_period.value.days - 1) to e
+                }
                 _report.value = reportService.generate(start, end)
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao gerar relatório")
