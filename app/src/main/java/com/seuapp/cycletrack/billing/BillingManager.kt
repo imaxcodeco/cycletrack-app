@@ -42,6 +42,10 @@ class BillingManager @Inject constructor(
     private val _isPro = MutableStateFlow(false)
     val isPro: StateFlow<Boolean> = _isPro.asStateFlow()
 
+    /** Preço formatado da assinatura (ex.: "R$ 12,90/mês"), ou null enquanto não carrega. */
+    private val _priceText = MutableStateFlow<String?>(null)
+    val priceText: StateFlow<String?> = _priceText.asStateFlow()
+
     private var productDetails: ProductDetails? = null
 
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
@@ -85,6 +89,10 @@ class BillingManager @Inject constructor(
         billingClient.queryProductDetailsAsync(params) { result, list ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                 productDetails = list.firstOrNull()
+                _priceText.value = productDetails
+                    ?.subscriptionOfferDetails?.firstOrNull()
+                    ?.pricingPhases?.pricingPhaseList?.firstOrNull()
+                    ?.formattedPrice
             } else {
                 Timber.w("queryProductDetails falhou: ${result.debugMessage}")
             }

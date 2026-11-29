@@ -1,6 +1,5 @@
 package com.seuapp.cycletrack.presentation.viewmodel
 
-import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seuapp.cycletrack.billing.BillingManager
@@ -82,10 +81,4 @@ class ReportsViewModel @Inject constructor(
     fun suggestedPdfName(): String = "relatorio-cycletrack-${Instant.now().epochSecond}.pdf"
 
     fun suggestedCsvName(): String = "relatorio-cycletrack-${Instant.now().epochSecond}.csv"
-
-    /** Abre o fluxo de compra do Google Play (assinatura Pro). */
-    fun startPurchase(activity: Activity) = billingManager.launchPurchase(activity)
-
-    /** Somente debug: libera o Pro sem compra para testar a UI. */
-    fun debugGrantPro() = billingManager.debugGrantPro()
 }
