@@ -45,50 +45,58 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seuapp.cycletrack.R
+import com.seuapp.cycletrack.domain.model.AppLocale
+import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalOptionLabels
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
 import com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.SymptomViewModel
+import com.seuapp.cycletrack.util.AppLanguage
+import com.seuapp.cycletrack.util.ResolvedTemperatureUnit
+import com.seuapp.cycletrack.util.TemperatureUnit
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
-
-private val ptBr = Locale("pt", "BR")
 
 private data class LogCategory(val title: String, val subtitle: String? = null, val options: List<String>)
 
 private data class ClinicalBlock(
     val condition: ClinicalCondition,
-    val title: String,
+    @androidx.annotation.StringRes val titleRes: Int,
     val category: String,
     val options: List<String>,
 )
 
-/** Blocos condicionais exibidos conforme o Perfil Clínico (ou via "mostrar todos"). */
+/**
+ * Blocos condicionais exibidos conforme o Perfil Clínico (ou via "mostrar todos"). As
+ * `options` são chaves estáveis persistidas (nunca traduzidas) — a exibição localizada
+ * passa por [ClinicalOptionLabels], usada nos sites de renderização dos chips.
+ */
 private val clinicalBlocks = listOf(
     ClinicalBlock(
         ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS,
-        "Localização da dor",
+        R.string.logging_block_pain_location_title,
         ClinicalCatalog.CAT_PAIN_LOCATION,
         listOf("Pélvica", "Lombar", "Intestinal / ao evacuar", "Urinária / ao urinar", "Durante/após relação (dispareunia)"),
     ),
     ClinicalBlock(
         ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS,
-        "Sintomas gastrointestinais",
+        R.string.logging_block_gi_title,
         ClinicalCatalog.CAT_GASTROINTESTINAL,
         listOf("Inchaço abdominal severo (Endo belly)", "Náusea", "Diarreia", "Constipação"),
     ),
     ClinicalBlock(
         ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS,
-        "Impacto na rotina",
+        R.string.logging_block_routine_impact_title,
         ClinicalCatalog.CAT_ROUTINE_IMPACT,
         listOf(
             ClinicalCatalog.IMPACT_NORMAL,
@@ -99,30 +107,34 @@ private val clinicalBlocks = listOf(
     ),
     ClinicalBlock(
         ClinicalCondition.PCOS,
-        "Sinais hormonais/metabólicos",
+        R.string.logging_block_hormonal_title,
         ClinicalCatalog.CAT_HORMONAL_SIGNS,
         listOf("Acne inflamatória", "Queda de cabelo", "Oleosidade excessiva", "Fadiga extrema", "Compulsão por doces"),
     ),
     ClinicalBlock(
         ClinicalCondition.PCOS,
-        "Muco cervical",
+        R.string.logging_block_cervical_mucus_title,
         ClinicalCatalog.CAT_CERVICAL_MUCUS,
         listOf("Seco", "Pegajoso", "Cremoso", "Clara de ovo"),
     ),
     ClinicalBlock(
         ClinicalCondition.PMDD_SEVERE_PMS,
-        "Sintomas emocionais",
+        R.string.logging_block_emotional_title,
         ClinicalCatalog.CAT_EMOTIONAL,
         listOf("Ansiedade aguda", "Irritabilidade / Raiva", "Tristeza profunda / Choro fácil", "Insônia", "Névoa mental (brain fog)"),
     ),
     ClinicalBlock(
         ClinicalCondition.PERIMENOPAUSE_MENOPAUSE,
-        "Sintomas vasomotores",
+        R.string.logging_block_vasomotor_title,
         ClinicalCatalog.CAT_VASOMOTOR,
         listOf("Fogachos / Ondas de calor", "Suores noturnos", "Secura vaginal", "Palpitações"),
     ),
 )
 
+// As 9 categorias genéricas abaixo ("+ Mostrar todos os sintomas") ainda não entraram na
+// internacionalização: permanecem em português por ora. Diferente dos clinicalBlocks, elas
+// não alimentam o relatório/PDF (não estão em ClinicalCatalog.FREQUENCY_CATEGORIES), então
+// o risco de ficarem de fora desta passagem é baixo — ficam para uma próxima passagem.
 private val categories = listOf(
     LogCategory(
         title = "Testes de ovulação",
@@ -193,6 +205,9 @@ fun LoggingScreen(
     clinicalProfileViewModel: ClinicalProfileViewModel = hiltViewModel(),
 ) {
     val colors = CycleTrackColors()
+    val context = LocalContext.current
+    val locale = AppLanguage.current(context)
+    val temperatureUnit = TemperatureUnit.resolved(context)
     val symptoms by viewModel.symptoms.collectAsStateWithLifecycle()
     val periodLogMessage by viewModel.periodLogMessage.collectAsStateWithLifecycle()
     val activeConditions by clinicalProfileViewModel.conditions.collectAsStateWithLifecycle()
@@ -210,12 +225,14 @@ fun LoggingScreen(
         viewModel.loadSymptoms(selectedDate)
     }
 
-    LaunchedEffect(symptoms) {
+    LaunchedEffect(symptoms, temperatureUnit) {
         weightText = symptoms.find { it.category == "Peso" }?.value?.let(::formatMeasurement) ?: ""
-        temperatureText = symptoms.find { it.category == "Temperatura" }?.value?.let(::formatMeasurement) ?: ""
+        temperatureText = symptoms.find { it.category == "Temperatura" }?.value
+            ?.let { formatMeasurement(TemperatureUnit.fromCelsiusForDisplay(it, context)) } ?: ""
         painValue = symptoms.find { it.category == ClinicalCatalog.CAT_PAIN }?.value?.toFloat() ?: 0f
         noteText = symptoms.find { it.category == ClinicalCatalog.CAT_NOTE }?.notes ?: ""
-        basalTempText = symptoms.find { it.category == ClinicalCatalog.CAT_BASAL_TEMP }?.value?.let(::formatMeasurement) ?: ""
+        basalTempText = symptoms.find { it.category == ClinicalCatalog.CAT_BASAL_TEMP }?.value
+            ?.let { formatMeasurement(TemperatureUnit.fromCelsiusForDisplay(it, context)) } ?: ""
     }
 
     LaunchedEffect(periodLogMessage) {
@@ -245,12 +262,12 @@ fun LoggingScreen(
     ) {
         item {
             Text(
-                text = "Registrar",
+                text = stringResource(R.string.logging_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Escolha o dia e preencha o que quiser acompanhar.",
+                text = stringResource(R.string.logging_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -268,6 +285,7 @@ fun LoggingScreen(
                     ),
                     horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
                 ) {
+                    val javaLocale = AppLanguage.javaLocale(context)
                     items((0..13).map { LocalDate.now().minusDays(it.toLong()) }) { date ->
                         val isSelectedDate = date == selectedDate
                         Column(
@@ -281,7 +299,7 @@ fun LoggingScreen(
                                 .padding(horizontal = CycleTrackDimens.spacingSm, vertical = 6.dp)
                         ) {
                             Text(
-                                text = date.month.getDisplayName(TextStyle.SHORT, ptBr),
+                                text = date.month.getDisplayName(TextStyle.SHORT, javaLocale),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isSelectedDate) colors.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -310,20 +328,23 @@ fun LoggingScreen(
             ) {
                 Icon(Icons.Filled.WaterDrop, contentDescription = null)
                 Spacer(Modifier.width(CycleTrackDimens.spacingSm))
-                Text("Minha menstruação começou neste dia")
+                Text(stringResource(R.string.logging_period_started_button))
             }
         }
 
         // ---------- Bloco base (sempre visível) ----------
         item {
-            SectionCard(title = "Fluxo menstrual", subtitle = "Estime seu fluxo do dia") {
+            SectionCard(
+                title = stringResource(R.string.logging_section_flow_title),
+                subtitle = stringResource(R.string.logging_section_flow_subtitle),
+            ) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
                     verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
                 ) {
                     ClinicalCatalog.FLOW_VALUES.forEach { option ->
                         LogChip(
-                            text = option,
+                            text = ClinicalOptionLabels.label(option, locale),
                             selected = isSelected(ClinicalCatalog.CAT_FLOW, option),
                             onClick = { viewModel.toggleSymptom(selectedDate, ClinicalCatalog.CAT_FLOW, option) }
                         )
@@ -333,9 +354,12 @@ fun LoggingScreen(
         }
 
         item {
-            SectionCard(title = "Escala de dor", subtitle = "0 = sem dor · 10 = incapacitante") {
+            SectionCard(
+                title = stringResource(R.string.logging_section_pain_title),
+                subtitle = stringResource(R.string.logging_section_pain_subtitle),
+            ) {
                 Text(
-                    text = "Dor: ${painValue.toInt()}/10",
+                    text = stringResource(R.string.logging_pain_value, painValue.toInt()),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -352,9 +376,12 @@ fun LoggingScreen(
         }
 
         item {
-            SectionCard(title = "Medicação pontual", subtitle = "Analgésico ou anti-inflamatório hoje") {
+            SectionCard(
+                title = stringResource(R.string.logging_section_medication_title),
+                subtitle = stringResource(R.string.logging_section_medication_subtitle),
+            ) {
                 LogChip(
-                    text = "Usei analgésico / anti-inflamatório",
+                    text = stringResource(R.string.logging_medication_chip),
                     selected = isSelected(ClinicalCatalog.CAT_MEDICATION_TODAY, "Analgésico"),
                     onClick = {
                         viewModel.toggleSymptom(selectedDate, ClinicalCatalog.CAT_MEDICATION_TODAY, "Analgésico")
@@ -364,14 +391,14 @@ fun LoggingScreen(
         }
 
         item {
-            SectionCard(title = "Notas") {
+            SectionCard(title = stringResource(R.string.logging_section_notes_title)) {
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = {
                         noteText = it
                         viewModel.saveNote(selectedDate, it)
                     },
-                    label = { Text("Observações do dia") },
+                    label = { Text(stringResource(R.string.logging_notes_label)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -381,13 +408,16 @@ fun LoggingScreen(
         items(clinicalBlocks.filter { it.condition in activeConditions || showAll }) { block ->
             if (block.category == ClinicalCatalog.CAT_EMOTIONAL) {
                 // Bloco emocional: cada sintoma com intensidade Leve / Moderada / Intensa.
-                SectionCard(title = block.title, subtitle = "Toque na intensidade de cada sintoma") {
+                SectionCard(
+                    title = stringResource(block.titleRes),
+                    subtitle = stringResource(R.string.logging_block_emotional_subtitle),
+                ) {
                     block.options.forEach { option ->
                         val current = symptoms.find {
                             it.category == block.category && it.name == option
                         }?.severity
                         EmotionalSymptomRow(
-                            name = option,
+                            name = ClinicalOptionLabels.label(option, locale),
                             currentSeverity = current,
                             onSelect = { severity ->
                                 viewModel.setSymptomIntensity(
@@ -401,14 +431,14 @@ fun LoggingScreen(
                     }
                 }
             } else {
-                SectionCard(title = block.title) {
+                SectionCard(title = stringResource(block.titleRes)) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
                         verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
                     ) {
                         block.options.forEach { option ->
                             LogChip(
-                                text = option,
+                                text = ClinicalOptionLabels.label(option, locale),
                                 selected = isSelected(block.category, option),
                                 onClick = { viewModel.toggleSymptom(selectedDate, block.category, option) }
                             )
@@ -421,18 +451,24 @@ fun LoggingScreen(
         // Temperatura basal (SOP): campo numérico opcional.
         if (ClinicalCondition.PCOS in activeConditions || showAll) {
             item {
-                SectionCard(title = "Temperatura basal", subtitle = "Medida ao acordar (°C)") {
+                SectionCard(
+                    title = stringResource(R.string.logging_section_basal_temp_title),
+                    subtitle = stringResource(R.string.logging_section_basal_temp_subtitle, temperatureUnit.symbol),
+                ) {
+                    val example = if (temperatureUnit == ResolvedTemperatureUnit.CELSIUS) "36.5" else "97.7"
                     OutlinedTextField(
                         value = basalTempText,
                         onValueChange = { text ->
                             basalTempText = text
+                            val celsius = text.toMeasurementOrNull()
+                                ?.let { TemperatureUnit.toCelsiusForStorage(it, context) }
                             viewModel.saveMeasurement(
                                 selectedDate,
                                 ClinicalCatalog.CAT_BASAL_TEMP,
-                                text.toMeasurementOrNull(),
+                                celsius,
                             )
                         },
-                        label = { Text("Ex: 36,5") },
+                        label = { Text(stringResource(R.string.logging_basal_temp_placeholder, example)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -446,7 +482,13 @@ fun LoggingScreen(
                 onClick = { showAll = !showAll },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (showAll) "Mostrar menos" else "+ Mostrar todos os sintomas")
+                Text(
+                    if (showAll) {
+                        stringResource(R.string.logging_show_less_button)
+                    } else {
+                        stringResource(R.string.logging_show_all_button)
+                    },
+                )
             }
         }
 
@@ -471,7 +513,7 @@ fun LoggingScreen(
         }
 
         item {
-            SectionCard(title = "Peso e temperatura") {
+            SectionCard(title = stringResource(R.string.logging_section_weight_temp_title)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
                     OutlinedTextField(
                         value = weightText,
@@ -479,7 +521,7 @@ fun LoggingScreen(
                             weightText = text
                             viewModel.saveMeasurement(selectedDate, "Peso", text.toMeasurementOrNull())
                         },
-                        label = { Text("Peso (kg)") },
+                        label = { Text(stringResource(R.string.logging_weight_label)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -488,9 +530,11 @@ fun LoggingScreen(
                         value = temperatureText,
                         onValueChange = { text ->
                             temperatureText = text
-                            viewModel.saveMeasurement(selectedDate, "Temperatura", text.toMeasurementOrNull())
+                            val celsius = text.toMeasurementOrNull()
+                                ?.let { TemperatureUnit.toCelsiusForStorage(it, context) }
+                            viewModel.saveMeasurement(selectedDate, "Temperatura", celsius)
                         },
-                        label = { Text("Temp. (°C)") },
+                        label = { Text(stringResource(R.string.logging_temp_label, temperatureUnit.symbol)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -505,8 +549,10 @@ fun LoggingScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Text(
-                    text = "As informações são salvas automaticamente no aparelho " +
-                        "para ${selectedDate.format(DateTimeFormatter.ofPattern("d 'de' MMMM", ptBr))}.",
+                    text = stringResource(
+                        R.string.logging_autosave_notice,
+                        com.seuapp.cycletrack.util.LocalizedDates.formatLong(selectedDate, locale),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(CycleTrackDimens.spacingMd)
                 )
@@ -575,9 +621,9 @@ private fun EmotionalSymptomRow(
     onSelect: (Int?) -> Unit,
 ) {
     val intensities = listOf(
-        ClinicalCatalog.INTENSITY_MILD to "Leve",
-        ClinicalCatalog.INTENSITY_MODERATE to "Moderada",
-        ClinicalCatalog.INTENSITY_SEVERE to "Intensa",
+        ClinicalCatalog.INTENSITY_MILD to stringResource(R.string.logging_intensity_mild),
+        ClinicalCatalog.INTENSITY_MODERATE to stringResource(R.string.logging_intensity_moderate),
+        ClinicalCatalog.INTENSITY_SEVERE to stringResource(R.string.logging_intensity_severe),
     )
     Column(Modifier.padding(vertical = CycleTrackDimens.spacingXs)) {
         Text(text = name, style = MaterialTheme.typography.bodyMedium)

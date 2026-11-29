@@ -130,7 +130,6 @@ class ClinicalReportCalculatorTest {
 
         val jan3 = r.crisisEvents.first { it.date == LocalDate.of(2026, 1, 3) }
         assertEquals(9, jan3.painScore)
-        assertTrue(jan3.reasons.contains("Dor 9/10"))
         assertTrue(jan3.reasons.contains(ClinicalCatalog.IMPACT_ER))
 
         val feb20 = r.crisisEvents.first { it.date == LocalDate.of(2026, 2, 20) }

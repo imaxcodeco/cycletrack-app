@@ -1,13 +1,18 @@
 package com.seuapp.cycletrack.presentation.viewmodel
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.billing.BillingManager
 import com.seuapp.cycletrack.clinical.pdf.ClinicalPdfGenerator
-import com.seuapp.cycletrack.domain.model.clinical.ClinicalReport
 import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalReportFormatter
 import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalReportService
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalReport
+import com.seuapp.cycletrack.util.AppLanguage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,10 +24,10 @@ import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
-enum class ReportPeriod(val label: String, val days: Long) {
-    LAST_30("Últimos 30 dias", 30),
-    LAST_90("Últimos 90 dias", 90),
-    LAST_180("Últimos 6 meses", 180),
+enum class ReportPeriod(@StringRes val labelRes: Int, val days: Long) {
+    LAST_30(R.string.report_period_last_30, 30),
+    LAST_90(R.string.report_period_last_90, 90),
+    LAST_180(R.string.report_period_last_180, 180),
 }
 
 @HiltViewModel
@@ -30,6 +35,7 @@ class ReportsViewModel @Inject constructor(
     private val reportService: ClinicalReportService,
     private val pdfGenerator: ClinicalPdfGenerator,
     private val billingManager: BillingManager,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     val isPro = billingManager.isPro
@@ -92,7 +98,8 @@ class ReportsViewModel @Inject constructor(
         withContext(Dispatchers.IO) { pdfGenerator.write(current, output) }
     }
 
-    fun csvContent(): String? = _report.value?.let { ClinicalReportFormatter.toCsv(it) }
+    fun csvContent(): String? =
+        _report.value?.let { ClinicalReportFormatter.toCsv(it, AppLanguage.current(context)) }
 
     fun suggestedPdfName(): String = "relatorio-cycletrack-${Instant.now().epochSecond}.pdf"
 

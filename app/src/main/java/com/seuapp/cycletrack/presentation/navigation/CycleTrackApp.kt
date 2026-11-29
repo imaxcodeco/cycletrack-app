@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.seuapp.cycletrack.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -53,6 +55,7 @@ import com.seuapp.cycletrack.presentation.ui.onboarding.OnboardingScreen
 import com.seuapp.cycletrack.presentation.ui.partner.PartnerScreen
 import com.seuapp.cycletrack.presentation.ui.profile.ProfileScreen
 import com.seuapp.cycletrack.presentation.ui.settings.CycleSettingsScreen
+import com.seuapp.cycletrack.presentation.ui.settings.LanguageSettingsScreen
 import com.seuapp.cycletrack.presentation.ui.settings.RemindersScreen
 import com.seuapp.cycletrack.presentation.viewmodel.AuthViewModel
 
@@ -69,6 +72,7 @@ object Routes {
     const val CLINICAL_PROFILE = "clinical_profile"
     const val REPORTS = "reports"
     const val SUBSCRIPTION = "subscription"
+    const val LANGUAGE_SETTINGS = "language_settings"
     const val REMINDERS = "reminders"
     const val CONTENT = "content"
     const val ARTICLE_DETAIL = "article_detail/{articleId}"
@@ -84,21 +88,23 @@ private data class BottomItem(
     val icon: ImageVector
 )
 
-private val bottomItems = listOf(
-    BottomItem(Routes.HOME, "Início", Icons.Filled.Home),
-    BottomItem(Routes.CALENDAR, "Calendário", Icons.Filled.CalendarMonth),
-    BottomItem(Routes.LOGGING, "Registrar", Icons.Filled.EditNote),
-    BottomItem(Routes.CONTENT, "Conteúdo", Icons.Filled.MenuBook),
+@Composable
+private fun bottomItems(): List<BottomItem> = listOf(
+    BottomItem(Routes.HOME, stringResource(R.string.nav_home), Icons.Filled.Home),
+    BottomItem(Routes.CALENDAR, stringResource(R.string.nav_calendar), Icons.Filled.CalendarMonth),
+    BottomItem(Routes.LOGGING, stringResource(R.string.nav_logging), Icons.Filled.EditNote),
+    BottomItem(Routes.CONTENT, stringResource(R.string.nav_content), Icons.Filled.MenuBook),
     // "Mensagens" (chat de respostas fixas) removido do v1 por ser decorativo. As telas
     // MessagesScreen/ChatScreen e as rotas MESSAGES/CHAT permanecem no código para um v1.1
     // com assistente real — basta readicionar este item para reativar a aba.
-    BottomItem(Routes.INSIGHTS, "Insights", Icons.Filled.Insights),
-    BottomItem(Routes.PROFILE, "Perfil", Icons.Filled.Person)
+    BottomItem(Routes.INSIGHTS, stringResource(R.string.nav_insights), Icons.Filled.Insights),
+    BottomItem(Routes.PROFILE, stringResource(R.string.nav_profile), Icons.Filled.Person)
 )
 
 @Composable
 fun CycleTrackApp() {
     val context = LocalContext.current
+    val bottomItems = bottomItems()
     val authViewModel: AuthViewModel = hiltViewModel()
     val authState by authViewModel.authState.collectAsStateWithLifecycle()
     val isCheckingSession by authViewModel.isCheckingSession.collectAsStateWithLifecycle()
@@ -195,6 +201,7 @@ fun CycleTrackApp() {
             composable(Routes.PROFILE) {
                 ProfileScreen(
                     onNavigateToCycleSettings = { navController.navigate(Routes.CYCLE_SETTINGS) },
+                    onNavigateToLanguageSettings = { navController.navigate(Routes.LANGUAGE_SETTINGS) },
                     onNavigateToReminders = { navController.navigate(Routes.REMINDERS) },
                     onNavigateToPartner = { navController.navigate(Routes.PARTNER) },
                     onNavigateToClinicalProfile = { navController.navigate(Routes.CLINICAL_PROFILE) },
@@ -209,6 +216,9 @@ fun CycleTrackApp() {
             }
             composable(Routes.CYCLE_SETTINGS) {
                 CycleSettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.LANGUAGE_SETTINGS) {
+                LanguageSettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.CLINICAL_PROFILE) {
                 ClinicalProfileScreen(onBack = { navController.popBackStack() })

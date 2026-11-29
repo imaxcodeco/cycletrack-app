@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -45,6 +46,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -89,6 +91,7 @@ private fun goalLabel(goal: String): String = goalStep.options.find { it.key == 
 @Composable
 fun ProfileScreen(
     onNavigateToCycleSettings: () -> Unit = {},
+    onNavigateToLanguageSettings: () -> Unit = {},
     onNavigateToReminders: () -> Unit = {},
     onNavigateToPartner: () -> Unit = {},
     onNavigateToClinicalProfile: () -> Unit = {},
@@ -247,6 +250,13 @@ fun ProfileScreen(
                         title = "Ajustes do ciclo",
                         subtitle = "Duração média do ciclo e da menstruação",
                         onClick = onNavigateToCycleSettings
+                    )
+                    Divider()
+                    ActionRow(
+                        icon = Icons.Filled.Language,
+                        title = stringResource(R.string.profile_language_row_title),
+                        subtitle = stringResource(R.string.profile_language_row_subtitle),
+                        onClick = onNavigateToLanguageSettings
                     )
                     Divider()
                     ActionRow(

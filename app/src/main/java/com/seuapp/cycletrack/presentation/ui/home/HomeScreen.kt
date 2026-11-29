@@ -48,43 +48,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.platform.LocalContext
+import com.seuapp.cycletrack.R
+import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
+import com.seuapp.cycletrack.util.AppLanguage
+import com.seuapp.cycletrack.util.LocalizedDates
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
-private val ptBr = Locale("pt", "BR")
-
-private fun LocalDate.formatMonthDay(): String =
-    "${dayOfMonth} ${month.getDisplayName(TextStyle.SHORT, ptBr)}"
-
-private fun LocalDate.formatLong(): String =
-    format(DateTimeFormatter.ofPattern("d 'de' MMMM", ptBr))
-
+@Composable
 private fun cyclePhaseLabel(phase: com.seuapp.cycletrack.domain.usecase.CyclePhase): String =
     when (phase) {
-        com.seuapp.cycletrack.domain.usecase.CyclePhase.MENSTRUAL -> "Menstrual"
-        com.seuapp.cycletrack.domain.usecase.CyclePhase.FOLLICULAR -> "Folicular"
-        com.seuapp.cycletrack.domain.usecase.CyclePhase.OVULATION -> "Ovulatória"
-        com.seuapp.cycletrack.domain.usecase.CyclePhase.LUTEAL -> "Lútea"
-        com.seuapp.cycletrack.domain.usecase.CyclePhase.UNKNOWN -> "—"
+        com.seuapp.cycletrack.domain.usecase.CyclePhase.MENSTRUAL -> stringResource(R.string.phase_menstrual)
+        com.seuapp.cycletrack.domain.usecase.CyclePhase.FOLLICULAR -> stringResource(R.string.phase_follicular)
+        com.seuapp.cycletrack.domain.usecase.CyclePhase.OVULATION -> stringResource(R.string.phase_ovulation)
+        com.seuapp.cycletrack.domain.usecase.CyclePhase.LUTEAL -> stringResource(R.string.phase_luteal)
+        com.seuapp.cycletrack.domain.usecase.CyclePhase.UNKNOWN -> stringResource(R.string.phase_unknown)
     }
 
 /**
  * Confianca da previsao de ovulacao com base no numero real de ciclos registrados,
  * em vez de um percentual fixo que nao reflete nenhum calculo de fato.
  */
+@Composable
 private fun ovulationConfidenceLabel(cycleCount: Int): String =
     when {
-        cycleCount == 0 -> "Sem dados"
-        cycleCount < 3 -> "Estimativa inicial"
-        else -> "Estimativa"
+        cycleCount == 0 -> stringResource(R.string.ovulation_confidence_no_data)
+        cycleCount < 3 -> stringResource(R.string.ovulation_confidence_initial)
+        else -> stringResource(R.string.ovulation_confidence_estimate)
     }
 
 /**
@@ -99,6 +97,7 @@ fun HomeScreen(
     clinicalProfileViewModel: com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel = hiltViewModel()
 ) {
     val colors = CycleTrackColors()
+    val locale = AppLanguage.current(LocalContext.current)
     val currentCycle by viewModel.currentCycle.collectAsStateWithLifecycle()
     val conditions by clinicalProfileViewModel.conditions.collectAsStateWithLifecycle()
     val irregularCycle by clinicalProfileViewModel.irregularCycle.collectAsStateWithLifecycle()
@@ -167,12 +166,12 @@ fun HomeScreen(
         item {
             Column {
                 Text(
-                    text = "Olá!",
+                    text = stringResource(R.string.home_greeting),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = today.formatLong(),
+                    text = LocalizedDates.formatLong(today, locale),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -221,7 +220,7 @@ fun HomeScreen(
                     Spacer(Modifier.width(CycleTrackDimens.spacingMd))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Dia $dayOfCycle do ciclo",
+                            text = stringResource(R.string.home_day_of_cycle, dayOfCycle),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colors.onPrimaryContainer
@@ -234,7 +233,10 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.height(CycleTrackDimens.spacingXs))
                         Text(
-                            text = "Próximo período em ${nextPeriodDate?.formatMonthDay() ?: "—"}",
+                            text = stringResource(
+                                R.string.home_next_period_in,
+                                nextPeriodDate?.let { LocalizedDates.formatMonthDay(it, locale) } ?: "—",
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onPrimaryContainer
                         )
@@ -254,7 +256,7 @@ fun HomeScreen(
                     colors = CardDefaults.cardColors(containerColor = colors.secondaryContainer)
                 ) {
                     Text(
-                        text = "Menstruação atrasada há $lateDays ${if (lateDays == 1) "dia" else "dias"}.",
+                        text = pluralStringResource(R.plurals.home_late_alert, lateDays, lateDays),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSecondaryContainer,
                         modifier = Modifier.padding(CycleTrackDimens.spacingMd)
@@ -279,7 +281,7 @@ fun HomeScreen(
                         Icon(Icons.Filled.Favorite, contentDescription = null, tint = Color.White)
                         Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                         Text(
-                            text = "Registrar dor ou crise agora",
+                            text = stringResource(R.string.home_crisis_shortcut),
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -304,12 +306,12 @@ fun HomeScreen(
                     Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = "Vai ao ginecologista?",
+                            text = stringResource(R.string.home_reports_card_title),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Gere seu relatório clínico em PDF",
+                            text = stringResource(R.string.home_reports_card_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -323,16 +325,16 @@ fun HomeScreen(
                 InfoTile(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Filled.EmojiEvents,
-                    title = "Ovulação",
-                    value = ovulationDate?.formatMonthDay() ?: "—",
+                    title = stringResource(R.string.home_ovulation_tile_title),
+                    value = ovulationDate?.let { LocalizedDates.formatMonthDay(it, locale) } ?: "—",
                     tint = colors.tertiary
                 )
                 InfoTile(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Filled.Spa,
-                    title = "Janela fértil",
+                    title = stringResource(R.string.home_fertile_window_tile_title),
                     value = fertileWindow?.let { fw ->
-                        "${fw.start.formatMonthDay()} - ${fw.end.formatMonthDay()}"
+                        "${LocalizedDates.formatMonthDay(fw.start, locale)} - ${LocalizedDates.formatMonthDay(fw.end, locale)}"
                     } ?: "—",
                     tint = colors.success
                 )
@@ -341,7 +343,7 @@ fun HomeScreen(
 
         item {
             Text(
-                text = "Previsões",
+                text = stringResource(R.string.home_predictions_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -367,11 +369,11 @@ fun HomeScreen(
                     Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = "Ovulação",
+                            text = stringResource(R.string.home_ovulation_tile_title),
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(
-                            text = ovulationDate?.formatLong() ?: "—",
+                            text = ovulationDate?.let { LocalizedDates.formatLong(it, locale) } ?: "—",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -387,7 +389,7 @@ fun HomeScreen(
 
         item {
             Text(
-                text = "Estimativas baseadas no seu histórico. Não é método contraceptivo nem substitui orientação médica.",
+                text = stringResource(R.string.home_predictions_disclaimer),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -416,12 +418,12 @@ fun HomeScreen(
                         Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                         Column {
                             Text(
-                                text = "Ciclos registrados: $cycleCount",
+                                text = stringResource(R.string.home_cycles_registered, cycleCount),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSecondaryContainer
                             )
                             Text(
-                                text = "Continue registrando para previsões mais precisas.",
+                                text = stringResource(R.string.home_keep_logging),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSecondaryContainer
                             )
@@ -469,7 +471,7 @@ private fun CycleRing(day: Int, progress: Float, phaseColor: Color) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "dia",
+                text = stringResource(R.string.home_day_label),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
