@@ -67,7 +67,8 @@ const val GOAL_BODY = "entender_corpo"
 
 fun introSteps(): List<OnboardingStep> = listOf(
     OnboardingStep.Illustration(
-        image = R.drawable.onboarding_welcome,
+        // Logomarca no lugar da ilustração infantil anterior (mais alinhado à identidade).
+        image = R.drawable.logo_cycletrack,
         title = "Bem-vinda ao CycleTrack",
         subtitle = "Seu companheiro confiável para saúde reprodutiva"
     ),
