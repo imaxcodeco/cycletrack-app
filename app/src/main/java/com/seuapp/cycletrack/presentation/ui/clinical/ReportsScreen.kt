@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +54,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ReportsScreen(
     onBack: () -> Unit = {},
+    onNavigateToSubscription: () -> Unit = {},
     viewModel: ReportsViewModel = hiltViewModel(),
 ) {
     val colors = CycleTrackColors()
@@ -126,11 +126,7 @@ fun ReportsScreen(
                         locked = locked,
                         colors = colors,
                         onClick = {
-                            if (locked) {
-                                (context as? android.app.Activity)?.let { viewModel.startPurchase(it) }
-                            } else {
-                                viewModel.selectPeriod(p)
-                            }
+                            if (locked) onNavigateToSubscription() else viewModel.selectPeriod(p)
                         },
                     )
                 }
@@ -161,15 +157,8 @@ fun ReportsScreen(
                         report = current,
                         isPro = isPro,
                         colors = colors,
-                        onUnlock = { (context as? android.app.Activity)?.let { viewModel.startPurchase(it) } },
+                        onUnlock = onNavigateToSubscription,
                     )
-                }
-                if (!isPro && com.seuapp.cycletrack.BuildConfig.DEBUG) {
-                    item {
-                        androidx.compose.material3.TextButton(onClick = { viewModel.debugGrantPro() }) {
-                            Text("Desbloquear (debug, sem compra)")
-                        }
-                    }
                 }
                 if (isPro) {
                     item {
@@ -286,19 +275,31 @@ private fun PeriodChip(
             .padding(horizontal = CycleTrackDimens.spacingSm, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (locked) {
-            Icon(
-                Icons.Filled.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp),
-            )
-            Spacer(Modifier.width(4.dp))
-        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = if (selected) colors.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (locked) {
+            Spacer(Modifier.width(4.dp))
+            ProBadge(colors)
+        }
+    }
+}
+
+/** Selo "PRO" para marcar recursos premium. */
+@Composable
+private fun ProBadge(colors: CycleTrackColors) {
+    Box(
+        modifier = Modifier
+            .background(colors.primary, RoundedCornerShape(4.dp))
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+    ) {
+        Text(
+            text = "PRO",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = colors.onPrimary,
         )
     }
 }

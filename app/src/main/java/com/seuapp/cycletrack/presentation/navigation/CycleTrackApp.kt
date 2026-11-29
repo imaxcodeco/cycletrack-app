@@ -40,6 +40,7 @@ import com.seuapp.cycletrack.domain.model.AuthState
 import com.seuapp.cycletrack.presentation.ui.auth.AuthScreen
 import com.seuapp.cycletrack.presentation.ui.clinical.ClinicalProfileScreen
 import com.seuapp.cycletrack.presentation.ui.clinical.ReportsScreen
+import com.seuapp.cycletrack.presentation.ui.clinical.SubscriptionScreen
 import com.seuapp.cycletrack.presentation.ui.calendar.CalendarScreen
 import com.seuapp.cycletrack.presentation.ui.content.ArticleDetailScreen
 import com.seuapp.cycletrack.presentation.ui.content.ContentScreen
@@ -67,6 +68,7 @@ object Routes {
     const val CYCLE_SETTINGS = "cycle_settings"
     const val CLINICAL_PROFILE = "clinical_profile"
     const val REPORTS = "reports"
+    const val SUBSCRIPTION = "subscription"
     const val REMINDERS = "reminders"
     const val CONTENT = "content"
     const val ARTICLE_DETAIL = "article_detail/{articleId}"
@@ -212,7 +214,13 @@ fun CycleTrackApp() {
                 ClinicalProfileScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.REPORTS) {
-                ReportsScreen(onBack = { navController.popBackStack() })
+                ReportsScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToSubscription = { navController.navigate(Routes.SUBSCRIPTION) },
+                )
+            }
+            composable(Routes.SUBSCRIPTION) {
+                SubscriptionScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.REMINDERS) {
                 RemindersScreen(onBack = { navController.popBackStack() })
