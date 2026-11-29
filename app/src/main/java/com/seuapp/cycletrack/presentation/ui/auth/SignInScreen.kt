@@ -1,5 +1,6 @@
 package com.seuapp.cycletrack.presentation.ui.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import com.seuapp.cycletrack.R
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,6 +50,14 @@ fun SignInScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Image(
+            painter = painterResource(id = R.drawable.logo_cycletrack),
+            contentDescription = "CycleTrack",
+            modifier = Modifier.size(96.dp),
+        )
+
+        Spacer(Modifier.height(CycleTrackDimens.spacingLg))
+
         Text(
             text = "Bem-vindo!",
             style = MaterialTheme.typography.headlineMedium,
