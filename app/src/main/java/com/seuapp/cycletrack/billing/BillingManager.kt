@@ -2,6 +2,9 @@ package com.seuapp.cycletrack.billing
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.util.Base64
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -18,6 +21,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.spec.X509EncodedKeySpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,7 +42,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class BillingManager @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
 ) : PurchasesUpdatedListener {
 
     private val _isPro = MutableStateFlow(false)
@@ -139,14 +145,81 @@ class BillingManager @Inject constructor(
     }
 
     private fun updateEntitlement(purchases: List<Purchase>) {
+        if (!isSigningCertificateTrusted()) {
+            Timber.e("APK com certificado de assinatura inesperado: Pro não concedido")
+            _isPro.value = false
+            return
+        }
         var entitled = false
         purchases.forEach { purchase ->
-            if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
-                entitled = true
-                if (!purchase.isAcknowledged) acknowledge(purchase)
+            if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return@forEach
+            if (!verifyPurchaseSignature(purchase)) {
+                Timber.w("Compra com assinatura inválida ignorada (token=${purchase.purchaseToken.take(8)}…)")
+                return@forEach
             }
+            entitled = true
+            if (!purchase.isAcknowledged) acknowledge(purchase)
         }
         _isPro.value = entitled
+    }
+
+    /**
+     * Verifica a assinatura RSA da compra contra a chave de licenciamento do Play Console
+     * (Monetizar > Configuração de monetização > Licenciamento, Base64). Defesa contra
+     * ferramentas que injetam um [Purchase] PURCHASED falso para destravar o Pro sem pagar.
+     *
+     * Enquanto [LICENSING_PUBLIC_KEY_BASE64] estiver vazia, a verificação é pulada
+     * (comportamento anterior) — preencher a chave real antes de publicar.
+     */
+    private fun verifyPurchaseSignature(purchase: Purchase): Boolean {
+        if (LICENSING_PUBLIC_KEY_BASE64.isBlank()) {
+            Timber.w("Chave de licenciamento não configurada: assinatura da compra não verificada")
+            return true
+        }
+        return try {
+            val keyBytes = Base64.decode(LICENSING_PUBLIC_KEY_BASE64, Base64.DEFAULT)
+            val publicKey = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(keyBytes))
+            val signature = java.security.Signature.getInstance("SHA1withRSA")
+            signature.initVerify(publicKey)
+            signature.update(purchase.originalJson.toByteArray())
+            signature.verify(Base64.decode(purchase.signature, Base64.DEFAULT))
+        } catch (e: Exception) {
+            Timber.e(e, "Falha ao verificar assinatura da compra")
+            false
+        }
+    }
+
+    /**
+     * Verifica se o certificado de assinatura do APK em execução é o esperado. Defesa contra
+     * repacotamento/reassinatura do APK (ex.: app modificado republicado fora do Play).
+     *
+     * Enquanto [EXPECTED_SIGNING_CERT_SHA256] estiver vazio, a verificação é pulada
+     * (comportamento anterior) — preencher com o hash real do certificado de release antes
+     * de publicar (obter via `keytool -list -v -keystore release.keystore` ou no Play
+     * Console em Integridade do app > Assinatura do app).
+     */
+    private fun isSigningCertificateTrusted(): Boolean {
+        if (EXPECTED_SIGNING_CERT_SHA256.isBlank()) return true
+        return try {
+            val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                context.packageManager
+                    .getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                    .signingInfo?.apkContentsSigners
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager
+                    .getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+                    .signatures
+            }
+            signatures.orEmpty().any { signature ->
+                val digest = MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
+                digest.joinToString("") { "%02x".format(it) }
+                    .equals(EXPECTED_SIGNING_CERT_SHA256, ignoreCase = true)
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Falha ao verificar certificado de assinatura do APK")
+            false
+        }
     }
 
     private fun acknowledge(purchase: Purchase) {
@@ -168,5 +241,19 @@ class BillingManager @Inject constructor(
     companion object {
         /** Deve existir uma assinatura com este Product ID no Play Console. */
         const val PRODUCT_ID = "cycletrack_pro"
+
+        /**
+         * Chave pública de licenciamento (Base64), Play Console > Monetizar > Configuração de
+         * monetização > Licenciamento. PENDENTE: preencher antes de publicar — enquanto vazia,
+         * a assinatura da compra não é verificada (ver [verifyPurchaseSignature]).
+         */
+        private const val LICENSING_PUBLIC_KEY_BASE64 = ""
+
+        /**
+         * SHA-256 (hex minúsculo) do certificado de assinatura de release. PENDENTE: preencher
+         * com o hash real assim que a keystore de release existir — enquanto vazio, a
+         * verificação de certificado é pulada (ver [isSigningCertificateTrusted]).
+         */
+        private const val EXPECTED_SIGNING_CERT_SHA256 = ""
     }
 }
