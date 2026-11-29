@@ -1,6 +1,8 @@
 package com.seuapp.cycletrack.data.session
 
 import com.google.firebase.auth.FirebaseAuth
+import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,22 +15,28 @@ import javax.inject.Singleton
  * privacidade. Agora o id é o UID do Firebase do usuário logado.
  *
  * As telas de dados ficam atrás do gate de login (ver CycleTrackApp), então
- * [currentUserId] retorna o UID real; o fallback [ANONYMOUS] é apenas defensivo e não
- * deve ocorrer em uso normal.
+ * [currentUserId] retorna o UID real na imensa maioria das chamadas. O fallback só
+ * ocorreria numa corrida de borda (ex.: uma coroutine iniciada um instante antes do
+ * gate resolver) e é gerado por processo — nunca um literal fixo — para que, mesmo
+ * nesse cenário, duas sessões diferentes não acabem compartilhando a mesma partição
+ * de dados (a mesma falha que o id fixo antigo causava).
  */
 @Singleton
 class UserSession @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
 ) {
-    fun currentUserId(): String = firebaseAuth.currentUser?.uid ?: ANONYMOUS
+    private val fallbackSessionId by lazy { "anonymous-${UUID.randomUUID()}" }
+
+    fun currentUserId(): String {
+        val uid = firebaseAuth.currentUser?.uid
+        if (uid != null) return uid
+        Timber.w("currentUserId() chamado sem usuário autenticado — usando id de sessão de fallback")
+        return fallbackSessionId
+    }
 
     /** Nome do usuário autenticado (definido no cadastro), ou null se indisponível. */
     fun currentUserName(): String? = firebaseAuth.currentUser?.displayName?.takeIf { it.isNotBlank() }
 
     /** E-mail do usuário autenticado, ou null se indisponível. */
     fun currentUserEmail(): String? = firebaseAuth.currentUser?.email?.takeIf { it.isNotBlank() }
-
-    companion object {
-        const val ANONYMOUS = "anonymous"
-    }
 }

@@ -1,4 +1,11 @@
 # ============ ProGuard/R8 Rules for CycleTrack ============
+#
+# Regra geral: NÃO adicionar `-keep class com.seuapp.cycletrack.** { *; }` (ou
+# qualquer variante por subpacote próprio, ex. domain/presentation). Isso mantinha
+# nomes de classe/método do app praticamente legíveis no APK de release, incluindo a
+# verificação de assinatura de compra do BillingManager — reduzindo bastante o custo
+# de localizar e burlar esse gate num APK decompilado. Só adicionar `-keep` para
+# código nosso quando houver um motivo concreto de reflexão (ex.: Realm abaixo).
 
 # ---- Keep Application Class ----
 -keep public class com.seuapp.cycletrack.CycleTrackApplication {
@@ -95,12 +102,6 @@
 # ---- Security Crypto ----
 -keep class androidx.security.crypto.** { *; }
 
-# ---- App Specific: Domain Models ----
--keep class com.seuapp.cycletrack.domain.model.** { *; }
--keep class com.seuapp.cycletrack.domain.usecase.** { *; }
--keep class com.seuapp.cycletrack.domain.repository.** { *; }
--keep class com.seuapp.cycletrack.presentation.** { *; }
-
 # ---- Parcelable ----
 -keep class * implements android.os.Parcelable {
     public static final android.os.Parcelable$Creator *;
@@ -115,9 +116,6 @@
 # ---- Annotation Processors ----
 -keep @interface *
 -keep @interface *.*
--keepclassmembers class * {
-    @* *;
-}
 
 # ---- Optimization ----
 -optimizations !code/simplification/arithmetic,!field/*,!class/merging/*
@@ -137,10 +135,6 @@
 -assumenosideeffects class timber.log.Timber {
     public static *;
 }
-
-# ---- Keep Names for Reflection/Serialization ----
--keepnames class com.seuapp.cycletrack.** { *; }
--keepclassmembernames class com.seuapp.cycletrack.** { *; }
 
 # ---- Exclude Specific Warnings ----
 -dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
