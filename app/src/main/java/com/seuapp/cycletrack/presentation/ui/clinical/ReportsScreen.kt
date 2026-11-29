@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -116,13 +118,29 @@ fun ReportsScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
                 ReportPeriod.entries.forEach { p ->
+                    // Grátis: só "Últimos 30 dias". Períodos maiores são Pro.
+                    val locked = !isPro && p != ReportPeriod.LAST_30
                     PeriodChip(
                         label = p.label,
                         selected = p == period,
+                        locked = locked,
                         colors = colors,
-                        onClick = { viewModel.selectPeriod(p) },
+                        onClick = {
+                            if (locked) {
+                                (context as? android.app.Activity)?.let { viewModel.startPurchase(it) }
+                            } else {
+                                viewModel.selectPeriod(p)
+                            }
+                        },
                     )
                 }
+            }
+            if (!isPro) {
+                Text(
+                    text = "Períodos maiores que 30 dias fazem parte do Pro.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
@@ -251,8 +269,14 @@ private fun DetailPreview(
 }
 
 @Composable
-private fun PeriodChip(label: String, selected: Boolean, colors: CycleTrackColors, onClick: () -> Unit) {
-    Box(
+private fun PeriodChip(
+    label: String,
+    selected: Boolean,
+    colors: CycleTrackColors,
+    onClick: () -> Unit,
+    locked: Boolean = false,
+) {
+    Row(
         modifier = Modifier
             .background(
                 if (selected) colors.primary else colors.surfaceVariant,
@@ -260,7 +284,17 @@ private fun PeriodChip(label: String, selected: Boolean, colors: CycleTrackColor
             )
             .clickable { onClick() }
             .padding(horizontal = CycleTrackDimens.spacingSm, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (locked) {
+            Icon(
+                Icons.Filled.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
