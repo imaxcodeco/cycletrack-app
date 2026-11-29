@@ -29,19 +29,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
-import java.time.DayOfWeek
+import com.seuapp.cycletrack.util.AppLanguage
+import com.seuapp.cycletrack.util.LocalizedDates
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
-
-private val ptBr = Locale("pt", "BR")
 
 enum class HomeDayKind { NONE, PERIOD, FERTILE, OVULATION, PREDICTED }
 
@@ -84,6 +85,7 @@ fun classifyWeek(today: LocalDate, cycle: Cycle?): Map<LocalDate, HomeDayKind> {
 @Composable
 fun WeeklyDateStrip(today: LocalDate, cycle: Cycle?, selected: LocalDate, onSelect: (LocalDate) -> Unit) {
     val colors = CycleTrackColors()
+    val javaLocale = AppLanguage.javaLocale(LocalContext.current)
     val weekDays = classifyWeek(today, cycle)
     val startOfWeek = today.minusDays((today.dayOfWeek.value % 7).toLong())
     val days = (0..6).map { startOfWeek.plusDays(it.toLong()) }
@@ -94,13 +96,13 @@ fun WeeklyDateStrip(today: LocalDate, cycle: Cycle?, selected: LocalDate, onSele
             val kind = weekDays[date] ?: HomeDayKind.NONE
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = date.dayOfWeek.getDisplayName(TextStyle.NARROW, ptBr).uppercase(),
+                    text = date.dayOfWeek.getDisplayName(TextStyle.NARROW, javaLocale).uppercase(javaLocale),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (isToday) {
                     Text(
-                        text = "HOJE",
+                        text = stringResource(R.string.home_today_label),
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.primary
@@ -147,10 +149,10 @@ private data class QuickAction(
 fun QuickActionsRow(onAction: (String) -> Unit) {
     val colors = CycleTrackColors()
     val actions = listOf(
-        QuickAction("Editar menstruação", Icons.Filled.Edit, highlighted = true),
-        QuickAction("Sintomas", Icons.Filled.Add),
-        QuickAction("Sexo", Icons.Filled.Favorite),
-        QuickAction("Teste", Icons.Filled.Science)
+        QuickAction(stringResource(R.string.quick_action_edit_period), Icons.Filled.Edit, highlighted = true),
+        QuickAction(stringResource(R.string.quick_action_symptoms), Icons.Filled.Add),
+        QuickAction(stringResource(R.string.quick_action_sex), Icons.Filled.Favorite),
+        QuickAction(stringResource(R.string.quick_action_test), Icons.Filled.Science)
     )
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -201,7 +203,7 @@ fun EmptyCycleDataCard(cycleCount: Int, onRegisterPastCycles: () -> Unit) {
             horizontalAlignment = Alignment.Start
         ) {
             Text(
-                text = "Ainda não há dados para análise e comparação",
+                text = stringResource(R.string.empty_cycle_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -212,16 +214,14 @@ fun EmptyCycleDataCard(cycleCount: Int, onRegisterPastCycles: () -> Unit) {
 
             if (needed2 > 0) {
                 ChecklistLine(
-                    text = "Registre pelo menos 2 menstruações para obter informações " +
-                        "personalizadas sobre seu último ciclo e a duração da sua menstruação",
+                    text = stringResource(R.string.empty_cycle_need_2),
                     tint = colors.primary
                 )
                 Spacer(Modifier.height(CycleTrackDimens.spacingXs))
             }
             if (needed3 > 0) {
                 ChecklistLine(
-                    text = "Registre pelo menos 3 menstruações para obter informações " +
-                        "sobre a regularidade do seu ciclo",
+                    text = stringResource(R.string.empty_cycle_need_3),
                     tint = colors.primary
                 )
             }
@@ -233,7 +233,7 @@ fun EmptyCycleDataCard(cycleCount: Int, onRegisterPastCycles: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primary),
                 shape = RoundedCornerShape(28.dp)
             ) {
-                Text("Registrar ciclos anteriores", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.empty_cycle_register_button), fontWeight = FontWeight.Bold)
             }
         }
     }

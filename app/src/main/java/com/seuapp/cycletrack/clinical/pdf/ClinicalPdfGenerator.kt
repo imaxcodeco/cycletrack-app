@@ -1,5 +1,6 @@
 package com.seuapp.cycletrack.clinical.pdf
 
+import android.content.Context
 import com.itextpdf.kernel.colors.ColorConstants
 import com.itextpdf.kernel.geom.PageSize
 import com.itextpdf.kernel.pdf.PdfDocument
@@ -11,105 +12,155 @@ import com.itextpdf.layout.element.Paragraph
 import com.itextpdf.layout.element.Table
 import com.itextpdf.layout.properties.TextAlignment
 import com.itextpdf.layout.properties.UnitValue
+import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalReport
 import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalReportFormatter
+import com.seuapp.cycletrack.util.AppLanguage
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Gera o Relatório de Acompanhamento Ginecológico em PDF (design clínico minimalista,
- * fundo branco, alto contraste, otimizado para impressão P&B) usando iText.
+ * fundo branco, alto contraste, otimizado para impressão P&B) usando iText, no idioma
+ * ativo do app ([AppLanguage.current]).
  */
 @Singleton
-class ClinicalPdfGenerator @Inject constructor() {
+class ClinicalPdfGenerator @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
 
     fun write(report: ClinicalReport, output: OutputStream) {
+        val locale = AppLanguage.current(context)
         val pdf = PdfDocument(PdfWriter(output))
         val doc = Document(pdf, PageSize.A4)
         doc.setMargins(MARGIN, MARGIN, MARGIN, MARGIN)
 
-        addHeader(doc, report)
-        addTimeline(doc, report)
-        addTopSymptoms(doc, report)
-        addCrisis(doc, report)
-        addFooter(doc)
+        addHeader(doc, report, locale)
+        addTimeline(doc, report, locale)
+        addTopSymptoms(doc, report, locale)
+        addCrisis(doc, report, locale)
+        addFooter(doc, locale)
 
         doc.close()
     }
 
-    private fun addHeader(doc: Document, report: ClinicalReport) {
+    private fun addHeader(doc: Document, report: ClinicalReport, locale: AppLocale) {
+        val pt = locale == AppLocale.PT
         doc.add(
-            Paragraph("Relatório de Acompanhamento Ginecológico")
+            Paragraph(if (pt) "Relatório de Acompanhamento Ginecológico" else "Gynecological Follow-up Report")
                 .setBold().setFontSize(16f),
         )
         doc.add(
-            Paragraph("Período analisado: ${ClinicalReportFormatter.periodLabel(report)}")
-                .setFontSize(10f).setFontColor(ColorConstants.DARK_GRAY),
+            Paragraph(
+                (if (pt) "Período analisado: " else "Period analyzed: ") +
+                    ClinicalReportFormatter.periodLabel(report, locale),
+            ).setFontSize(10f).setFontColor(ColorConstants.DARK_GRAY),
         )
         doc.add(
-            Paragraph("Condição(ões): ${ClinicalReportFormatter.conditionsLabel(report.conditions)}")
-                .setFontSize(10f),
+            Paragraph(
+                (if (pt) "Condição(ões): " else "Condition(s): ") +
+                    ClinicalReportFormatter.conditionsLabel(report.conditions, locale),
+            ).setFontSize(10f),
         )
         doc.add(
-            Paragraph("Medicações de uso contínuo: ${ClinicalReportFormatter.medicationsLabel(report.medications)}")
-                .setFontSize(10f),
+            Paragraph(
+                (if (pt) "Medicações de uso contínuo: " else "Continuous medications: ") +
+                    ClinicalReportFormatter.medicationsLabel(report.medications, locale),
+            ).setFontSize(10f),
         )
 
-        sectionTitle(doc, "Resumo estatístico")
+        sectionTitle(doc, if (pt) "Resumo estatístico" else "Statistical summary")
         val table = Table(UnitValue.createPercentArray(floatArrayOf(55f, 45f))).useAllAvailableWidth()
-        ClinicalReportFormatter.summaryLines(report).forEach { (label, value) ->
+        ClinicalReportFormatter.summaryLines(report, locale).forEach { (label, value) ->
             table.addCell(bodyCell(label, bold = false))
             table.addCell(bodyCell(value, bold = true))
         }
         doc.add(table)
     }
 
-    private fun addTimeline(doc: Document, report: ClinicalReport) {
-        sectionTitle(doc, "Linha do tempo de sangramento e dor")
+    private fun addTimeline(doc: Document, report: ClinicalReport, locale: AppLocale) {
+        val pt = locale == AppLocale.PT
+        sectionTitle(doc, if (pt) "Linha do tempo de sangramento e dor" else "Bleeding and pain timeline")
         if (report.bleedingPainTimeline.isEmpty()) {
-            doc.add(Paragraph("Nenhum dia com sangramento ou dor relevante no período.").setFontSize(10f))
+            doc.add(
+                Paragraph(
+                    if (pt) {
+                        "Nenhum dia com sangramento ou dor relevante no período."
+                    } else {
+                        "No days with relevant bleeding or pain in this period."
+                    },
+                ).setFontSize(10f),
+            )
             return
         }
         val table = Table(UnitValue.createPercentArray(floatArrayOf(22f, 18f, 24f, 18f, 18f)))
             .useAllAvailableWidth()
-        listOf("Data", "Dia do ciclo", "Fluxo", "Dor (0-10)", "Medicação").forEach {
-            table.addHeaderCell(headerCell(it))
+        val headers = if (pt) {
+            listOf("Data", "Dia do ciclo", "Fluxo", "Dor (0-10)", "Medicação")
+        } else {
+            listOf("Date", "Cycle day", "Flow", "Pain (0-10)", "Medication")
         }
+        headers.forEach { table.addHeaderCell(headerCell(it)) }
         report.bleedingPainTimeline.forEach { e ->
-            table.addCell(bodyCell(ClinicalReportFormatter.formatDate(report, e.date)))
+            table.addCell(bodyCell(ClinicalReportFormatter.formatDate(e.date, locale)))
             table.addCell(bodyCell(e.cycleDay?.toString() ?: "—"))
-            table.addCell(bodyCell(e.flow ?: "—"))
+            table.addCell(bodyCell(ClinicalReportFormatter.flowLabel(e.flow, locale)))
             table.addCell(bodyCell(e.painScore?.toString() ?: "—"))
-            table.addCell(bodyCell(if (e.usedMedication) "Sim" else "—"))
+            table.addCell(bodyCell(if (e.usedMedication) (if (pt) "Sim" else "Yes") else "—"))
         }
         doc.add(table)
     }
 
-    private fun addTopSymptoms(doc: Document, report: ClinicalReport) {
-        sectionTitle(doc, "Sintomas mais frequentes")
+    private fun addTopSymptoms(doc: Document, report: ClinicalReport, locale: AppLocale) {
+        val pt = locale == AppLocale.PT
+        sectionTitle(doc, if (pt) "Sintomas mais frequentes" else "Most frequent symptoms")
         if (report.topSymptoms.isEmpty()) {
-            doc.add(Paragraph("Nenhum sintoma condicional registrado no período.").setFontSize(10f))
+            doc.add(
+                Paragraph(
+                    if (pt) {
+                        "Nenhum sintoma condicional registrado no período."
+                    } else {
+                        "No conditional symptoms logged in this period."
+                    },
+                ).setFontSize(10f),
+            )
             return
         }
         report.topSymptoms.forEachIndexed { index, s ->
-            doc.add(
-                Paragraph("${index + 1}. ${s.name}: ${s.days} ${if (s.days == 1) "dia" else "dias"}")
-                    .setFontSize(10f),
-            )
+            val label = ClinicalReportFormatter.reasonLabel(s.name, locale)
+            val daysText = if (pt) {
+                "${s.days} ${if (s.days == 1) "dia" else "dias"}"
+            } else {
+                "${s.days} ${if (s.days == 1) "day" else "days"}"
+            }
+            doc.add(Paragraph("${index + 1}. $label: $daysText").setFontSize(10f))
         }
     }
 
-    private fun addCrisis(doc: Document, report: ClinicalReport) {
-        sectionTitle(doc, "Histórico de crises graves e notas da paciente")
+    private fun addCrisis(doc: Document, report: ClinicalReport, locale: AppLocale) {
+        val pt = locale == AppLocale.PT
+        sectionTitle(doc, if (pt) "Histórico de crises graves e notas da paciente" else "Severe crisis history and patient notes")
         if (report.crisisEvents.isEmpty()) {
-            doc.add(Paragraph("Nenhuma crise grave ou nota registrada no período.").setFontSize(10f))
+            doc.add(
+                Paragraph(
+                    if (pt) {
+                        "Nenhuma crise grave ou nota registrada no período."
+                    } else {
+                        "No severe crisis or notes logged in this period."
+                    },
+                ).setFontSize(10f),
+            )
             return
         }
         report.crisisEvents.forEach { c ->
-            val reasons = c.reasons.joinToString(", ")
+            val reasons = buildList {
+                c.painScore?.let { add(ClinicalReportFormatter.painLabel(it, locale)) }
+                addAll(c.reasons.map { ClinicalReportFormatter.reasonLabel(it, locale) })
+            }.joinToString(", ")
             val head = buildString {
-                append(ClinicalReportFormatter.formatDate(report, c.date))
+                append(ClinicalReportFormatter.formatDate(c.date, locale))
                 if (reasons.isNotBlank()) append(" — $reasons")
             }
             doc.add(Paragraph(head).setFontSize(10f).setBold())
@@ -117,9 +168,9 @@ class ClinicalPdfGenerator @Inject constructor() {
         }
     }
 
-    private fun addFooter(doc: Document) {
+    private fun addFooter(doc: Document, locale: AppLocale) {
         doc.add(
-            Paragraph(ClinicalReportFormatter.DISCLAIMER)
+            Paragraph(ClinicalReportFormatter.disclaimer(locale))
                 .setFontSize(8f)
                 .setFontColor(ColorConstants.GRAY)
                 .setMarginTop(16f),

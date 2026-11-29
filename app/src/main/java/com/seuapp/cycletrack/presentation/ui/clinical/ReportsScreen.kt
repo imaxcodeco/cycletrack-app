@@ -50,16 +50,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seuapp.cycletrack.R
+import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalReport
 import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalReportFormatter
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.presentation.viewmodel.ReportPeriod
 import com.seuapp.cycletrack.presentation.viewmodel.ReportsViewModel
+import com.seuapp.cycletrack.util.AppLanguage
+import com.seuapp.cycletrack.util.LocalizedDates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,6 +81,7 @@ fun ReportsScreen(
 ) {
     val colors = CycleTrackColors()
     val context = LocalContext.current
+    val locale = AppLanguage.current(context)
     val scope = rememberCoroutineScope()
 
     val period by viewModel.period.collectAsStateWithLifecycle()
@@ -133,10 +140,10 @@ fun ReportsScreen(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
                 Text(
-                    text = "Relatórios clínicos",
+                    text = stringResource(R.string.reports_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -149,7 +156,7 @@ fun ReportsScreen(
                     // Grátis: só "Últimos 30 dias". Períodos maiores são Pro.
                     val locked = !isPro && p != ReportPeriod.LAST_30
                     PeriodChip(
-                        label = p.label,
+                        label = stringResource(p.labelRes),
                         selected = p == period && customRange == null,
                         locked = locked,
                         colors = colors,
@@ -161,8 +168,8 @@ fun ReportsScreen(
                 // "Personalizado": sempre Pro (intervalo livre).
                 PeriodChip(
                     label = customRange?.let { (s, e) ->
-                        "${ClinicalReportFormatter.shortDate(s)} – ${ClinicalReportFormatter.shortDate(e)}"
-                    } ?: "Personalizado",
+                        "${LocalizedDates.formatCompact(s, locale)} – ${LocalizedDates.formatCompact(e, locale)}"
+                    } ?: stringResource(R.string.reports_period_custom_chip),
                     selected = customRange != null,
                     locked = !isPro,
                     colors = colors,
@@ -173,7 +180,7 @@ fun ReportsScreen(
             }
             if (!isPro) {
                 Text(
-                    text = "Períodos maiores que 30 dias e intervalo personalizado fazem parte do Pro.",
+                    text = stringResource(R.string.reports_pro_period_footer),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -189,14 +196,15 @@ fun ReportsScreen(
         } else {
             val current = report
             if (current == null) {
-                item { Text("Não foi possível gerar o relatório.") }
+                item { Text(stringResource(R.string.reports_unavailable)) }
             } else {
-                item { SummaryCard(current) }
+                item { SummaryCard(current, locale) }
                 item {
                     DetailPreview(
                         report = current,
                         isPro = isPro,
                         colors = colors,
+                        locale = locale,
                         onUnlock = onNavigateToSubscription,
                     )
                 }
@@ -206,17 +214,17 @@ fun ReportsScreen(
                             Button(
                                 onClick = { pdfLauncher.launch(viewModel.suggestedPdfName()) },
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text("Gerar e compartilhar PDF") }
+                            ) { Text(stringResource(R.string.reports_generate_pdf_button)) }
                             OutlinedButton(
                                 onClick = { csvLauncher.launch(viewModel.suggestedCsvName()) },
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text("Exportar CSV") }
+                            ) { Text(stringResource(R.string.reports_export_csv_button)) }
                         }
                     }
                 }
                 item {
                     Text(
-                        text = ClinicalReportFormatter.DISCLAIMER,
+                        text = ClinicalReportFormatter.disclaimer(locale),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -227,15 +235,15 @@ fun ReportsScreen(
 }
 
 @Composable
-private fun SummaryCard(report: ClinicalReport) {
+private fun SummaryCard(report: ClinicalReport, locale: AppLocale) {
     Card(
         shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
-            Text("Resumo do período", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.reports_summary_card_title), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(CycleTrackDimens.spacingXs))
-            ClinicalReportFormatter.summaryLines(report).forEach { (label, value) ->
+            ClinicalReportFormatter.summaryLines(report, locale).forEach { (label, value) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
@@ -250,6 +258,7 @@ private fun DetailPreview(
     report: ClinicalReport,
     isPro: Boolean,
     colors: CycleTrackColors,
+    locale: AppLocale,
     onUnlock: () -> Unit,
 ) {
     Box {
@@ -261,17 +270,19 @@ private fun DetailPreview(
                 .then(if (isPro) Modifier else Modifier.blur(12.dp)),
         ) {
             Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
-                Text("Documento detalhado", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.reports_detail_card_title), fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(CycleTrackDimens.spacingXs))
                 Text(
-                    "Dias relevantes (sangramento/dor): ${report.bleedingPainTimeline.size}",
+                    stringResource(R.string.reports_relevant_days, report.bleedingPainTimeline.size),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 report.topSymptoms.take(5).forEachIndexed { i, s ->
-                    Text("${i + 1}. ${s.name}: ${s.days} dias", style = MaterialTheme.typography.bodySmall)
+                    val label = ClinicalReportFormatter.reasonLabel(s.name, locale)
+                    val daysText = pluralStringResource(R.plurals.reports_top_symptom_days, s.days, s.days)
+                    Text("${i + 1}. $label: $daysText", style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
-                    "Crises graves registradas: ${report.crisisEvents.size}",
+                    stringResource(R.string.reports_crisis_count, report.crisisEvents.size),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -289,7 +300,7 @@ private fun DetailPreview(
                     Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.primary)
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                     Button(onClick = onUnlock) {
-                        Text("Desbloquear Relatório Médico Completo (PDF)")
+                        Text(stringResource(R.string.reports_unlock_button))
                     }
                 }
             }
@@ -355,9 +366,9 @@ private fun CustomRangePickerDialog(
                         onConfirm(millisToLocalDate(startMillis), millisToLocalDate(endMillis))
                     }
                 },
-            ) { Text("Aplicar") }
+            ) { Text(stringResource(R.string.reports_date_picker_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.reports_date_picker_cancel)) } },
     ) {
         DateRangePicker(state = state, showModeToggle = false)
     }

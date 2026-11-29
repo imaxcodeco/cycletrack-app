@@ -1,3 +1,121 @@
 <resources>
     <string name="app_name">CycleTrack</string>
+
+    <!-- Common -->
+    <string name="cd_back">Back</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_logging">Log</string>
+    <string name="nav_content">Content</string>
+    <string name="nav_insights">Insights</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hello!</string>
+    <string name="home_today_label">TODAY</string>
+    <string name="home_day_label">day</string>
+    <string name="home_day_of_cycle">Day %1$d of cycle</string>
+    <string name="phase_menstrual">Menstrual</string>
+    <string name="phase_follicular">Follicular</string>
+    <string name="phase_ovulation">Ovulation</string>
+    <string name="phase_luteal">Luteal</string>
+    <string name="phase_unknown">—</string>
+    <string name="home_next_period_in">Next period around %1$s</string>
+    <plurals name="home_late_alert">
+        <item quantity="one">Period is %1$d day late.</item>
+        <item quantity="other">Period is %1$d days late.</item>
+    </plurals>
+    <string name="home_crisis_shortcut">Log pain or crisis now</string>
+    <string name="home_reports_card_title">Seeing your gynecologist?</string>
+    <string name="home_reports_card_subtitle">Generate your clinical PDF report</string>
+    <string name="home_ovulation_tile_title">Ovulation</string>
+    <string name="home_fertile_window_tile_title">Fertile window</string>
+    <string name="home_predictions_title">Predictions</string>
+    <string name="home_predictions_disclaimer">Estimates based on your history. Not a contraceptive method and does not replace medical advice.</string>
+    <string name="home_cycles_registered">Cycles logged: %1$d</string>
+    <string name="home_keep_logging">Keep logging for more accurate predictions.</string>
+    <string name="ovulation_confidence_no_data">No data</string>
+    <string name="ovulation_confidence_initial">Initial estimate</string>
+    <string name="ovulation_confidence_estimate">Estimate</string>
+    <string name="empty_cycle_title">Not enough data yet for analysis and comparison</string>
+    <string name="empty_cycle_need_2">Log at least 2 periods to get personalized insights about your last cycle and period length</string>
+    <string name="empty_cycle_need_3">Log at least 3 periods to get insights about your cycle regularity</string>
+    <string name="empty_cycle_register_button">Log past cycles</string>
+    <string name="quick_action_edit_period">Edit period</string>
+    <string name="quick_action_symptoms">Symptoms</string>
+    <string name="quick_action_sex">Sex</string>
+    <string name="quick_action_test">Test</string>
+
+    <!-- Logging -->
+    <string name="logging_title">Log</string>
+    <string name="logging_subtitle">Choose the day and fill in whatever you want to track.</string>
+    <string name="logging_period_started_button">My period started on this day</string>
+    <string name="logging_section_flow_title">Menstrual flow</string>
+    <string name="logging_section_flow_subtitle">Estimate today\'s flow</string>
+    <string name="logging_section_pain_title">Pain scale</string>
+    <string name="logging_section_pain_subtitle">0 = no pain · 10 = disabling</string>
+    <string name="logging_pain_value">Pain: %1$d/10</string>
+    <string name="logging_section_medication_title">As-needed medication</string>
+    <string name="logging_section_medication_subtitle">Painkiller or anti-inflammatory today</string>
+    <string name="logging_medication_chip">Used painkiller / anti-inflammatory</string>
+    <string name="logging_section_notes_title">Notes</string>
+    <string name="logging_notes_label">Notes for the day</string>
+    <string name="logging_block_pain_location_title">Pain location</string>
+    <string name="logging_block_gi_title">Gastrointestinal symptoms</string>
+    <string name="logging_block_routine_impact_title">Impact on daily routine</string>
+    <string name="logging_block_hormonal_title">Hormonal/metabolic signs</string>
+    <string name="logging_block_cervical_mucus_title">Cervical mucus</string>
+    <string name="logging_block_emotional_title">Emotional symptoms</string>
+    <string name="logging_block_emotional_subtitle">Tap the intensity of each symptom</string>
+    <string name="logging_block_vasomotor_title">Vasomotor symptoms</string>
+    <string name="logging_intensity_mild">Mild</string>
+    <string name="logging_intensity_moderate">Moderate</string>
+    <string name="logging_intensity_severe">Severe</string>
+    <string name="logging_section_basal_temp_title">Basal temperature</string>
+    <string name="logging_section_basal_temp_subtitle">Measured on waking (%1$s)</string>
+    <string name="logging_basal_temp_placeholder">e.g. %1$s</string>
+    <string name="logging_show_all_button">+ Show all symptoms</string>
+    <string name="logging_show_less_button">Show less</string>
+    <string name="logging_section_weight_temp_title">Weight and temperature</string>
+    <string name="logging_weight_label">Weight (kg)</string>
+    <string name="logging_temp_label">Temp. (%1$s)</string>
+    <string name="logging_autosave_notice">Information is automatically saved on your device for %1$s.</string>
+
+    <!-- Reports -->
+    <string name="reports_title">Clinical reports</string>
+    <string name="reports_pro_period_footer">Periods longer than 30 days and custom range are part of Pro.</string>
+    <string name="reports_period_custom_chip">Custom</string>
+    <string name="reports_date_picker_apply">Apply</string>
+    <string name="reports_date_picker_cancel">Cancel</string>
+    <string name="reports_unavailable">Could not generate the report.</string>
+    <string name="reports_summary_card_title">Period summary</string>
+    <string name="reports_detail_card_title">Detailed document</string>
+    <string name="reports_relevant_days">Relevant days (bleeding/pain): %1$d</string>
+    <string name="reports_crisis_count">Severe crises logged: %1$d</string>
+    <string name="reports_unlock_button">Unlock Full Medical Report (PDF)</string>
+    <string name="reports_generate_pdf_button">Generate and share PDF</string>
+    <string name="reports_export_csv_button">Export CSV</string>
+    <plurals name="reports_top_symptom_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="report_period_last_30">Last 30 days</string>
+    <string name="report_period_last_90">Last 90 days</string>
+    <string name="report_period_last_180">Last 6 months</string>
+
+    <!-- Settings: language and units -->
+    <string name="settings_language_title">Language and units</string>
+    <string name="settings_language_section_title">Language</string>
+    <string name="settings_language_system">Follow system language</string>
+    <string name="settings_language_pt">Português</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_temperature_section_title">Temperature unit</string>
+    <string name="settings_temperature_auto">Automatic (follows language)</string>
+    <string name="settings_temperature_celsius">Celsius (°C)</string>
+    <string name="settings_temperature_fahrenheit">Fahrenheit (°F)</string>
+    <string name="settings_restart_notice">The app will restart to apply the new language.</string>
+    <string name="profile_language_row_title">Language and units</string>
+    <string name="profile_language_row_subtitle">Portuguese or English, °C or °F</string>
 </resources>

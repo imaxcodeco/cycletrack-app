@@ -163,8 +163,11 @@ object ClinicalReportCalculator {
             val severePain = pain != null && pain >= ClinicalCatalog.PAIN_CRISIS
             if (!severePain && impacts.isEmpty() && note == null) return@mapNotNull null
 
+            // `reasons` guarda apenas chaves estáveis (nunca texto pronto para exibição) —
+            // a dor severa já está em `painScore`; a formatação localizada ("Dor 9/10" /
+            // "Pain 9/10") é responsabilidade da camada de apresentação (ver
+            // ClinicalReportFormatter), não do cálculo puro.
             val reasons = buildList {
-                if (severePain) add("Dor $pain/10")
                 if (ClinicalCatalog.IMPACT_ER in impacts) add(ClinicalCatalog.IMPACT_ER)
                 if (ClinicalCatalog.IMPACT_MISSED in impacts) add(ClinicalCatalog.IMPACT_MISSED)
             }

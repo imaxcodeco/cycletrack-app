@@ -1,6 +1,8 @@
 package com.seuapp.cycletrack
 
 import android.app.Application
+import android.content.Context
+import com.seuapp.cycletrack.util.AppLanguage
 import dagger.hilt.android.HiltAndroidApp
 import io.realm.Realm
 import io.realm.RealmConfiguration
@@ -8,6 +10,13 @@ import timber.log.Timber
 
 @HiltAndroidApp
 class CycleTrackApplication : Application() {
+
+    // Garante que o Context de aplicação (injetado via Hilt em singletons como o gerador
+    // de PDF e os lembretes) já reflita o idioma ativo desde o início do processo.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrapContext(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
 
