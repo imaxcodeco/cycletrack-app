@@ -1,21 +1,40 @@
 {
   "project_info": {
-    "project_number": "000000000000",
-    "project_id": "cycletrack-placeholder",
-    "storage_bucket": "cycletrack-placeholder.appspot.com"
+    "project_number": "1053131316064",
+    "project_id": "cycletrack-lamax",
+    "storage_bucket": "cycletrack-lamax.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "mobilesdk_app_id": "1:1053131316064:android:32eb62203376bfabfb5c05",
         "android_client_info": {
-          "package_name": "com.seuapp.cycletrack"
+          "package_name": "com.lamax.cycletrack"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyPLACEHOLDER0000000000000000000000000"
+          "current_key": "AIzaSyCrauh4pw3KcBzjP92JdxC85EGcjUQremY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1053131316064:android:6ddcb83524238535fb5c05",
+        "android_client_info": {
+          "package_name": "com.lamax.cycletrack.debug"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCrauh4pw3KcBzjP92JdxC85EGcjUQremY"
         }
       ],
       "services": {
