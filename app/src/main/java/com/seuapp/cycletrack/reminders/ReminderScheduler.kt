@@ -60,7 +60,7 @@ object ReminderScheduler {
         val delay = nextDailyDelayMillis(System.currentTimeMillis(), ZoneId.systemDefault(), target)
         val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-            .setInputData(dataFor(type, type.defaultTitle, type.defaultText))
+            .setInputData(dataFor(type, context.getString(type.defaultTitleRes), context.getString(type.defaultTextRes)))
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             type.uniqueWorkName,
@@ -78,8 +78,8 @@ object ReminderScheduler {
         type: ReminderType,
         date: LocalDate,
         time: String,
-        title: String = type.defaultTitle,
-        text: String = type.defaultText,
+        title: String = context.getString(type.defaultTitleRes),
+        text: String = context.getString(type.defaultTextRes),
     ) {
         val target = parseTime(time) ?: return
         val delay = delayUntilDateMillis(System.currentTimeMillis(), ZoneId.systemDefault(), date, target)

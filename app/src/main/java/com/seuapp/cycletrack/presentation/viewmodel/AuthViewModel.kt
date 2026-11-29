@@ -1,7 +1,9 @@
 package com.seuapp.cycletrack.presentation.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.AuthState
 import com.seuapp.cycletrack.domain.model.User
 import com.seuapp.cycletrack.domain.usecase.GetCurrentUserUseCase
@@ -11,6 +13,7 @@ import com.seuapp.cycletrack.domain.usecase.SignOutUseCase
 import com.seuapp.cycletrack.domain.usecase.SignUpUseCase
 import com.seuapp.cycletrack.domain.usecase.SignUpRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -23,6 +26,7 @@ class AuthViewModel @Inject constructor(
     private val signInUseCase: SignInUseCase,
     private val signOutUseCase: SignOutUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _authState = MutableStateFlow<AuthState>(AuthState.Unauthenticated)
@@ -57,7 +61,7 @@ class AuthViewModel @Inject constructor(
                     _authState.value = AuthState.Authenticated(user)
                     Timber.d("Sign-up realizado com sucesso: ${user.email}")
                 }.onFailure { e ->
-                    val errorMessage = e.message ?: "Erro ao criar conta"
+                    val errorMessage = e.message ?: context.getString(R.string.auth_error_create_account)
                     _signUpError.value = errorMessage
                     _authState.value = AuthState.Error(errorMessage)
                     Timber.e(e, "Erro no sign-up")
@@ -81,7 +85,7 @@ class AuthViewModel @Inject constructor(
                     _authState.value = AuthState.Authenticated(user)
                     Timber.d("Sign-in realizado com sucesso: ${user.email}")
                 }.onFailure { e ->
-                    val errorMessage = e.message ?: "Erro ao fazer login"
+                    val errorMessage = e.message ?: context.getString(R.string.auth_error_sign_in)
                     _signInError.value = errorMessage
                     _authState.value = AuthState.Error(errorMessage)
                     Timber.e(e, "Erro no sign-in")

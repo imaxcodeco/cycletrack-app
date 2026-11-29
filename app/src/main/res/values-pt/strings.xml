@@ -82,6 +82,16 @@
     <string name="logging_weight_label">Peso (kg)</string>
     <string name="logging_temp_label">Temp. (%1$s)</string>
     <string name="logging_autosave_notice">As informações são salvas automaticamente no aparelho para %1$s.</string>
+    <string name="logging_category_ovulation_title">Testes de ovulação</string>
+    <string name="logging_category_ovulation_subtitle">Registre testes para saber seus dias férteis</string>
+    <string name="logging_category_sex_title">Sexo e libido</string>
+    <string name="logging_category_mood_title">Humor</string>
+    <string name="logging_category_symptoms_title">Sintomas</string>
+    <string name="logging_category_discharge_title">Secreção vaginal</string>
+    <string name="logging_category_digestion_title">Digestão e fezes</string>
+    <string name="logging_category_pregnancy_test_title">Testes de gravidez</string>
+    <string name="logging_category_other_title">Outros</string>
+    <string name="logging_category_activity_title">Atividade física</string>
 
     <!-- Reports -->
     <string name="reports_title">Relatórios clínicos</string>
@@ -118,4 +128,253 @@
     <string name="settings_restart_notice">O app será reiniciado para aplicar o novo idioma.</string>
     <string name="profile_language_row_title">Idioma e unidades</string>
     <string name="profile_language_row_subtitle">Português ou English, °C ou °F</string>
+
+    <!-- Lembretes: notificações -->
+    <string name="reminder_channel_name">Lembretes</string>
+    <string name="reminder_channel_desc">Lembretes de menstruação, janela fértil e dicas diárias.</string>
+    <string name="reminder_period_title">Sua menstruação se aproxima</string>
+    <string name="reminder_period_text">Pelas suas estimativas, o período deve começar em breve.</string>
+    <string name="reminder_ovulation_title">Janela fértil começando</string>
+    <string name="reminder_ovulation_text">Segundo suas estimativas, sua janela fértil está começando.</string>
+    <string name="reminder_daily_tip_title">Dica do dia</string>
+    <string name="reminder_daily_tip_text">Abra o CycleTrack para o conteúdo de hoje sobre seu ciclo.</string>
+
+    <!-- Lembretes: tela -->
+    <string name="reminders_title">Lembretes</string>
+    <string name="reminder_card_period_title">Lembrete de menstruação</string>
+    <string name="reminder_card_period_subtitle">Avisa 2 dias antes do período previsto</string>
+    <string name="reminder_card_ovulation_title">Lembrete de ovulação</string>
+    <string name="reminder_card_ovulation_subtitle">Avisa no início da janela fértil</string>
+    <string name="reminder_card_daily_tip_title">Dica diária</string>
+    <string name="reminder_card_daily_tip_subtitle">Conteúdo do dia sobre seu ciclo</string>
+
+    <!-- Ajustes de ciclo -->
+    <string name="cycle_settings_title">Ciclo e ovulação</string>
+    <string name="cycle_settings_length_title">Duração média do ciclo</string>
+    <string name="cycle_settings_length_subtitle">Número de dias entre menstruações</string>
+    <string name="cycle_settings_period_title">Duração da menstruação</string>
+    <string name="cycle_settings_period_subtitle">Número médio de dias de sangramento</string>
+    <string name="cycle_settings_unit_days">dias</string>
+    <string name="cycle_settings_preview_title">Prévia</string>
+    <string name="cycle_settings_next_period">Próxima menstruação</string>
+    <string name="cycle_settings_estimated_ovulation">Ovulação estimada</string>
+    <string name="cycle_settings_fertile_window">Janela fértil</string>
+    <string name="cycle_settings_save">Salvar</string>
+
+    <!-- Assinatura -->
+    <string name="subscription_title">CycleTrack Pro</string>
+    <string name="subscription_pitch">Transforme seus registros em um relatório que o médico entende em minutos.</string>
+    <string name="subscription_benefit_pdf">Relatório clínico em PDF para levar ao ginecologista</string>
+    <string name="subscription_benefit_csv">Exportação em CSV dos seus registros</string>
+    <string name="subscription_benefit_periods">Relatórios de 90 dias, 6 meses e período personalizado</string>
+    <string name="subscription_benefit_ad_free">Apoie um app sem anúncios e com seus dados no aparelho</string>
+    <string name="subscription_already_pro">Você já é assinante Pro. Aproveite! 💜</string>
+    <string name="subscription_subscribe_for">Assinar por %1$s</string>
+    <string name="subscription_subscribe">Assinar o Pro</string>
+    <string name="subscription_billing_notice">Cobrança pelo Google Play, renovação automática. Cancele quando quiser nas assinaturas da Play Store.</string>
+    <string name="subscription_debug_unlock">Desbloquear (debug, sem compra)</string>
+
+    <!-- Perfil clínico -->
+    <string name="clinical_profile_title">Meu Perfil Clínico</string>
+    <string name="clinical_profile_conditions_title">Condições em foco</string>
+    <string name="clinical_profile_conditions_subtitle">Escolha uma ou mais. Isso adapta a tela de registro e o relatório médico.</string>
+    <string name="clinical_profile_irregular_title">Meu ciclo é irregular</string>
+    <string name="clinical_profile_irregular_subtitle">Oculta alertas de \"menstruação atrasada\" e mostra apenas a contagem do dia.</string>
+    <string name="clinical_profile_medications_title">Medicações de uso contínuo</string>
+    <string name="clinical_profile_medications_subtitle">Aparecem no cabeçalho do relatório médico.</string>
+    <string name="clinical_profile_remove_medication">Remover</string>
+    <string name="clinical_profile_medication_name_label">Nome do medicamento</string>
+    <string name="clinical_profile_medication_dosage_label">Dosagem (ex: 20 mg)</string>
+    <string name="clinical_profile_add_medication">Adicionar medicação</string>
+    <string name="condition_regular_title">Ciclo regular / Geral</string>
+    <string name="condition_regular_subtitle">Acompanhamento padrão do ciclo</string>
+    <string name="condition_endo_title">Endometriose / Adenomiose</string>
+    <string name="condition_endo_subtitle">Foco em dor pélvica e impacto na rotina</string>
+    <string name="condition_pcos_title">SOP – Ovários Policísticos</string>
+    <string name="condition_pcos_subtitle">Foco em ciclos irregulares e sinais hormonais</string>
+    <string name="condition_pmdd_title">TDPM / TPM severa</string>
+    <string name="condition_pmdd_subtitle">Foco em saúde mental e humor pré-menstrual</string>
+    <string name="condition_perimenopause_title">Perimenopausa / Menopausa</string>
+    <string name="condition_perimenopause_subtitle">Foco em sintomas vasomotores e escapes</string>
+
+    <!-- Calendário -->
+    <string name="calendar_legend_title">Legenda</string>
+    <string name="calendar_legend_period">Período</string>
+    <string name="calendar_legend_fertile_window">Janela fértil</string>
+    <string name="calendar_legend_ovulation">Ovulação</string>
+    <string name="calendar_legend_predicted_period">Período previsto</string>
+    <string name="calendar_cycle_day">%1$dº dia do ciclo</string>
+    <string name="calendar_day_period">Dia de período</string>
+    <string name="calendar_day_fertile">Dentro da janela fértil</string>
+    <string name="calendar_day_ovulation">Ovulação estimada</string>
+    <string name="calendar_day_predicted">Período previsto</string>
+    <string name="calendar_day_none">Nenhum evento especial neste dia</string>
+
+    <!-- Insights -->
+    <string name="insights_title">Insights</string>
+    <string name="insights_subtitle">Resumos calculados a partir dos seus registros.</string>
+    <string name="insights_average_cycle">Média do ciclo</string>
+    <string name="insights_average_period">Média do período</string>
+    <string name="insights_logged_days">Dias registrados</string>
+    <string name="insights_logged_symptoms">Sintomas anotados</string>
+    <string name="insights_insufficient_data">Dados insuficientes</string>
+    <string name="insights_regular">Regular</string>
+    <string name="insights_irregular">Irregular</string>
+    <string name="insights_regularity_subtitle">Classificação da variação dos seus ciclos</string>
+    <string name="insights_recent_cycles_title">Duração dos últimos ciclos</string>
+    <string name="insights_top_symptoms_title">Sintomas mais frequentes</string>
+    <string name="insights_no_symptoms">Nenhum sintoma registrado ainda.</string>
+    <string name="insights_no_cycles">Sem ciclos registrados.</string>
+    <string name="insights_disclaimer">As previsões são estimativas baseadas nos seus registros e podem variar.</string>
+
+    <!-- Parceiro -->
+    <string name="partner_title">CycleTrack a Dois</string>
+    <string name="partner_landing_subtitle">Compartilhe a jornada com seu parceiro</string>
+    <string name="partner_landing_bullet_1">Seus dados de ciclo ficam visíveis para seu parceiro.</string>
+    <string name="partner_landing_bullet_2">Vocês dois recebem orientações sobre os melhores dias.</string>
+    <string name="partner_landing_bullet_3">Ele recebe informações sobre fertilidade e como pode ajudar.</string>
+    <string name="partner_what_they_see_title">O que seu parceiro pode ver</string>
+    <string name="partner_preview_cycle_day">Dia do ciclo</string>
+    <string name="partner_preview_possible_symptoms">Possíveis sintomas</string>
+    <string name="partner_preview_possible_symptoms_example">Cólicas, fadiga</string>
+    <string name="partner_preview_pregnancy_chance">Chance de engravidar</string>
+    <string name="partner_preview_pregnancy_chance_high">Alta</string>
+    <string name="partner_link_account">Vincular conta</string>
+    <string name="partner_invite_title">Convidar parceiro</string>
+    <string name="partner_invite_share_code">Compartilhe este código</string>
+    <string name="partner_invite_waiting">Aguardando seu parceiro aceitar o convite...</string>
+    <string name="partner_invite_simulation_notice">Simulação de teste: como este ambiente não tem um segundo aparelho, digite um nome e confirme abaixo para simular o parceiro aceitando o convite.</string>
+    <string name="partner_invite_name_label">Nome do parceiro (simulação)</string>
+    <string name="partner_invite_simulate_accept">Simular aceite do convite</string>
+    <string name="partner_invite_cancel">Cancelar convite</string>
+    <string name="partner_connected_with">Vinculado com %1$s</string>
+    <string name="partner_connected_sees_now">O que seu parceiro vê agora</string>
+    <string name="partner_disconnect">Desvincular parceiro</string>
+
+    <!-- Autenticação -->
+    <string name="auth_welcome">Bem-vindo!</string>
+    <string name="auth_signin_subtitle">Faça login para acessar sua conta</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_password_label">Senha</string>
+    <string name="auth_sign_in_button">Fazer Login</string>
+    <string name="auth_no_account">Não tem conta? Crie uma</string>
+    <string name="auth_create_account">Criar Conta</string>
+    <string name="auth_create_account_button">Criar Conta</string>
+    <string name="auth_full_name_label">Nome completo</string>
+    <string name="auth_password_min_chars_label">Senha (mín. 6 caracteres)</string>
+    <string name="auth_confirm_password_label">Confirmar senha</string>
+    <string name="auth_consent_prefix">Li e aceito a </string>
+    <string name="auth_privacy_policy">Política de Privacidade</string>
+    <string name="auth_consent_and"> e os </string>
+    <string name="auth_terms_of_service">Termos de Serviço</string>
+    <string name="auth_view_policy">Ver Política</string>
+    <string name="auth_view_terms">Ver Termos</string>
+    <string name="auth_error_password_too_short">A senha precisa ter pelo menos 6 caracteres.</string>
+    <string name="auth_error_password_mismatch">As senhas não coincidem.</string>
+    <string name="auth_error_consent_required">Você precisa aceitar a Política de Privacidade e os Termos de Serviço.</string>
+    <string name="auth_already_have_account">Já tem conta? Faça login</string>
+    <string name="auth_error_create_account">Erro ao criar conta</string>
+    <string name="auth_error_sign_in">Erro ao fazer login</string>
+
+    <!-- Conteúdo (apenas chrome — corpo/título dos artigos permanece como escrito, sem tradução automática) -->
+    <string name="content_title">Conteúdo</string>
+    <string name="content_article_not_found">Artigo não encontrado</string>
+    <string name="content_reviewed_by">Revisado por</string>
+
+    <!-- Perfil -->
+    <string name="profile_my_account">Minha conta</string>
+    <string name="profile_set_goal">Definir objetivo</string>
+    <string name="profile_goal_section">Objetivo</string>
+    <string name="profile_goal_subtitle">Toque para alterar seu objetivo no CycleTrack</string>
+    <string name="profile_preferences_section">Preferências</string>
+    <string name="profile_reminders_subtitle">Categorias e horários de período, ovulação e dicas</string>
+    <string name="profile_clinical_profile_subtitle">Condições em foco e medicações de uso contínuo</string>
+    <string name="profile_reports_subtitle">Gere um PDF para levar ao ginecologista</string>
+    <string name="profile_account_section">Conta e dados</string>
+    <string name="profile_cycle_settings_subtitle">Duração média do ciclo e da menstruação</string>
+    <string name="profile_share_partner_title">Compartilhar com parceiro</string>
+    <string name="profile_share_partner_subtitle">Convites e permissões</string>
+    <string name="profile_export_data_title">Exportar meus dados</string>
+    <string name="profile_export_data_subtitle">Arquivo JSON com seus ciclos e registros</string>
+    <string name="profile_sign_out_title">Sair da conta</string>
+    <string name="profile_sign_out_subtitle">Encerrar sessão neste aparelho</string>
+    <string name="profile_data_footer">Todos os dados ficam armazenados no seu aparelho. Pode exportar ou apagar a qualquer momento.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_button_advance">Avançar</string>
+    <string name="onboarding_welcome_title">Bem-vinda ao CycleTrack</string>
+    <string name="onboarding_welcome_subtitle">Seu companheiro confiável para saúde reprodutiva</string>
+    <string name="onboarding_privacy_title">Privacidade em primeiro lugar</string>
+    <string name="onboarding_privacy_subtitle">Seus dados ficam no seu aparelho. Nós apenas ajudamos.</string>
+    <string name="onboarding_privacy_agree">Concordo e continuar</string>
+    <string name="onboarding_birth_year_title">Em que ano você nasceu?</string>
+    <string name="onboarding_birth_year_subtitle">Isso nos ajuda a personalizar suas previsões</string>
+    <string name="onboarding_goal_title">O que você quer?</string>
+    <string name="onboarding_goal_subtitle">Escolha a opção que mais combina com você</string>
+    <string name="onboarding_goal_period">Monitorar minha menstruação</string>
+    <string name="onboarding_goal_pregnant">Engravidar</string>
+    <string name="onboarding_goal_expecting">Acompanhar minha gravidez</string>
+    <string name="onboarding_goal_body">Entender meu corpo</string>
+    <string name="onboarding_cycle_length_title">Qual é o tamanho do seu ciclo?</string>
+    <string name="onboarding_cycle_length_subtitle">O número de dias entre menstruações</string>
+    <string name="onboarding_period_length_title">Quantos dias dura sua menstruação?</string>
+    <string name="onboarding_period_length_subtitle">Número médio de dias de sangramento</string>
+    <string name="onboarding_period_calendar_title">Quando começou sua última menstruação?</string>
+    <string name="onboarding_period_calendar_subtitle">Toque nos dias para marcar o período</string>
+    <string name="onboarding_trying_how_long_title">Há quanto tempo você tenta engravidar?</string>
+    <string name="onboarding_trying_how_long_subtitle">Isso nos ajuda a te orientar melhor</string>
+    <string name="onboarding_trying_just_started">Acabei de começar a tentar</string>
+    <string name="onboarding_trying_0_3m">0 a 3 meses</string>
+    <string name="onboarding_trying_0_3m_explanation">É um ótimo momento para aprender sobre seu ciclo e aumentar suas chances.</string>
+    <string name="onboarding_trying_3_6m">3 a 6 meses</string>
+    <string name="onboarding_trying_3_6m_explanation">É compreensível estar ansiosa. Vamos te ajudar a entender quando você está mais fértil.</string>
+    <string name="onboarding_trying_6m_1y">6 meses a 1 ano</string>
+    <string name="onboarding_fertile_days_title">Você tenta engravidar nos dias mais férteis?</string>
+    <string name="onboarding_fertile_days_subtitle">Fazer sexo no período fértil aumenta as chances</string>
+    <string name="onboarding_yes">Sim</string>
+    <string name="onboarding_no">Não</string>
+    <string name="onboarding_fertile_days_unsure">Não sei quando estou mais fértil</string>
+    <string name="onboarding_fertile_days_unsure_explanation">Tudo bem! Vamos te ajudar a descobrir isso acompanhando seus sinais de fertilidade.</string>
+    <string name="onboarding_prenatal_vitamins_title">Você toma vitaminas pré-natais?</string>
+    <string name="onboarding_prenatal_vitamins_subtitle">Ácido fólico é importante na fase de concepção</string>
+    <string name="onboarding_prenatal_vitamins_yes">Sim, ácido fólico ou multivitamínico</string>
+    <string name="onboarding_prenatal_vitamins_no_explanation">Podemos te enviar lembretes para não esquecer nenhuma dose.</string>
+    <string name="onboarding_pregnancy_track_title">Você está no caminho certo</string>
+    <string name="onboarding_pregnancy_track_subtitle">Vamos te ajudar a identificar os padrões de ovulação e o melhor momento para tentar.</string>
+    <string name="onboarding_pregnancy_week_title">Em que semana de gravidez você está?</string>
+    <string name="onboarding_pregnancy_week_subtitle">Isso nos ajuda a acompanhar o desenvolvimento do bebê</string>
+    <string name="onboarding_pregnancy_support_title">O apoio continua durante a gravidez</string>
+    <string name="onboarding_pregnancy_support_subtitle">Receba informações diárias e dicas de saúde conforme seu bebê cresce.</string>
+    <string name="onboarding_contraceptives_title">Você usou contraceptivos nos últimos 6 meses?</string>
+    <string name="onboarding_contraceptives_subtitle">Alguns contraceptivos podem afetar seu ciclo</string>
+    <string name="onboarding_contraceptives_using">Ainda estou usando</string>
+    <string name="onboarding_contraceptives_pill">Sim, usava pílula</string>
+    <string name="onboarding_contraceptives_iud">Sim, usava DIU</string>
+    <string name="onboarding_conditions_title">Você tem alguma condição de saúde reprodutiva?</string>
+    <string name="onboarding_conditions_subtitle">Podemos te enviar conteúdos relevantes sobre isso</string>
+    <string name="onboarding_conditions_none">Não tenho nenhuma</string>
+    <string name="onboarding_conditions_endo">Endometriose</string>
+    <string name="onboarding_conditions_pcos">Síndrome dos ovários policísticos (SOP)</string>
+    <string name="onboarding_conditions_unsure">Não tenho certeza</string>
+    <string name="onboarding_body_signs_title">Conheça os sinais do seu corpo</string>
+    <string name="onboarding_body_signs_subtitle">Nossa equipe te ajuda a entender seu ciclo com conteúdo confiável.</string>
+    <string name="onboarding_height_weight_title">Altura e peso</string>
+    <string name="onboarding_height_weight_subtitle">Usamos para personalizar suas recomendações de saúde</string>
+    <string name="onboarding_profile_ready_title">Seu perfil está pronto</string>
+    <string name="onboarding_profile_ready_subtitle">Com o CycleTrack você tem o controle da sua saúde reprodutiva.</string>
+    <string name="onboarding_profile_ready_bullet_1">Torne-se especialista na sua própria fertilidade</string>
+    <string name="onboarding_profile_ready_bullet_2">Identifique os padrões do seu ciclo</string>
+    <string name="onboarding_profile_ready_bullet_3">Receba dicas diárias personalizadas</string>
+    <string name="onboarding_ready_title">Pronto para começar!</string>
+    <string name="onboarding_ready_subtitle">Você receberá dicas personalizadas diárias</string>
+    <string name="onboarding_ready_button">Começar a usar</string>
+    <string name="onboarding_notification_content_description">Notificações</string>
+    <string name="onboarding_notification_priming_title">Não perca seus dias importantes</string>
+    <string name="onboarding_notification_priming_subtitle">Toque em \"Permitir\" na próxima tela para receber lembretes de período e ovulação.</string>
+    <string name="onboarding_confirm">Confirmar</string>
+    <string name="onboarding_metric">Métrico</string>
+    <string name="onboarding_imperial">Imperial</string>
+    <string name="onboarding_height_cm">Altura (cm)</string>
+    <string name="onboarding_weight_kg">Peso (kg)</string>
+    <string name="onboarding_personalizing">Personalizando sua experiência...</string>
 </resources>

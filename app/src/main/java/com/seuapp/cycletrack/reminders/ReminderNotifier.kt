@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.seuapp.cycletrack.R
 
 /**
  * Cria o canal de notificações e exibe os lembretes. Respeita a permissão
@@ -17,16 +18,14 @@ import androidx.core.content.ContextCompat
 object ReminderNotifier {
 
     const val CHANNEL_ID = "cycletrack_reminders"
-    private const val CHANNEL_NAME = "Lembretes"
-    private const val CHANNEL_DESC = "Lembretes de menstruação, janela fértil e dicas diárias."
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                CHANNEL_NAME,
+                context.getString(R.string.reminder_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = CHANNEL_DESC }
+            ).apply { description = context.getString(R.string.reminder_channel_desc) }
             val manager = context.getSystemService(NotificationManager::class.java)
             manager?.createNotificationChannel(channel)
         }

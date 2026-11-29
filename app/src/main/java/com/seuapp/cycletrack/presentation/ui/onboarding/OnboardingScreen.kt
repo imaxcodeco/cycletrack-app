@@ -26,9 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.presentation.viewmodel.OnboardingAnswers
 import com.seuapp.cycletrack.presentation.viewmodel.OnboardingViewModel
 import java.time.LocalDate
@@ -41,12 +44,13 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     var step by remember { mutableIntStateOf(0) }
     var answers by remember { mutableStateOf(OnboardingAnswers()) }
     var goal by remember { mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
 
-    val steps = remember(goal) { introSteps() + trackSteps(goal) + closingSteps() }
+    val steps = remember(goal) { introSteps(context) + trackSteps(goal, context) + closingSteps(context) }
     val totalSteps = steps.size
     val current = steps[step.coerceIn(0, totalSteps - 1)]
 
@@ -74,7 +78,7 @@ fun OnboardingScreen(
         ) {
             if (step > 0) {
                 IconButton(onClick = { step-- }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Rose)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = Rose)
                 }
             } else {
                 Spacer(modifier = Modifier.size(48.dp))

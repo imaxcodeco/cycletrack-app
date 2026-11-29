@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,11 +42,11 @@ import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.presentation.viewmodel.SubscriptionViewModel
 
-private val proBenefits = listOf(
-    "Relatório clínico em PDF para levar ao ginecologista",
-    "Exportação em CSV dos seus registros",
-    "Relatórios de 90 dias, 6 meses e período personalizado",
-    "Apoie um app sem anúncios e com seus dados no aparelho",
+private val proBenefitsRes = listOf(
+    R.string.subscription_benefit_pdf,
+    R.string.subscription_benefit_csv,
+    R.string.subscription_benefit_periods,
+    R.string.subscription_benefit_ad_free,
 )
 
 @Composable
@@ -71,10 +72,10 @@ fun SubscriptionScreen(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
                 Text(
-                    text = "CycleTrack Pro",
+                    text = stringResource(R.string.subscription_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -93,7 +94,7 @@ fun SubscriptionScreen(
                 )
                 Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                 Text(
-                    text = "Transforme seus registros em um relatório que o médico entende em minutos.",
+                    text = stringResource(R.string.subscription_pitch),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -106,14 +107,14 @@ fun SubscriptionScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
                 Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
-                    proBenefits.forEach { benefit ->
+                    proBenefitsRes.forEach { benefitRes ->
                         Row(
                             modifier = Modifier.padding(vertical = CycleTrackDimens.spacingXs),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary)
                             Spacer(Modifier.width(CycleTrackDimens.spacingSm))
-                            Text(benefit, style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(benefitRes), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -127,7 +128,7 @@ fun SubscriptionScreen(
                     colors = CardDefaults.cardColors(containerColor = colors.secondaryContainer),
                 ) {
                     Text(
-                        text = "Você já é assinante Pro. Aproveite! 💜",
+                        text = stringResource(R.string.subscription_already_pro),
                         modifier = Modifier.padding(CycleTrackDimens.spacingMd),
                         color = colors.onSecondaryContainer,
                         fontWeight = FontWeight.SemiBold,
@@ -144,7 +145,8 @@ fun SubscriptionScreen(
                     shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
                 ) {
                     Text(
-                        text = priceText?.let { "Assinar por $it" } ?: "Assinar o Pro",
+                        text = priceText?.let { stringResource(R.string.subscription_subscribe_for, it) }
+                            ?: stringResource(R.string.subscription_subscribe),
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -152,8 +154,7 @@ fun SubscriptionScreen(
 
             item {
                 Text(
-                    text = "Cobrança pelo Google Play, renovação automática. Cancele quando quiser " +
-                        "nas assinaturas da Play Store.",
+                    text = stringResource(R.string.subscription_billing_notice),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -162,7 +163,7 @@ fun SubscriptionScreen(
             if (com.seuapp.cycletrack.BuildConfig.DEBUG) {
                 item {
                     TextButton(onClick = { viewModel.debugGrantPro() }) {
-                        Text("Desbloquear (debug, sem compra)")
+                        Text(stringResource(R.string.subscription_debug_unlock))
                     }
                 }
             }

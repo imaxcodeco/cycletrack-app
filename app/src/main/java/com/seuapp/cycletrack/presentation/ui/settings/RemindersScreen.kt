@@ -31,10 +31,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.presentation.viewmodel.ReminderViewModel
@@ -43,26 +45,14 @@ import com.seuapp.cycletrack.reminders.ReminderType
 
 private data class ReminderDisplay(
     val type: ReminderType,
-    val title: String,
-    val subtitle: String,
+    @androidx.annotation.StringRes val titleRes: Int,
+    @androidx.annotation.StringRes val subtitleRes: Int,
 )
 
 private val reminderDisplays = listOf(
-    ReminderDisplay(
-        ReminderType.PERIOD,
-        "Lembrete de menstruação",
-        "Avisa 2 dias antes do período previsto",
-    ),
-    ReminderDisplay(
-        ReminderType.OVULATION,
-        "Lembrete de ovulação",
-        "Avisa no início da janela fértil",
-    ),
-    ReminderDisplay(
-        ReminderType.DAILY_TIP,
-        "Dica diária",
-        "Conteúdo do dia sobre seu ciclo",
-    ),
+    ReminderDisplay(ReminderType.PERIOD, R.string.reminder_card_period_title, R.string.reminder_card_period_subtitle),
+    ReminderDisplay(ReminderType.OVULATION, R.string.reminder_card_ovulation_title, R.string.reminder_card_ovulation_subtitle),
+    ReminderDisplay(ReminderType.DAILY_TIP, R.string.reminder_card_daily_tip_title, R.string.reminder_card_daily_tip_subtitle),
 )
 
 private val timeOptions = listOf("08:00", "12:00", "20:00")
@@ -96,10 +86,10 @@ fun RemindersScreen(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
                 Text(
-                    text = "Lembretes",
+                    text = stringResource(R.string.reminders_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -143,12 +133,12 @@ private fun ReminderCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = display.title,
+                        text = stringResource(display.titleRes),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = display.subtitle,
+                        text = stringResource(display.subtitleRes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.seuapp.cycletrack.R
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -59,7 +60,7 @@ fun SignInScreen(
         Spacer(Modifier.height(CycleTrackDimens.spacingLg))
 
         Text(
-            text = "Bem-vindo!",
+            text = stringResource(R.string.auth_welcome),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -67,7 +68,7 @@ fun SignInScreen(
         Spacer(Modifier.height(CycleTrackDimens.spacingMd))
 
         Text(
-            text = "Faça login para acessar sua conta",
+            text = stringResource(R.string.auth_signin_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -77,7 +78,7 @@ fun SignInScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
+            label = { Text(stringResource(R.string.auth_email_label)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading,
             singleLine = true,
@@ -89,7 +90,7 @@ fun SignInScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Senha") },
+            label = { Text(stringResource(R.string.auth_password_label)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading,
             singleLine = true,
@@ -122,7 +123,7 @@ fun SignInScreen(
                         .height(48.dp),
                     enabled = email.isNotEmpty() && password.isNotEmpty(),
                 ) {
-                    Text("Fazer Login")
+                    Text(stringResource(R.string.auth_sign_in_button))
                 }
             }
         }
@@ -130,7 +131,7 @@ fun SignInScreen(
         Spacer(Modifier.height(CycleTrackDimens.spacingMd))
 
         TextButton(onClick = onSignUpClick) {
-            Text("Não tem conta? Crie uma")
+            Text(stringResource(R.string.auth_no_account))
         }
     }
 }

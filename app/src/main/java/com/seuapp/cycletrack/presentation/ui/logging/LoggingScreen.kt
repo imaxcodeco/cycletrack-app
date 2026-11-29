@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalOptionLabels
+import com.seuapp.cycletrack.domain.usecase.clinical.GenericLogOptionLabels
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
@@ -67,7 +68,12 @@ import com.seuapp.cycletrack.util.TemperatureUnit
 import java.time.LocalDate
 import java.time.format.TextStyle
 
-private data class LogCategory(val title: String, val subtitle: String? = null, val options: List<String>)
+private data class LogCategory(
+    val key: String,
+    @androidx.annotation.StringRes val titleRes: Int,
+    @androidx.annotation.StringRes val subtitleRes: Int? = null,
+    val options: List<String>,
+)
 
 private data class ClinicalBlock(
     val condition: ClinicalCondition,
@@ -131,18 +137,19 @@ private val clinicalBlocks = listOf(
     ),
 )
 
-// As 9 categorias genéricas abaixo ("+ Mostrar todos os sintomas") ainda não entraram na
-// internacionalização: permanecem em português por ora. Diferente dos clinicalBlocks, elas
-// não alimentam o relatório/PDF (não estão em ClinicalCatalog.FREQUENCY_CATEGORIES), então
-// o risco de ficarem de fora desta passagem é baixo — ficam para uma próxima passagem.
+// As 9 categorias genéricas abaixo ("+ Mostrar todos os sintomas") não alimentam o
+// relatório/PDF (não estão em ClinicalCatalog.FREQUENCY_CATEGORIES) — mas ainda assim
+// localizadas via GenericLogOptionLabels, mantendo `key` como identificador estável.
 private val categories = listOf(
     LogCategory(
-        title = "Testes de ovulação",
-        subtitle = "Registre testes para saber seus dias férteis",
+        key = "Testes de ovulação",
+        titleRes = R.string.logging_category_ovulation_title,
+        subtitleRes = R.string.logging_category_ovulation_subtitle,
         options = listOf("Não fiz testes", "Teste: positivo", "Teste: negativo", "Confirmado por outro método")
     ),
     LogCategory(
-        title = "Sexo e libido",
+        key = "Sexo e libido",
+        titleRes = R.string.logging_category_sex_title,
         options = listOf(
             "Não fiz sexo", "Sexo com proteção", "Sexo sem proteção", "Sexo oral", "Sexo anal",
             "Masturbação", "Toque sensual", "Brinquedos sexuais", "Orgasmo",
@@ -150,7 +157,8 @@ private val categories = listOf(
         )
     ),
     LogCategory(
-        title = "Humor",
+        key = "Humor",
+        titleRes = R.string.logging_category_mood_title,
         options = listOf(
             "Calma", "Feliz", "Energética", "Alegre", "Mudanças de humor", "Irritada", "Triste",
             "Ansiosa", "Desanimada", "Culpada", "Pensamentos obsessivos", "Pouca energia",
@@ -158,36 +166,42 @@ private val categories = listOf(
         )
     ),
     LogCategory(
-        title = "Sintomas",
+        key = "Sintomas",
+        titleRes = R.string.logging_category_symptoms_title,
         options = listOf(
             "Está tudo bem", "Cólicas", "Seios sensíveis", "Dor de cabeça", "Acne", "Dor nas costas",
             "Fadiga", "Desejos", "Insônia", "Dor abdominal", "Coceira vaginal", "Ressecamento vaginal"
         )
     ),
     LogCategory(
-        title = "Secreção vaginal",
+        key = "Secreção vaginal",
+        titleRes = R.string.logging_category_discharge_title,
         options = listOf(
             "Sem secreção", "Pastosa", "Aquosa", "Viscosa", "Clara de ovo",
             "Sangramento de escape", "Corrimento incomum", "Branca grumosa", "Cinza"
         )
     ),
     LogCategory(
-        title = "Digestão e fezes",
+        key = "Digestão e fezes",
+        titleRes = R.string.logging_category_digestion_title,
         options = listOf("Náusea", "Inchaço", "Prisão de ventre", "Diarreia")
     ),
     LogCategory(
-        title = "Testes de gravidez",
+        key = "Testes de gravidez",
+        titleRes = R.string.logging_category_pregnancy_test_title,
         options = listOf("Não fiz testes", "Positivo", "Negativo", "Linha fraca")
     ),
     LogCategory(
-        title = "Outros",
+        key = "Outros",
+        titleRes = R.string.logging_category_other_title,
         options = listOf(
             "Viagem", "Estresse", "Meditação", "Registros em diário",
             "Exercícios de Kegel", "Exercícios de respiração", "Doença ou ferimento", "Álcool"
         )
     ),
     LogCategory(
-        title = "Atividade física",
+        key = "Atividade física",
+        titleRes = R.string.logging_category_activity_title,
         options = listOf(
             "Não me exercitei", "Ioga", "Academia", "Aeróbica e dança",
             "Natação", "Esportes de equipe", "Corrida", "Ciclismo", "Caminhada"
@@ -494,17 +508,20 @@ fun LoggingScreen(
 
         if (showAll) {
             items(categories) { category ->
-                SectionCard(title = category.title, subtitle = category.subtitle) {
+                SectionCard(
+                    title = stringResource(category.titleRes),
+                    subtitle = category.subtitleRes?.let { stringResource(it) },
+                ) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
                         verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
                     ) {
                         category.options.forEach { option ->
-                            val selected = isSelected(category.title, option)
+                            val selected = isSelected(category.key, option)
                             LogChip(
-                                text = option,
+                                text = GenericLogOptionLabels.label(option, locale),
                                 selected = selected,
-                                onClick = { viewModel.toggleSymptom(selectedDate, category.title, option) }
+                                onClick = { viewModel.toggleSymptom(selectedDate, category.key, option) }
                             )
                         }
                     }

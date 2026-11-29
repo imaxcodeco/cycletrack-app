@@ -40,23 +40,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.seuapp.cycletrack.R
+import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
+import com.seuapp.cycletrack.util.AppLanguage
+import com.seuapp.cycletrack.util.LocalizedDates
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val ptBr = Locale("pt", "BR")
 private const val MONTHS_BACK = 12
 private const val MONTHS_FORWARD = 12
 
@@ -69,6 +73,9 @@ private enum class DayKind { NONE, PERIOD, FERTILE, OVULATION, PREDICTED, TODAY 
 @Composable
 fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val colors = CycleTrackColors()
+    val context = LocalContext.current
+    val locale = AppLanguage.current(context)
+    val javaLocale = AppLanguage.javaLocale(context)
     val currentCycle by viewModel.currentCycle.collectAsStateWithLifecycle()
     val recentCycles by viewModel.recentCycles.collectAsStateWithLifecycle()
 
@@ -113,13 +120,13 @@ fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
                             modifier = Modifier.size(CycleTrackDimens.iconMd)
                         )
                         Spacer(Modifier.width(CycleTrackDimens.spacingXs))
-                        Text("Legenda", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.calendar_legend_title), style = MaterialTheme.typography.labelLarge)
                     }
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
-                    LegendRow(colors.phaseMenstrual, "Período")
-                    LegendRow(colors.success, "Janela fértil")
-                    LegendRow(colors.phaseOvulation, "Ovulação")
-                    LegendRow(colors.phaseMenstrual.copy(alpha = 0.35f), "Período previsto")
+                    LegendRow(colors.phaseMenstrual, stringResource(R.string.calendar_legend_period))
+                    LegendRow(colors.success, stringResource(R.string.calendar_legend_fertile_window))
+                    LegendRow(colors.phaseOvulation, stringResource(R.string.calendar_legend_ovulation))
+                    LegendRow(colors.phaseMenstrual.copy(alpha = 0.35f), stringResource(R.string.calendar_legend_predicted_period))
                 }
             }
         }
@@ -128,6 +135,7 @@ fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
             MonthSection(
                 month = month,
                 today = today,
+                javaLocale = javaLocale,
                 cycleDays = cycleDays,
                 onDayClick = { date -> sheetDate = date }
             )
@@ -140,7 +148,7 @@ fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
             onDismissRequest = { sheetDate = null },
             sheetState = sheetState
         ) {
-            DayDetailContent(date = date, currentCycle = currentCycle, cycleDays = cycleDays)
+            DayDetailContent(date = date, currentCycle = currentCycle, cycleDays = cycleDays, locale = locale)
         }
     }
 }
@@ -149,12 +157,13 @@ fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
 private fun MonthSection(
     month: YearMonth,
     today: LocalDate,
+    javaLocale: Locale,
     cycleDays: Map<LocalDate, DayKind>,
     onDayClick: (LocalDate) -> Unit
 ) {
     Column {
         Text(
-            text = month.month.getDisplayName(TextStyle.FULL, ptBr).lowercase(),
+            text = month.month.getDisplayName(TextStyle.FULL, javaLocale).lowercase(javaLocale),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -168,7 +177,8 @@ private fun MonthSection(
         ) {
             Column(Modifier.padding(CycleTrackDimens.spacingSm)) {
                 Row(Modifier.fillMaxWidth()) {
-                    listOf("D", "S", "T", "Q", "Q", "S", "S").forEach { label ->
+                    val sunday = DayOfWeek.SUNDAY
+                    (0..6).map { sunday.plus(it.toLong()).getDisplayName(TextStyle.NARROW, javaLocale) }.forEach { label ->
                         Text(
                             text = label,
                             modifier = Modifier.weight(1f),
@@ -213,7 +223,7 @@ private fun MonthSection(
 }
 
 @Composable
-private fun DayDetailContent(date: LocalDate, currentCycle: Cycle?, cycleDays: Map<LocalDate, DayKind>) {
+private fun DayDetailContent(date: LocalDate, currentCycle: Cycle?, cycleDays: Map<LocalDate, DayKind>, locale: AppLocale) {
     val cycleDay = currentCycle?.let { cycle ->
         (date.toEpochDay() - cycle.startDate.toEpochDay()).toInt() + 1
     }
@@ -224,14 +234,14 @@ private fun DayDetailContent(date: LocalDate, currentCycle: Cycle?, cycleDays: M
             .padding(horizontal = CycleTrackDimens.spacingMd, vertical = CycleTrackDimens.spacingSm)
     ) {
         Text(
-            text = date.format(DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", ptBr)),
+            text = LocalizedDates.formatLongWithYear(date, locale),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         if (cycleDay != null && cycleDay > 0) {
             Spacer(Modifier.height(CycleTrackDimens.spacingXs))
             Text(
-                text = "${cycleDay}º dia do ciclo",
+                text = stringResource(R.string.calendar_cycle_day, cycleDay),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -312,12 +322,13 @@ private fun LegendRow(color: Color, label: String) {
     }
 }
 
+@Composable
 private fun describeDay(date: LocalDate, cycleDays: Map<LocalDate, DayKind>): String = when (cycleDays[date]) {
-    DayKind.PERIOD -> "Dia de período"
-    DayKind.FERTILE -> "Dentro da janela fértil"
-    DayKind.OVULATION -> "Ovulação estimada"
-    DayKind.PREDICTED -> "Período previsto"
-    else -> "Nenhum evento especial neste dia"
+    DayKind.PERIOD -> stringResource(R.string.calendar_day_period)
+    DayKind.FERTILE -> stringResource(R.string.calendar_day_fertile)
+    DayKind.OVULATION -> stringResource(R.string.calendar_day_ovulation)
+    DayKind.PREDICTED -> stringResource(R.string.calendar_day_predicted)
+    else -> stringResource(R.string.calendar_day_none)
 }
 
 private fun buildCycleDays(
