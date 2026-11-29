@@ -85,10 +85,17 @@ object ClinicalReportFormatter {
         return sb.toString()
     }
 
-    private fun csvCell(value: String): String =
-        if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
-            "\"" + value.replace("\"", "\"\"") + "\""
+    /** Caracteres que, no início de uma célula, o Excel/Sheets interpretam como fórmula. */
+    private val formulaTriggers = charArrayOf('=', '+', '-', '@', '\t', '\r')
+
+    private fun csvCell(value: String): String {
+        // Anti-injeção de fórmula (CSV injection): prefixa com aspa simples quando a célula
+        // começa com um gatilho de fórmula, para que planilhas tratem como texto.
+        val safe = if (value.isNotEmpty() && value[0] in formulaTriggers) "'$value" else value
+        return if (safe.contains(",") || safe.contains("\"") || safe.contains("\n")) {
+            "\"" + safe.replace("\"", "\"\"") + "\""
         } else {
-            value
+            safe
         }
+    }
 }
