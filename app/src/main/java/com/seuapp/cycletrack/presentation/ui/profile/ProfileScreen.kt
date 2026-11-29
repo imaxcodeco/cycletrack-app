@@ -70,19 +70,22 @@ import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.R
 
-private val goalStep = OnboardingStep.MultiChoiceGrid(
-    title = "O que você quer?",
-    subtitle = "Escolha a opção que mais combina com você",
+@Composable
+private fun goalStep(): OnboardingStep.MultiChoiceGrid = OnboardingStep.MultiChoiceGrid(
+    title = stringResource(R.string.onboarding_goal_title),
+    subtitle = stringResource(R.string.onboarding_goal_subtitle),
     options = listOf(
-        GridOption(GOAL_PERIOD, "Monitorar minha menstruação", R.drawable.goal_period),
-        GridOption(GOAL_PREGNANT, "Engravidar", R.drawable.goal_body),
-        GridOption(GOAL_EXPECTING, "Acompanhar minha gravidez", R.drawable.goal_pregnancy),
-        GridOption(GOAL_BODY, "Entender meu corpo", R.drawable.goal_body)
+        GridOption(GOAL_PERIOD, stringResource(R.string.onboarding_goal_period), R.drawable.goal_period),
+        GridOption(GOAL_PREGNANT, stringResource(R.string.onboarding_goal_pregnant), R.drawable.goal_body),
+        GridOption(GOAL_EXPECTING, stringResource(R.string.onboarding_goal_expecting), R.drawable.goal_pregnancy),
+        GridOption(GOAL_BODY, stringResource(R.string.onboarding_goal_body), R.drawable.goal_body)
     ),
     resultKey = "goal"
 )
 
-private fun goalLabel(goal: String): String = goalStep.options.find { it.key == goal }?.label ?: "Definir objetivo"
+@Composable
+private fun goalLabel(goal: String, step: OnboardingStep.MultiChoiceGrid): String =
+    step.options.find { it.key == goal }?.label ?: stringResource(R.string.profile_set_goal)
 
 /**
  * Tela de perfil com ajustes locais, assinatura e privacidade.
@@ -102,6 +105,7 @@ fun ProfileScreen(
     exportViewModel: ExportViewModel = hiltViewModel()
 ) {
     val colors = CycleTrackColors()
+    val goalStep = goalStep()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     var showGoalSheet by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
@@ -134,7 +138,7 @@ fun ProfileScreen(
 
     val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
         ?: viewModel.currentUserName()
-        ?: "Minha conta"
+        ?: stringResource(R.string.profile_my_account)
 
     LazyColumn(
         modifier = Modifier
@@ -173,7 +177,7 @@ fun ProfileScreen(
 
         item {
             Text(
-                text = "Objetivo",
+                text = stringResource(R.string.profile_goal_section),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -186,8 +190,8 @@ fun ProfileScreen(
             ) {
                 ActionRow(
                     icon = Icons.Filled.Favorite,
-                    title = goalLabel(profile?.goal ?: ""),
-                    subtitle = "Toque para alterar seu objetivo no CycleTrack",
+                    title = goalLabel(profile?.goal ?: "", goalStep),
+                    subtitle = stringResource(R.string.profile_goal_subtitle),
                     onClick = { showGoalSheet = true }
                 )
             }
@@ -195,7 +199,7 @@ fun ProfileScreen(
 
         item {
             Text(
-                text = "Preferências",
+                text = stringResource(R.string.profile_preferences_section),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -209,22 +213,22 @@ fun ProfileScreen(
                 Column {
                     ActionRow(
                         icon = Icons.Filled.Notifications,
-                        title = "Lembretes",
-                        subtitle = "Categorias e horários de período, ovulação e dicas",
+                        title = stringResource(R.string.reminders_title),
+                        subtitle = stringResource(R.string.profile_reminders_subtitle),
                         onClick = onNavigateToReminders
                     )
                     Divider()
                     ActionRow(
                         icon = Icons.Filled.Favorite,
-                        title = "Meu Perfil Clínico",
-                        subtitle = "Condições em foco e medicações de uso contínuo",
+                        title = stringResource(R.string.clinical_profile_title),
+                        subtitle = stringResource(R.string.profile_clinical_profile_subtitle),
                         onClick = onNavigateToClinicalProfile
                     )
                     Divider()
                     ActionRow(
                         icon = Icons.Filled.Description,
-                        title = "Relatórios clínicos",
-                        subtitle = "Gere um PDF para levar ao ginecologista",
+                        title = stringResource(R.string.reports_title),
+                        subtitle = stringResource(R.string.profile_reports_subtitle),
                         onClick = onNavigateToReports
                     )
                 }
@@ -233,7 +237,7 @@ fun ProfileScreen(
 
         item {
             Text(
-                text = "Conta e dados",
+                text = stringResource(R.string.profile_account_section),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -247,8 +251,8 @@ fun ProfileScreen(
                 Column {
                     ActionRow(
                         icon = Icons.Filled.Settings,
-                        title = "Ajustes do ciclo",
-                        subtitle = "Duração média do ciclo e da menstruação",
+                        title = stringResource(R.string.cycle_settings_title),
+                        subtitle = stringResource(R.string.profile_cycle_settings_subtitle),
                         onClick = onNavigateToCycleSettings
                     )
                     Divider()
@@ -261,22 +265,22 @@ fun ProfileScreen(
                     Divider()
                     ActionRow(
                         icon = Icons.Filled.Share,
-                        title = "Compartilhar com parceiro",
-                        subtitle = "Convites e permissões",
+                        title = stringResource(R.string.profile_share_partner_title),
+                        subtitle = stringResource(R.string.profile_share_partner_subtitle),
                         onClick = onNavigateToPartner
                     )
                     Divider()
                     ActionRow(
                         icon = Icons.Filled.Download,
-                        title = "Exportar meus dados",
-                        subtitle = "Arquivo JSON com seus ciclos e registros",
+                        title = stringResource(R.string.profile_export_data_title),
+                        subtitle = stringResource(R.string.profile_export_data_subtitle),
                         onClick = { exportLauncher.launch(exportViewModel.suggestedFileName()) }
                     )
                     Divider()
                     ActionRow(
                         icon = Icons.AutoMirrored.Filled.Logout,
-                        title = "Sair da conta",
-                        subtitle = "Encerrar sessão neste aparelho",
+                        title = stringResource(R.string.profile_sign_out_title),
+                        subtitle = stringResource(R.string.profile_sign_out_subtitle),
                         onClick = {
                             coroutineScope.launch {
                                 authViewModel.signOut()
@@ -290,7 +294,7 @@ fun ProfileScreen(
 
         item {
             Text(
-                text = "Todos os dados ficam armazenados no seu aparelho. Pode exportar ou apagar a qualquer momento.",
+                text = stringResource(R.string.profile_data_footer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -34,30 +34,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel
 
-private data class ConditionDisplay(val condition: ClinicalCondition, val title: String, val subtitle: String)
+private data class ConditionDisplay(
+    val condition: ClinicalCondition,
+    @androidx.annotation.StringRes val titleRes: Int,
+    @androidx.annotation.StringRes val subtitleRes: Int,
+)
 
 private val conditionDisplays = listOf(
-    ConditionDisplay(ClinicalCondition.REGULAR_GENERAL, "Ciclo regular / Geral", "Acompanhamento padrão do ciclo"),
-    ConditionDisplay(
-        ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS,
-        "Endometriose / Adenomiose",
-        "Foco em dor pélvica e impacto na rotina",
-    ),
-    ConditionDisplay(ClinicalCondition.PCOS, "SOP – Ovários Policísticos", "Foco em ciclos irregulares e sinais hormonais"),
-    ConditionDisplay(ClinicalCondition.PMDD_SEVERE_PMS, "TDPM / TPM severa", "Foco em saúde mental e humor pré-menstrual"),
+    ConditionDisplay(ClinicalCondition.REGULAR_GENERAL, R.string.condition_regular_title, R.string.condition_regular_subtitle),
+    ConditionDisplay(ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS, R.string.condition_endo_title, R.string.condition_endo_subtitle),
+    ConditionDisplay(ClinicalCondition.PCOS, R.string.condition_pcos_title, R.string.condition_pcos_subtitle),
+    ConditionDisplay(ClinicalCondition.PMDD_SEVERE_PMS, R.string.condition_pmdd_title, R.string.condition_pmdd_subtitle),
     ConditionDisplay(
         ClinicalCondition.PERIMENOPAUSE_MENOPAUSE,
-        "Perimenopausa / Menopausa",
-        "Foco em sintomas vasomotores e escapes",
+        R.string.condition_perimenopause_title,
+        R.string.condition_perimenopause_subtitle,
     ),
 )
 
@@ -87,10 +89,10 @@ fun ClinicalProfileScreen(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
                 Text(
-                    text = "Meu Perfil Clínico",
+                    text = stringResource(R.string.clinical_profile_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -99,12 +101,12 @@ fun ClinicalProfileScreen(
 
         item {
             Text(
-                text = "Condições em foco",
+                text = stringResource(R.string.clinical_profile_conditions_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "Escolha uma ou mais. Isso adapta a tela de registro e o relatório médico.",
+                text = stringResource(R.string.clinical_profile_conditions_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -112,8 +114,8 @@ fun ClinicalProfileScreen(
 
         items(conditionDisplays) { display ->
             ConditionCard(
-                title = display.title,
-                subtitle = display.subtitle,
+                title = stringResource(display.titleRes),
+                subtitle = stringResource(display.subtitleRes),
                 selected = display.condition in selectedConditions,
                 colors = colors,
                 onClick = { viewModel.toggleCondition(display.condition) },
@@ -130,9 +132,9 @@ fun ClinicalProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Meu ciclo é irregular", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.clinical_profile_irregular_title), fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Oculta alertas de \"menstruação atrasada\" e mostra apenas a contagem do dia.",
+                            stringResource(R.string.clinical_profile_irregular_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -144,12 +146,12 @@ fun ClinicalProfileScreen(
 
         item {
             Text(
-                text = "Medicações de uso contínuo",
+                text = stringResource(R.string.clinical_profile_medications_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "Aparecem no cabeçalho do relatório médico.",
+                text = stringResource(R.string.clinical_profile_medications_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -175,7 +177,11 @@ fun ClinicalProfileScreen(
                         }
                     }
                     IconButton(onClick = { viewModel.removeMedication(medication.id) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Remover", tint = colors.phaseMenstrual)
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.clinical_profile_remove_medication),
+                            tint = colors.phaseMenstrual,
+                        )
                     }
                 }
             }
@@ -193,14 +199,14 @@ fun ClinicalProfileScreen(
                     OutlinedTextField(
                         value = medName,
                         onValueChange = { medName = it },
-                        label = { Text("Nome do medicamento") },
+                        label = { Text(stringResource(R.string.clinical_profile_medication_name_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = medDosage,
                         onValueChange = { medDosage = it },
-                        label = { Text("Dosagem (ex: 20 mg)") },
+                        label = { Text(stringResource(R.string.clinical_profile_medication_dosage_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -212,7 +218,7 @@ fun ClinicalProfileScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Adicionar medicação")
+                        Text(stringResource(R.string.clinical_profile_add_medication))
                     }
                 }
             }

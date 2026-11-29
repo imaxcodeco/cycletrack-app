@@ -44,4 +44,10 @@ object LocalizedDates {
         val pattern = if (locale == AppLocale.PT) "d 'de' MMMM" else "MMMM d"
         return date.format(DateTimeFormatter.ofPattern(pattern, javaLocale(locale)))
     }
+
+    /** "29 de novembro de 2026" (PT) ou "November 29, 2026" (EN) — datas fora do ano atual. */
+    fun formatLongWithYear(date: LocalDate, locale: AppLocale): String {
+        val pattern = if (locale == AppLocale.PT) "d 'de' MMMM 'de' yyyy" else "MMMM d, yyyy"
+        return date.format(DateTimeFormatter.ofPattern(pattern, javaLocale(locale)))
+    }
 }

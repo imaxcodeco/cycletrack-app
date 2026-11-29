@@ -15,8 +15,8 @@ class ReminderWorker(
 
     override suspend fun doWork(): Result {
         val type = ReminderType.fromKey(inputData.getString(KEY_TYPE)) ?: return Result.failure()
-        val title = inputData.getString(KEY_TITLE) ?: type.defaultTitle
-        val text = inputData.getString(KEY_TEXT) ?: type.defaultText
+        val title = inputData.getString(KEY_TITLE) ?: applicationContext.getString(type.defaultTitleRes)
+        val text = inputData.getString(KEY_TEXT) ?: applicationContext.getString(type.defaultTextRes)
         ReminderNotifier.show(applicationContext, type, title, text)
         return Result.success()
     }

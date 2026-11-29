@@ -29,18 +29,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.seuapp.cycletrack.R
+import com.seuapp.cycletrack.domain.model.AppLocale
+import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalOptionLabels
 import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.SymptomViewModel
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
-import java.time.format.DateTimeFormatter
+import com.seuapp.cycletrack.util.AppLanguage
 import java.time.format.TextStyle
-import java.util.Locale
-
-private val ptBr = Locale("pt", "BR")
 
 /**
  * Tela de insights: medias do ciclo, regularidade e distribuicao de sintomas.
@@ -51,6 +53,9 @@ fun InsightsScreen(
     symptomViewModel: SymptomViewModel = hiltViewModel()
 ) {
     val colors = CycleTrackColors()
+    val context = LocalContext.current
+    val locale = AppLanguage.current(context)
+    val javaLocale = AppLanguage.javaLocale(context)
     val currentCycle by homeViewModel.currentCycle.collectAsStateWithLifecycle()
     val recentCycles by homeViewModel.recentCycles.collectAsStateWithLifecycle()
     val symptoms by symptomViewModel.symptoms.collectAsStateWithLifecycle()
@@ -82,14 +87,17 @@ fun InsightsScreen(
     }
     val loggedDays = symptoms.distinctBy { it.date }.size
     val totalSymptoms = symptoms.size
-    val cycleRegularity = remember(realCycles) {
+    val insufficientDataLabel = stringResource(R.string.insights_insufficient_data)
+    val regularLabel = stringResource(R.string.insights_regular)
+    val irregularLabel = stringResource(R.string.insights_irregular)
+    val cycleRegularity = remember(realCycles, insufficientDataLabel, regularLabel, irregularLabel) {
         if (realCycles.size < 3) {
-            "Dados insuficientes"
+            insufficientDataLabel
         } else {
             val lengths = realCycles.map { it.cycleLength }
             val average = lengths.average()
             val maxDeviation = lengths.maxOf { kotlin.math.abs(it - average) }
-            if (maxDeviation <= 4) "Regular" else "Irregular"
+            if (maxDeviation <= 4) regularLabel else irregularLabel
         }
     }
 
@@ -105,12 +113,12 @@ fun InsightsScreen(
     ) {
         item {
             Text(
-                text = "Insights",
+                text = stringResource(R.string.insights_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Resumos calculados a partir dos seus registros.",
+                text = stringResource(R.string.insights_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -121,15 +129,15 @@ fun InsightsScreen(
                 MetricCard(
                     modifier = Modifier.weight(1f),
                     value = "$averageCycleLength",
-                    label = "Média do ciclo",
-                    suffix = "dias",
+                    label = stringResource(R.string.insights_average_cycle),
+                    suffix = stringResource(R.string.cycle_settings_unit_days),
                     tint = colors.primary
                 )
                 MetricCard(
                     modifier = Modifier.weight(1f),
                     value = "$averagePeriodLength",
-                    label = "Média do período",
-                    suffix = "dias",
+                    label = stringResource(R.string.insights_average_period),
+                    suffix = stringResource(R.string.cycle_settings_unit_days),
                     tint = colors.phaseMenstrual
                 )
             }
@@ -140,14 +148,14 @@ fun InsightsScreen(
                 MetricCard(
                     modifier = Modifier.weight(1f),
                     value = "$loggedDays",
-                    label = "Dias registrados",
+                    label = stringResource(R.string.insights_logged_days),
                     suffix = "",
                     tint = colors.success
                 )
                 MetricCard(
                     modifier = Modifier.weight(1f),
                     value = "$totalSymptoms",
-                    label = "Sintomas anotados",
+                    label = stringResource(R.string.insights_logged_symptoms),
                     suffix = "",
                     tint = colors.secondary
                 )
@@ -182,7 +190,7 @@ fun InsightsScreen(
                             color = colors.onPrimaryContainer
                         )
                         Text(
-                            text = "Classificação da variação dos seus ciclos",
+                            text = stringResource(R.string.insights_regularity_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onPrimaryContainer
                         )
@@ -198,7 +206,7 @@ fun InsightsScreen(
             ) {
                 Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
                     Text(
-                        text = "Duração dos últimos ciclos",
+                        text = stringResource(R.string.insights_recent_cycles_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -212,7 +220,7 @@ fun InsightsScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = cycle.startDate.month.getDisplayName(TextStyle.SHORT, ptBr)
+                                    text = cycle.startDate.month.getDisplayName(TextStyle.SHORT, javaLocale)
                                         .replaceFirstChar { it.uppercase() },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -231,14 +239,14 @@ fun InsightsScreen(
             ) {
                 Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
                     Text(
-                        text = "Sintomas mais frequentes",
+                        text = stringResource(R.string.insights_top_symptoms_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                     if (symptomCounts.isEmpty()) {
                         Text(
-                            text = "Nenhum sintoma registrado ainda.",
+                            text = stringResource(R.string.insights_no_symptoms),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -251,7 +259,7 @@ fun InsightsScreen(
                                     .padding(vertical = 5.dp)
                             ) {
                                 Text(
-                                    text = entry.key,
+                                    text = ClinicalOptionLabels.label(entry.key, locale),
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.width(110.dp)
                                 )
@@ -283,7 +291,7 @@ fun InsightsScreen(
 
         item {
             Text(
-                text = "As previsões são estimativas baseadas nos seus registros e podem variar.",
+                text = stringResource(R.string.insights_disclaimer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -329,7 +337,7 @@ private fun CycleLengthChart(lengths: List<Int>) {
     val colors = CycleTrackColors()
     if (lengths.isEmpty()) {
         Text(
-            text = "Sem ciclos registrados.",
+            text = stringResource(R.string.insights_no_cycles),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

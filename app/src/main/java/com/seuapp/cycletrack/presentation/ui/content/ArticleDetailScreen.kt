@@ -30,8 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 
@@ -46,7 +48,7 @@ fun ArticleDetailScreen(articleId: String, onBack: () -> Unit = {}) {
 
     if (article == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Artigo não encontrado", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.content_article_not_found), style = MaterialTheme.typography.bodyLarge)
         }
         return
     }
@@ -64,7 +66,7 @@ fun ArticleDetailScreen(articleId: String, onBack: () -> Unit = {}) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
                 Text(
                     text = article.section,
@@ -92,7 +94,7 @@ fun ArticleDetailScreen(articleId: String, onBack: () -> Unit = {}) {
                 Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                 Column {
                     Text(
-                        text = "Revisado por",
+                        text = stringResource(R.string.content_reviewed_by),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -38,14 +38,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.seuapp.cycletrack.R
+import com.seuapp.cycletrack.util.AppLanguage
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.TextStyle
 import kotlinx.coroutines.delay
 
 private val Rose = Color(0xFFCC1262)
@@ -269,8 +274,10 @@ fun PeriodCalendarScreen(
         Text(step.subtitle, fontSize = 14.sp, color = Color.Gray)
         Spacer(modifier = Modifier.height(16.dp))
 
+        val javaLocale = AppLanguage.javaLocale(LocalContext.current)
         Row(modifier = Modifier.fillMaxWidth()) {
-            listOf("D", "S", "T", "Q", "Q", "S", "S").forEach { label ->
+            val sunday = DayOfWeek.SUNDAY
+            (0..6).map { sunday.plus(it.toLong()).getDisplayName(TextStyle.NARROW, javaLocale) }.forEach { label ->
                 Text(
                     label,
                     modifier = Modifier.weight(1f),
@@ -335,7 +342,7 @@ fun PeriodCalendarScreen(
             colors = ButtonDefaults.buttonColors(containerColor = Rose),
             shape = RoundedCornerShape(28.dp)
         ) {
-            Text("Confirmar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.onboarding_confirm), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(modifier = Modifier.height(16.dp))
     }
@@ -364,7 +371,7 @@ fun HeightWeightScreen(
                 .background(CardGray, RoundedCornerShape(24.dp))
                 .padding(4.dp)
         ) {
-            listOf("Métrico", "Imperial").forEachIndexed { index, label ->
+            listOf(stringResource(R.string.onboarding_metric), stringResource(R.string.onboarding_imperial)).forEachIndexed { index, label ->
                 val selected = (index == 0) == useMetric
                 Box(
                     modifier = Modifier
@@ -385,7 +392,7 @@ fun HeightWeightScreen(
 
         Row(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Altura (cm)", fontSize = 13.sp, color = Color.Gray)
+                Text(stringResource(R.string.onboarding_height_cm), fontSize = 13.sp, color = Color.Gray)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -412,7 +419,7 @@ fun HeightWeightScreen(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Peso (kg)", fontSize = 13.sp, color = Color.Gray)
+                Text(stringResource(R.string.onboarding_weight_kg), fontSize = 13.sp, color = Color.Gray)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -446,7 +453,7 @@ fun HeightWeightScreen(
             colors = ButtonDefaults.buttonColors(containerColor = Rose),
             shape = RoundedCornerShape(28.dp)
         ) {
-            Text("Avançar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.onboarding_button_advance), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(modifier = Modifier.height(16.dp))
     }
@@ -467,20 +474,20 @@ fun NotificationPrimingScreen(onNext: () -> Unit) {
         ) {
             Image(
                 painter = painterResource(id = com.seuapp.cycletrack.R.drawable.onboarding_notification),
-                contentDescription = "Notificações",
+                contentDescription = stringResource(R.string.onboarding_notification_content_description),
                 modifier = Modifier.size(56.dp)
             )
         }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            "Não perca seus dias importantes",
+            stringResource(R.string.onboarding_notification_priming_title),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            "Toque em \"Permitir\" na próxima tela para receber lembretes de período e ovulação.",
+            stringResource(R.string.onboarding_notification_priming_subtitle),
             fontSize = 14.sp,
             color = Color.Gray,
             textAlign = TextAlign.Center
@@ -492,7 +499,7 @@ fun NotificationPrimingScreen(onNext: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = Rose),
             shape = RoundedCornerShape(28.dp)
         ) {
-            Text("Avançar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.onboarding_button_advance), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -532,7 +539,7 @@ fun PercentLoadingScreen(onFinished: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            "Personalizando sua experiência...",
+            stringResource(R.string.onboarding_personalizing),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium
         )

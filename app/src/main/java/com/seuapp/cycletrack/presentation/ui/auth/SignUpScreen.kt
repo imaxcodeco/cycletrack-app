@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.seuapp.cycletrack.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -59,6 +60,9 @@ fun SignUpScreen(
     var localError by remember { mutableStateOf<String?>(null) }
     var consentChecked by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
+    val passwordTooShortError = stringResource(R.string.auth_error_password_too_short)
+    val passwordMismatchError = stringResource(R.string.auth_error_password_mismatch)
+    val consentRequiredError = stringResource(R.string.auth_error_consent_required)
 
     Column(
         modifier = Modifier
@@ -78,7 +82,7 @@ fun SignUpScreen(
         Spacer(Modifier.height(CycleTrackDimens.spacingMd))
 
         Text(
-            text = "Criar Conta",
+            text = stringResource(R.string.auth_create_account),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -88,7 +92,7 @@ fun SignUpScreen(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Nome completo") },
+            label = { Text(stringResource(R.string.auth_full_name_label)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading,
             singleLine = true,
@@ -99,7 +103,7 @@ fun SignUpScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
+            label = { Text(stringResource(R.string.auth_email_label)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading,
             singleLine = true,
@@ -111,7 +115,7 @@ fun SignUpScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Senha (mín. 6 caracteres)") },
+            label = { Text(stringResource(R.string.auth_password_min_chars_label)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading,
             singleLine = true,
@@ -124,7 +128,7 @@ fun SignUpScreen(
         OutlinedTextField(
             value = confirmPassword,
             onValueChange = { confirmPassword = it },
-            label = { Text("Confirmar senha") },
+            label = { Text(stringResource(R.string.auth_confirm_password_label)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading,
             singleLine = true,
@@ -154,13 +158,13 @@ fun SignUpScreen(
             )
             Spacer(Modifier.width(CycleTrackDimens.spacingXs))
             val consentText = buildAnnotatedString {
-                append("Li e aceito a ")
+                append(stringResource(R.string.auth_consent_prefix))
                 withStyle(SpanStyle(textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.primary)) {
-                    append("Política de Privacidade")
+                    append(stringResource(R.string.auth_privacy_policy))
                 }
-                append(" e os ")
+                append(stringResource(R.string.auth_consent_and))
                 withStyle(SpanStyle(textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.primary)) {
-                    append("Termos de Serviço")
+                    append(stringResource(R.string.auth_terms_of_service))
                 }
             }
             Text(
@@ -172,10 +176,10 @@ fun SignUpScreen(
 
         Row(modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }) {
-                Text("Ver Política", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.auth_view_policy), style = MaterialTheme.typography.labelSmall)
             }
             TextButton(onClick = { uriHandler.openUri(TERMS_URL) }) {
-                Text("Ver Termos", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.auth_view_terms), style = MaterialTheme.typography.labelSmall)
             }
         }
 
@@ -191,9 +195,9 @@ fun SignUpScreen(
                 Button(
                     onClick = {
                         localError = when {
-                            password.length < 6 -> "A senha precisa ter pelo menos 6 caracteres."
-                            password != confirmPassword -> "As senhas não coincidem."
-                            !consentChecked -> "Você precisa aceitar a Política de Privacidade e os Termos de Serviço."
+                            password.length < 6 -> passwordTooShortError
+                            password != confirmPassword -> passwordMismatchError
+                            !consentChecked -> consentRequiredError
                             else -> null
                         }
                         if (localError == null) {
@@ -205,7 +209,7 @@ fun SignUpScreen(
                         .height(48.dp),
                     enabled = email.isNotEmpty() && password.isNotEmpty() && name.isNotEmpty() && consentChecked,
                 ) {
-                    Text("Criar Conta")
+                    Text(stringResource(R.string.auth_create_account_button))
                 }
             }
         }
@@ -213,7 +217,7 @@ fun SignUpScreen(
         Spacer(Modifier.height(CycleTrackDimens.spacingMd))
 
         TextButton(onClick = onSignInClick) {
-            Text("Já tem conta? Faça login")
+            Text(stringResource(R.string.auth_already_have_account))
         }
     }
 }

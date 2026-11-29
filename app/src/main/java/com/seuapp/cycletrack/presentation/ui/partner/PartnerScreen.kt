@@ -33,21 +33,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seuapp.cycletrack.R
+import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.model.PartnerConnection
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.PartnerViewModel
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.seuapp.cycletrack.util.AppLanguage
+import com.seuapp.cycletrack.util.LocalizedDates
 
 private val partnerTeal = Color(0xFF1EC4BC)
-private val ptBr = Locale("pt", "BR")
-private val dateFormatter = DateTimeFormatter.ofPattern("d 'de' MMMM", ptBr)
 
 /**
  * Tela do modo parceiro "Flo a Dois" (Fase 7). Vinculacao e sincronizacao
@@ -93,26 +95,26 @@ private fun PartnerLandingContent(onBack: () -> Unit, onGenerateInvite: () -> Un
                     .padding(CycleTrackDimens.spacingMd)
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White)
+                    Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = Color.White)
                 }
                 Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                 Text(
-                    text = "CycleTrack a Dois",
+                    text = stringResource(R.string.partner_title),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Compartilhe a jornada com seu parceiro",
+                    text = stringResource(R.string.partner_landing_subtitle),
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.White
                 )
                 Spacer(Modifier.height(CycleTrackDimens.spacingMd))
                 listOf(
-                    "Seus dados de ciclo ficam visíveis para seu parceiro.",
-                    "Vocês dois recebem orientações sobre os melhores dias.",
-                    "Ele recebe informações sobre fertilidade e como pode ajudar."
+                    stringResource(R.string.partner_landing_bullet_1),
+                    stringResource(R.string.partner_landing_bullet_2),
+                    stringResource(R.string.partner_landing_bullet_3),
                 ).forEach { line ->
                     Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 3.dp)) {
                         Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.padding(top = 2.dp))
@@ -126,7 +128,7 @@ private fun PartnerLandingContent(onBack: () -> Unit, onGenerateInvite: () -> Un
         item {
             Column(modifier = Modifier.padding(CycleTrackDimens.spacingMd)) {
                 Text(
-                    text = "O que seu parceiro pode ver",
+                    text = stringResource(R.string.partner_what_they_see_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -136,9 +138,15 @@ private fun PartnerLandingContent(onBack: () -> Unit, onGenerateInvite: () -> Un
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
-                        PreviewLine("Dia do ciclo", "10")
-                        PreviewLine("Possíveis sintomas", "Cólicas, fadiga")
-                        PreviewLine("Chance de engravidar", "Alta")
+                        PreviewLine(stringResource(R.string.partner_preview_cycle_day), "10")
+                        PreviewLine(
+                            stringResource(R.string.partner_preview_possible_symptoms),
+                            stringResource(R.string.partner_preview_possible_symptoms_example),
+                        )
+                        PreviewLine(
+                            stringResource(R.string.partner_preview_pregnancy_chance),
+                            stringResource(R.string.partner_preview_pregnancy_chance_high),
+                        )
                     }
                 }
             }
@@ -154,7 +162,7 @@ private fun PartnerLandingContent(onBack: () -> Unit, onGenerateInvite: () -> Un
                     .padding(vertical = CycleTrackDimens.spacingMd),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Vincular conta", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.partner_link_account), color = Color.White, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -177,9 +185,9 @@ private fun PartnerInviteContent(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
-                Text("Convidar parceiro", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.partner_invite_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -189,7 +197,7 @@ private fun PartnerInviteContent(
                 colors = CardDefaults.cardColors(containerColor = partnerTeal.copy(alpha = 0.12f))
             ) {
                 Column(Modifier.padding(CycleTrackDimens.spacingMd), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Compartilhe este código", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.partner_invite_share_code), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                     Text(
                         text = partner.inviteCode,
@@ -199,7 +207,7 @@ private fun PartnerInviteContent(
                     )
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                     Text(
-                        text = "Aguardando seu parceiro aceitar o convite...",
+                        text = stringResource(R.string.partner_invite_waiting),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -209,8 +217,7 @@ private fun PartnerInviteContent(
 
         item {
             Text(
-                text = "Simulação de teste: como este ambiente não tem um segundo aparelho, " +
-                    "digite um nome e confirme abaixo para simular o parceiro aceitando o convite.",
+                text = stringResource(R.string.partner_invite_simulation_notice),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -220,7 +227,7 @@ private fun PartnerInviteContent(
             OutlinedTextField(
                 value = partnerName,
                 onValueChange = { partnerName = it },
-                label = { Text("Nome do parceiro (simulação)") },
+                label = { Text(stringResource(R.string.partner_invite_name_label)) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -234,13 +241,13 @@ private fun PartnerInviteContent(
                     .padding(vertical = CycleTrackDimens.spacingMd),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Simular aceite do convite", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.partner_invite_simulate_accept), color = Color.White, fontWeight = FontWeight.SemiBold)
             }
         }
 
         item {
             Text(
-                text = "Cancelar convite",
+                text = stringResource(R.string.partner_invite_cancel),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.clickable(onClick = onCancelInvite)
@@ -256,6 +263,7 @@ private fun PartnerConnectedContent(
     onBack: () -> Unit,
     onDisconnect: () -> Unit
 ) {
+    val locale = AppLanguage.current(LocalContext.current)
     val dayOfCycle by homeViewModel.dayOfCycle.collectAsStateWithLifecycle()
     val nextPeriod by homeViewModel.nextPeriod.collectAsStateWithLifecycle()
     val fertileWindow by homeViewModel.fertileWindow.collectAsStateWithLifecycle()
@@ -268,15 +276,15 @@ private fun PartnerConnectedContent(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
-                Text("CycleTrack a Dois", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.partner_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             }
         }
 
         item {
             Text(
-                text = "Vinculado com ${partner.partnerName}",
+                text = stringResource(R.string.partner_connected_with, partner.partnerName),
                 style = MaterialTheme.typography.bodyLarge,
                 color = partnerTeal,
                 fontWeight = FontWeight.SemiBold
@@ -289,14 +297,19 @@ private fun PartnerConnectedContent(
                 colors = CardDefaults.cardColors(containerColor = partnerTeal)
             ) {
                 Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
-                    Text("O que seu parceiro vê agora", color = Color.White, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.partner_connected_sees_now), color = Color.White, style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
-                    PreviewLine("Dia do ciclo", "$dayOfCycle", color = Color.White)
-                    PreviewLine("Próxima menstruação", nextPeriod?.format(dateFormatter) ?: "-", color = Color.White)
+                    PreviewLine(stringResource(R.string.partner_preview_cycle_day), "$dayOfCycle", color = Color.White)
                     PreviewLine(
-                        "Janela fértil",
+                        stringResource(R.string.cycle_settings_next_period),
+                        nextPeriod?.let { LocalizedDates.formatLong(it, locale) } ?: "-",
+                        color = Color.White,
+                    )
+                    PreviewLine(
+                        stringResource(R.string.cycle_settings_fertile_window),
                         if (fertileWindow != null) {
-                            "${fertileWindow!!.start.format(dateFormatter)} - ${fertileWindow!!.end.format(dateFormatter)}"
+                            "${LocalizedDates.formatLong(fertileWindow!!.start, locale)} - " +
+                                LocalizedDates.formatLong(fertileWindow!!.end, locale)
                         } else {
                             "-"
                         },
@@ -308,7 +321,7 @@ private fun PartnerConnectedContent(
 
         item {
             Text(
-                text = "Desvincular parceiro",
+                text = stringResource(R.string.partner_disconnect),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.clickable(onClick = onDisconnect)
