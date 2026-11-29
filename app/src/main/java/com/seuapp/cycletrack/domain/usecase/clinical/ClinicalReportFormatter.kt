@@ -14,6 +14,10 @@ object ClinicalReportFormatter {
 
     private val ptBr = Locale("pt", "BR")
     private val dateFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", ptBr)
+    private val shortFmt = DateTimeFormatter.ofPattern("dd/MM", ptBr)
+
+    /** Data curta (dd/MM) para rótulos compactos, ex.: chip de período personalizado. */
+    fun shortDate(date: java.time.LocalDate): String = date.format(shortFmt)
 
     const val DISCLAIMER =
         "Relatório gerado localmente pelo aplicativo CycleTrack a partir de registros " +
