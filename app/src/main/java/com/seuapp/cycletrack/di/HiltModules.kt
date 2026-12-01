@@ -100,6 +100,15 @@ object RepositoryModule {
     ): ClinicalRepository {
         return ClinicalRepositoryImpl(clinicalProfileDao, medicationDao)
     }
+
+    @Provides
+    @Singleton
+    fun provideContraceptiveRepository(
+        contraceptiveMethodDao: ContraceptiveMethodDao,
+        contraceptiveEventDao: ContraceptiveEventDao,
+    ): ContraceptiveRepository {
+        return ContraceptiveRepositoryImpl(contraceptiveMethodDao, contraceptiveEventDao)
+    }
 }
 
 @Module

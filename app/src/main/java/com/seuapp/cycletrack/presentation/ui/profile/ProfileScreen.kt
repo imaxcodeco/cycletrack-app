@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -99,6 +100,7 @@ fun ProfileScreen(
     onNavigateToPartner: () -> Unit = {},
     onNavigateToClinicalProfile: () -> Unit = {},
     onNavigateToReports: () -> Unit = {},
+    onNavigateToContraceptive: () -> Unit = {},
     onSignOut: () -> Unit = {},
     viewModel: UserProfileViewModel = hiltViewModel(),
     authViewModel: AuthViewModel = hiltViewModel(),
@@ -230,6 +232,13 @@ fun ProfileScreen(
                         title = stringResource(R.string.reports_title),
                         subtitle = stringResource(R.string.profile_reports_subtitle),
                         onClick = onNavigateToReports
+                    )
+                    Divider()
+                    ActionRow(
+                        icon = Icons.Filled.MedicalServices,
+                        title = stringResource(R.string.profile_contraceptive_title),
+                        subtitle = stringResource(R.string.profile_contraceptive_subtitle),
+                        onClick = onNavigateToContraceptive
                     )
                 }
             }

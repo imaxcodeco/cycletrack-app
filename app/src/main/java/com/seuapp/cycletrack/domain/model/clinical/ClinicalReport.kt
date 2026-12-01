@@ -2,6 +2,9 @@ package com.seuapp.cycletrack.domain.model.clinical
 
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.model.Symptom
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveComparison
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEvent
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
 import java.time.LocalDate
 
 /**
@@ -18,10 +21,15 @@ data class ClinicalReportInput(
     val cycles: List<Cycle>,
     /** Todos os sintomas do usuário (serão filtrados ao período internamente). */
     val symptoms: List<Symptom>,
+    /** Seção 9 (Métodos Contraceptivos) — todos os métodos/eventos do usuário. */
+    val contraceptiveMethods: List<ContraceptiveMethod> = emptyList(),
+    val contraceptiveEvents: List<ContraceptiveEvent> = emptyList(),
+    val contraceptiveComparison: ContraceptiveComparison? = null,
 )
 
 /**
- * Objeto pronto para alimentar o gerador de PDF/CSV. Espelha as 4 seções do relatório.
+ * Objeto pronto para alimentar o gerador de PDF/CSV. Espelha as 4 seções do relatório +
+ * a seção de Métodos Contraceptivos.
  */
 data class ClinicalReport(
     val periodStart: LocalDate,
@@ -33,6 +41,9 @@ data class ClinicalReport(
     val bleedingPainTimeline: List<TimelineEntry>,
     val topSymptoms: List<SymptomFrequency>,
     val crisisEvents: List<CrisisEvent>,
+    val contraceptiveMethods: List<ContraceptiveMethod> = emptyList(),
+    val contraceptiveEvents: List<ContraceptiveEvent> = emptyList(),
+    val contraceptiveComparison: ContraceptiveComparison? = null,
 )
 
 /**
