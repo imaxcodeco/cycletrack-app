@@ -8,4 +8,7 @@ interface PartnerRepository {
     suspend fun getPartner(id: String): PartnerConnection?
     suspend fun upsertPartner(partner: PartnerConnection)
     suspend fun deletePartner(id: String)
+
+    /** Remove definitivamente todas as conexões de parceiro (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String)
 }

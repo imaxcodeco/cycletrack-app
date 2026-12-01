@@ -44,6 +44,10 @@ class SymptomRepositoryImpl @Inject constructor(
         return symptomDao.getSymptomCount(userId)
     }
 
+    override suspend fun hardDeleteAllForUser(userId: String) {
+        symptomDao.hardDeleteAllForUser(userId)
+    }
+
     private fun Symptom.toRealm(): SymptomRealm = SymptomRealm().apply {
         this.id = this@toRealm.id
         this.userId = this@toRealm.userId

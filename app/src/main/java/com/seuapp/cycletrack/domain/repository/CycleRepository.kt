@@ -28,6 +28,9 @@ interface CycleRepository {
 
     suspend fun hardDeleteCycle(cycleId: String)
 
+    /** Remove definitivamente todos os ciclos da usuária (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String)
+
     suspend fun getCycleStats(userId: String): Map<String, Any>
 
     suspend fun getCycleCount(userId: String): Int

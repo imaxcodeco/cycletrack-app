@@ -68,6 +68,10 @@ class CycleRepositoryImpl @Inject constructor(
         cycleDao.hardDeleteCycle(cycleId)
     }
 
+    override suspend fun hardDeleteAllForUser(userId: String) {
+        cycleDao.hardDeleteAllForUser(userId)
+    }
+
     override suspend fun getCycleStats(userId: String): Map<String, Any> {
         return cycleDao.getCycleStats(userId)
     }

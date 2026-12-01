@@ -7,6 +7,9 @@ interface UserProfileRepository {
     suspend fun getProfileByEmail(email: String): UserProfile?
     suspend fun upsertProfile(profile: UserProfile)
     suspend fun deleteProfile(userId: String)
+
+    /** Remove definitivamente o perfil do Realm (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteProfile(userId: String)
     suspend fun profileExists(userId: String): Boolean
     suspend fun emailExists(email: String): Boolean
 }

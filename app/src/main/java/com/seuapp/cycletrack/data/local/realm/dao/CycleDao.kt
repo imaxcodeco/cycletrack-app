@@ -100,9 +100,47 @@ class CycleDao @Inject constructor() {
         }
     }
 
-    suspend fun deleteCycle(cycleId: String) {}
+    /** Soft-delete: oculta o ciclo das consultas, mas o registro continua no Realm. */
+    suspend fun deleteCycle(cycleId: String) = withContext(Dispatchers.IO) {
+        try {
+            realm.executeTransaction {
+                it.where(CycleRealm::class.java)
+                    .equalTo("id", cycleId)
+                    .findFirst()
+                    ?.deletedAt = System.currentTimeMillis()
+            }
+        } catch (e: Exception) {
+            // Falha silenciosa: persistencia local e best-effort
+        }
+    }
 
-    suspend fun hardDeleteCycle(cycleId: String) {}
+    /** Remove o registro definitivamente do Realm (usado na exclusão real de dados). */
+    suspend fun hardDeleteCycle(cycleId: String) = withContext(Dispatchers.IO) {
+        try {
+            realm.executeTransaction { tx ->
+                tx.where(CycleRealm::class.java)
+                    .equalTo("id", cycleId)
+                    .findFirst()
+                    ?.deleteFromRealm()
+            }
+        } catch (e: Exception) {
+            // Falha silenciosa
+        }
+    }
+
+    /** Remove definitivamente TODOS os ciclos da usuária (exclusão de conta/dados). */
+    suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
+        try {
+            realm.executeTransaction { tx ->
+                tx.where(CycleRealm::class.java)
+                    .equalTo("userId", userId)
+                    .findAll()
+                    .deleteAllFromRealm()
+            }
+        } catch (e: Exception) {
+            // Falha silenciosa
+        }
+    }
 
     suspend fun getCycleStats(userId: String): Map<String, Any> = emptyMap()
 

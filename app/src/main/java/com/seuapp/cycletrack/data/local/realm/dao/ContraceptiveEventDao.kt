@@ -47,4 +47,18 @@ class ContraceptiveEventDao @Inject constructor() {
             // Falha silenciosa
         }
     }
+
+    /** Remove definitivamente todos os eventos da usuária (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
+        try {
+            realm.executeTransaction { tx ->
+                tx.where(ContraceptiveEventRealm::class.java)
+                    .equalTo("userId", userId)
+                    .findAll()
+                    .deleteAllFromRealm()
+            }
+        } catch (e: Exception) {
+            // Falha silenciosa
+        }
+    }
 }

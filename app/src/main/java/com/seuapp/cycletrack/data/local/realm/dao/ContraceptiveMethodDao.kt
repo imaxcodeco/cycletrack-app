@@ -64,4 +64,18 @@ class ContraceptiveMethodDao @Inject constructor() {
             // Falha silenciosa
         }
     }
+
+    /** Remove definitivamente todos os métodos da usuária (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
+        try {
+            realm.executeTransaction { tx ->
+                tx.where(ContraceptiveMethodRealm::class.java)
+                    .equalTo("userId", userId)
+                    .findAll()
+                    .deleteAllFromRealm()
+            }
+        } catch (e: Exception) {
+            // Falha silenciosa
+        }
+    }
 }

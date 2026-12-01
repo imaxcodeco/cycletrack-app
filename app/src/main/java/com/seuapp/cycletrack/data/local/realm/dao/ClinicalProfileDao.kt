@@ -31,4 +31,18 @@ class ClinicalProfileDao @Inject constructor() {
             // Falha silenciosa: persistencia local e best-effort
         }
     }
+
+    /** Remove definitivamente o perfil clínico do Realm (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteProfile(userId: String) = withContext(Dispatchers.IO) {
+        try {
+            realm.executeTransaction {
+                it.where(ClinicalProfileRealm::class.java)
+                    .equalTo("userId", userId)
+                    .findFirst()
+                    ?.deleteFromRealm()
+            }
+        } catch (e: Exception) {
+            // Falha silenciosa
+        }
+    }
 }

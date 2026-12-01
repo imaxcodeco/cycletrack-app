@@ -14,4 +14,7 @@ interface SymptomRepository {
     suspend fun upsertSymptoms(symptoms: List<Symptom>)
     suspend fun deleteSymptom(id: String)
     suspend fun getSymptomCount(userId: String): Int
+
+    /** Remove definitivamente todos os sintomas da usuária (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String)
 }

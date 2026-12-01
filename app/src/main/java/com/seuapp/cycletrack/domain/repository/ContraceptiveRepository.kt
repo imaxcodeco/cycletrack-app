@@ -19,4 +19,7 @@ interface ContraceptiveRepository {
     suspend fun upsertEvent(event: ContraceptiveEvent)
 
     suspend fun deleteEvent(id: String)
+
+    /** Remove definitivamente métodos e eventos da usuária (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String)
 }

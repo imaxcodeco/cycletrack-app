@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.AuthState
 import com.seuapp.cycletrack.domain.model.User
+import com.seuapp.cycletrack.domain.usecase.DeleteAllUserDataUseCase
+import com.seuapp.cycletrack.domain.usecase.impl.AccountDeletionRequiresReauthException
 import com.seuapp.cycletrack.domain.usecase.GetCurrentUserUseCase
 import com.seuapp.cycletrack.domain.usecase.SignInUseCase
 import com.seuapp.cycletrack.domain.usecase.SignInRequest
@@ -26,6 +28,7 @@ class AuthViewModel @Inject constructor(
     private val signInUseCase: SignInUseCase,
     private val signOutUseCase: SignOutUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val deleteAllUserDataUseCase: DeleteAllUserDataUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -44,6 +47,12 @@ class AuthViewModel @Inject constructor(
     private val _isCheckingSession = MutableStateFlow(true)
     val isCheckingSession: StateFlow<Boolean> = _isCheckingSession
 
+    private val _deleteAllDataError = MutableStateFlow<String?>(null)
+    val deleteAllDataError: StateFlow<String?> = _deleteAllDataError
+
+    private val _isDeletingAllData = MutableStateFlow(false)
+    val isDeletingAllData: StateFlow<Boolean> = _isDeletingAllData
+
     init {
         checkCurrentUser()
     }
@@ -59,7 +68,7 @@ class AuthViewModel @Inject constructor(
 
                 result.onSuccess { user ->
                     _authState.value = AuthState.Authenticated(user)
-                    Timber.d("Sign-up realizado com sucesso: ${user.email}")
+                    Timber.d("Sign-up realizado com sucesso")
                 }.onFailure { e ->
                     val errorMessage = e.message ?: context.getString(R.string.auth_error_create_account)
                     _signUpError.value = errorMessage
@@ -83,7 +92,7 @@ class AuthViewModel @Inject constructor(
 
                 result.onSuccess { user ->
                     _authState.value = AuthState.Authenticated(user)
-                    Timber.d("Sign-in realizado com sucesso: ${user.email}")
+                    Timber.d("Sign-in realizado com sucesso")
                 }.onFailure { e ->
                     val errorMessage = e.message ?: context.getString(R.string.auth_error_sign_in)
                     _signInError.value = errorMessage
@@ -120,7 +129,7 @@ class AuthViewModel @Inject constructor(
                 val user = getCurrentUserUseCase()
                 if (user != null) {
                     _authState.value = AuthState.Authenticated(user)
-                    Timber.d("Usuário já autenticado: ${user.email}")
+                    Timber.d("Usuário já autenticado")
                 } else {
                     _authState.value = AuthState.Unauthenticated
                 }
@@ -136,5 +145,51 @@ class AuthViewModel @Inject constructor(
     fun clearErrors() {
         _signUpError.value = null
         _signInError.value = null
+    }
+
+    /**
+     * Exclusão definitiva e irreversível: todos os dados clínicos (ciclos, sintomas, perfil
+     * clínico, medicações, métodos/eventos contraceptivos, parceiro, perfil) são removidos do
+     * Realm local, e a conta de autenticação é excluída. Só deve ser chamada após
+     * confirmação explícita da usuária na UI — ver [DeleteAllUserDataUseCase].
+     */
+    fun deleteAllMyData(onComplete: (success: Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                _isDeletingAllData.value = true
+                _deleteAllDataError.value = null
+
+                val result = deleteAllUserDataUseCase()
+
+                result.onSuccess {
+                    _authState.value = AuthState.Unauthenticated
+                    Timber.d("Exclusão de todos os dados concluída")
+                    onComplete(true)
+                }.onFailure { e ->
+                    if (e is AccountDeletionRequiresReauthException) {
+                        // Os dados clínicos já foram excluídos — só a conta de autenticação
+                        // não pôde ser removida (o Firebase exige login recente para isso,
+                        // FirebaseAuthRecentLoginRequiredException). Fazemos sign-out real
+                        // (não só o estado local) para forçar um novo login: na próxima
+                        // tentativa, a sessão estará "recente" e a exclusão da conta deve
+                        // funcionar. Reportamos como falha (não dados perdidos sem aviso,
+                        // mas a conta ainda existe e precisa ser excluída de novo depois).
+                        signOutUseCase()
+                        _authState.value = AuthState.Unauthenticated
+                        _deleteAllDataError.value =
+                            context.getString(R.string.profile_delete_data_reauth_required)
+                        Timber.w(e, "Dados excluídos, mas a conta exigiu reautenticação")
+                        onComplete(true)
+                    } else {
+                        _deleteAllDataError.value = e.message
+                            ?: context.getString(R.string.profile_delete_data_error)
+                        Timber.e(e, "Erro ao excluir todos os dados")
+                        onComplete(false)
+                    }
+                }
+            } finally {
+                _isDeletingAllData.value = false
+            }
+        }
     }
 }

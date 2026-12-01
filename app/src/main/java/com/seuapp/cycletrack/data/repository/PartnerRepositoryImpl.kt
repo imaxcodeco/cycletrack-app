@@ -27,6 +27,10 @@ class PartnerRepositoryImpl @Inject constructor(
         partnerDao.deletePartner(id)
     }
 
+    override suspend fun hardDeleteAllForUser(userId: String) {
+        partnerDao.hardDeleteAllForUser(userId)
+    }
+
     private fun PartnerConnection.toRealm(): PartnerRealm = PartnerRealm().apply {
         this.id = this@toRealm.id
         this.userId = this@toRealm.userId

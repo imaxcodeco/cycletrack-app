@@ -4,7 +4,10 @@ import android.content.Context
 import com.seuapp.cycletrack.data.local.realm.RealmRepository
 import com.seuapp.cycletrack.data.local.realm.dao.*
 import com.seuapp.cycletrack.data.repository.*
+import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.repository.*
+import com.seuapp.cycletrack.domain.usecase.DeleteAllUserDataUseCase
+import com.seuapp.cycletrack.domain.usecase.impl.DeleteAllUserDataUseCaseImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -108,6 +111,30 @@ object RepositoryModule {
         contraceptiveEventDao: ContraceptiveEventDao,
     ): ContraceptiveRepository {
         return ContraceptiveRepositoryImpl(contraceptiveMethodDao, contraceptiveEventDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeleteAllUserDataUseCase(
+        cycleRepository: CycleRepository,
+        symptomRepository: SymptomRepository,
+        clinicalRepository: ClinicalRepository,
+        contraceptiveRepository: ContraceptiveRepository,
+        partnerRepository: PartnerRepository,
+        userProfileRepository: UserProfileRepository,
+        authRepository: AuthRepository,
+        userSession: UserSession,
+    ): DeleteAllUserDataUseCase {
+        return DeleteAllUserDataUseCaseImpl(
+            cycleRepository,
+            symptomRepository,
+            clinicalRepository,
+            contraceptiveRepository,
+            partnerRepository,
+            userProfileRepository,
+            authRepository,
+            userSession,
+        )
     }
 }
 

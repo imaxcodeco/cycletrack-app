@@ -298,6 +298,14 @@
     <string name="profile_export_data_subtitle">Arquivo JSON com seus ciclos e registros</string>
     <string name="profile_sign_out_title">Sair da conta</string>
     <string name="profile_sign_out_subtitle">Encerrar sessão neste aparelho</string>
+    <string name="profile_delete_data_title">Excluir minha conta e meus dados</string>
+    <string name="profile_delete_data_subtitle">Apaga definitivamente tudo que está salvo no app</string>
+    <string name="profile_delete_data_dialog_title">Excluir todos os seus dados?</string>
+    <string name="profile_delete_data_dialog_message">Isto vai excluir definitivamente seus ciclos, sintomas, perfil clínico, medicações, métodos contraceptivos, conexão com parceiro e sua conta. Essa ação não pode ser desfeita. Não remove cópias já feitas por backups do sistema Android, caso estejam ativados.</string>
+    <string name="profile_delete_data_confirm">Excluir definitivamente</string>
+    <string name="profile_delete_data_cancel">Cancelar</string>
+    <string name="profile_delete_data_error">Não foi possível excluir seus dados. Tente novamente.</string>
+    <string name="profile_delete_data_reauth_required">Seus dados de saúde foram excluídos. Para concluir a exclusão da conta, faça login novamente e repita esta ação.</string>
     <string name="profile_data_footer">Todos os dados ficam armazenados no seu aparelho. Pode exportar ou apagar a qualquer momento.</string>
 
     <!-- Onboarding -->
