@@ -58,6 +58,15 @@ class ReminderViewModel @Inject constructor(
                             .firstOrNull()
                         reminderManager.rescheduleCycleReminders(latest)
                     }
+                    // Lembretes de método contraceptivo não aparecem na tela genérica de
+                    // Lembretes (ver RemindersScreen) — são reagendados por
+                    // ContraceptiveReminderManager a partir do método ativo, não por horário fixo.
+                    ReminderType.CONTRACEPTIVE_INJECTION,
+                    ReminderType.CONTRACEPTIVE_PATCH,
+                    ReminderType.CONTRACEPTIVE_RING,
+                    ReminderType.CONTRACEPTIVE_REMOVAL,
+                    ReminderType.CONTRACEPTIVE_CONSULTATION,
+                    -> Unit
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Error scheduling reminder $type")

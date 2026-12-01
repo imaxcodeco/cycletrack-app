@@ -41,6 +41,7 @@ class ClinicalPdfGenerator @Inject constructor(
         addTimeline(doc, report, locale)
         addTopSymptoms(doc, report, locale)
         addCrisis(doc, report, locale)
+        addContraceptiveSection(doc, report, locale)
         addFooter(doc, locale)
 
         doc.close()
@@ -165,6 +166,58 @@ class ClinicalPdfGenerator @Inject constructor(
             }
             doc.add(Paragraph(head).setFontSize(10f).setBold())
             c.note?.let { doc.add(Paragraph("“$it”").setFontSize(10f).setItalic()) }
+        }
+    }
+
+    private fun addContraceptiveSection(doc: Document, report: ClinicalReport, locale: AppLocale) {
+        val pt = locale == AppLocale.PT
+        if (report.contraceptiveMethods.isEmpty() && report.contraceptiveEvents.isEmpty()) return
+
+        sectionTitle(doc, if (pt) "Histórico de Acompanhamento Contraceptivo" else "Contraceptive Follow-up History")
+
+        if (report.contraceptiveMethods.isNotEmpty()) {
+            doc.add(
+                Paragraph(if (pt) "Métodos registrados" else "Registered methods")
+                    .setBold().setFontSize(10f).setMarginTop(4f),
+            )
+            report.contraceptiveMethods.forEach { method ->
+                doc.add(Paragraph(ClinicalReportFormatter.contraceptiveMethodLine(method, locale)).setFontSize(9f))
+            }
+        }
+
+        if (report.contraceptiveEvents.isNotEmpty()) {
+            doc.add(
+                Paragraph(if (pt) "Eventos registrados" else "Logged events")
+                    .setBold().setFontSize(10f).setMarginTop(8f),
+            )
+            report.contraceptiveEvents.forEach { event ->
+                doc.add(
+                    Paragraph(
+                        ClinicalReportFormatter.contraceptiveEventLine(event.type, event.date, event.description, locale),
+                    ).setFontSize(9f),
+                )
+            }
+        }
+
+        report.contraceptiveComparison?.let { comparison ->
+            doc.add(
+                Paragraph(if (pt) "Comparativo antes x durante" else "Before vs. during comparison")
+                    .setBold().setFontSize(10f).setMarginTop(8f),
+            )
+            val table = Table(UnitValue.createPercentArray(floatArrayOf(44f, 28f, 28f))).useAllAvailableWidth()
+            table.addHeaderCell(headerCell(""))
+            table.addHeaderCell(headerCell(if (pt) "Antes" else "Before"))
+            table.addHeaderCell(headerCell(if (pt) "Durante" else "During"))
+            ClinicalReportFormatter.contraceptiveComparisonLines(comparison, locale).forEach { (label, before, during) ->
+                table.addCell(bodyCell(label))
+                table.addCell(bodyCell(before))
+                table.addCell(bodyCell(during))
+            }
+            doc.add(table)
+            doc.add(
+                Paragraph(ClinicalReportFormatter.contraceptiveComparisonDisclaimer(locale))
+                    .setFontSize(8f).setFontColor(ColorConstants.GRAY).setItalic().setMarginTop(4f),
+            )
         }
     }
 

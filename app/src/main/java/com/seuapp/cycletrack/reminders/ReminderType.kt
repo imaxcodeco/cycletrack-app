@@ -38,6 +38,41 @@ enum class ReminderType(
         defaultTextRes = R.string.reminder_daily_tip_text,
         defaultTime = "09:00",
     ),
+    CONTRACEPTIVE_INJECTION(
+        key = "contraceptive_injection",
+        notificationId = 1004,
+        defaultTitleRes = R.string.reminder_contraceptive_injection_title,
+        defaultTextRes = R.string.reminder_contraceptive_injection_text,
+        defaultTime = "09:00",
+    ),
+    CONTRACEPTIVE_PATCH(
+        key = "contraceptive_patch",
+        notificationId = 1005,
+        defaultTitleRes = R.string.reminder_contraceptive_patch_title,
+        defaultTextRes = R.string.reminder_contraceptive_patch_text,
+        defaultTime = "09:00",
+    ),
+    CONTRACEPTIVE_RING(
+        key = "contraceptive_ring",
+        notificationId = 1006,
+        defaultTitleRes = R.string.reminder_contraceptive_ring_title,
+        defaultTextRes = R.string.reminder_contraceptive_ring_text,
+        defaultTime = "09:00",
+    ),
+    CONTRACEPTIVE_REMOVAL(
+        key = "contraceptive_removal",
+        notificationId = 1007,
+        defaultTitleRes = R.string.reminder_contraceptive_removal_title,
+        defaultTextRes = R.string.reminder_contraceptive_removal_text,
+        defaultTime = "09:00",
+    ),
+    CONTRACEPTIVE_CONSULTATION(
+        key = "contraceptive_consultation",
+        notificationId = 1008,
+        defaultTitleRes = R.string.reminder_contraceptive_consultation_title,
+        defaultTextRes = R.string.reminder_contraceptive_consultation_text,
+        defaultTime = "09:00",
+    ),
     ;
 
     val uniqueWorkName: String get() = "reminder_$key"

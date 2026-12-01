@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -56,6 +57,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.platform.LocalContext
 import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.AppLocale
+import com.seuapp.cycletrack.presentation.viewmodel.ContraceptiveViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
@@ -93,12 +95,15 @@ private fun ovulationConfidenceLabel(cycleCount: Int): String =
 fun HomeScreen(
     onNavigateToLogging: () -> Unit = {},
     onNavigateToReports: () -> Unit = {},
+    onNavigateToContraceptive: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
-    clinicalProfileViewModel: com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel = hiltViewModel()
+    clinicalProfileViewModel: com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel = hiltViewModel(),
+    contraceptiveViewModel: ContraceptiveViewModel = hiltViewModel(),
 ) {
     val colors = CycleTrackColors()
     val locale = AppLanguage.current(LocalContext.current)
     val currentCycle by viewModel.currentCycle.collectAsStateWithLifecycle()
+    val activeContraceptiveMethod by contraceptiveViewModel.activeMethod.collectAsStateWithLifecycle()
     val conditions by clinicalProfileViewModel.conditions.collectAsStateWithLifecycle()
     val irregularCycle by clinicalProfileViewModel.irregularCycle.collectAsStateWithLifecycle()
     val dayOfCycle by viewModel.dayOfCycle.collectAsStateWithLifecycle()
@@ -312,6 +317,41 @@ fun HomeScreen(
                         )
                         Text(
                             text = stringResource(R.string.home_reports_card_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNavigateToContraceptive() }
+            ) {
+                Row(
+                    modifier = Modifier.padding(CycleTrackDimens.spacingMd),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.MedicalServices, contentDescription = null, tint = colors.primary)
+                    Spacer(Modifier.width(CycleTrackDimens.spacingSm))
+                    Column(Modifier.weight(1f)) {
+                        val method = activeContraceptiveMethod
+                        Text(
+                            text = stringResource(R.string.home_contraceptive_card_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = if (method != null) {
+                                method.commercialName.ifBlank { stringResource(method.type.labelRes) }
+                            } else {
+                                stringResource(R.string.home_contraceptive_card_empty_subtitle)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

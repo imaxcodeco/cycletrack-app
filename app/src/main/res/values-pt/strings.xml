@@ -377,4 +377,124 @@
     <string name="onboarding_height_cm">Altura (cm)</string>
     <string name="onboarding_weight_kg">Peso (kg)</string>
     <string name="onboarding_personalizing">Personalizando sua experiência...</string>
+
+    <!-- Métodos contraceptivos: lembretes -->
+    <string name="reminder_contraceptive_injection_title">Dia da aplicação</string>
+    <string name="reminder_contraceptive_injection_text">Hoje é o dia da sua aplicação contraceptiva, com base na data que você informou.</string>
+    <string name="reminder_contraceptive_patch_title">Troca do adesivo</string>
+    <string name="reminder_contraceptive_patch_text">Hora de trocar seu adesivo contraceptivo, com base na data que você informou.</string>
+    <string name="reminder_contraceptive_ring_title">Troca do anel</string>
+    <string name="reminder_contraceptive_ring_text">Hora de trocar seu anel vaginal, com base na data que você informou.</string>
+    <string name="reminder_contraceptive_removal_title">Data de retirada/substituição</string>
+    <string name="reminder_contraceptive_removal_text">A data de retirada ou substituição que você informou para o seu método é hoje.</string>
+    <string name="reminder_contraceptive_consultation_title">Consulta de acompanhamento</string>
+    <string name="reminder_contraceptive_consultation_text">Você agendou um lembrete para uma consulta de acompanhamento sobre seu método contraceptivo.</string>
+
+    <!-- Métodos contraceptivos: rótulos de tipo -->
+    <string name="contraceptive_method_implant">Implante</string>
+    <string name="contraceptive_method_iud_copper">DIU de cobre</string>
+    <string name="contraceptive_method_iud_hormonal">DIU hormonal</string>
+    <string name="contraceptive_method_pill_combined">Pílula combinada</string>
+    <string name="contraceptive_method_pill_progestin_only">Pílula só de progestagênio</string>
+    <string name="contraceptive_method_injectable_monthly">Injetável mensal</string>
+    <string name="contraceptive_method_injectable_quarterly">Injetável trimestral</string>
+    <string name="contraceptive_method_patch">Adesivo</string>
+    <string name="contraceptive_method_ring">Anel vaginal</string>
+    <string name="contraceptive_method_condom">Preservativo</string>
+    <string name="contraceptive_method_diaphragm">Diafragma</string>
+    <string name="contraceptive_method_non_hormonal_other">Outro método não hormonal</string>
+    <string name="contraceptive_method_tubal_ligation">Laqueadura</string>
+    <string name="contraceptive_method_partner_vasectomy">Vasectomia do parceiro</string>
+    <string name="contraceptive_method_other">Outro</string>
+
+    <!-- Métodos contraceptivos: lado do braço e status -->
+    <string name="contraceptive_arm_left">Braço esquerdo</string>
+    <string name="contraceptive_arm_right">Braço direito</string>
+    <string name="contraceptive_status_active">Ativo</string>
+    <string name="contraceptive_status_suspended">Suspenso</string>
+    <string name="contraceptive_status_ended">Encerrado</string>
+
+    <!-- Métodos contraceptivos: tipos de evento -->
+    <string name="contraceptive_event_start">Início do método</string>
+    <string name="contraceptive_event_switch">Troca de método</string>
+    <string name="contraceptive_event_injection">Aplicação de injetável</string>
+    <string name="contraceptive_event_iud_insertion">Inserção de DIU</string>
+    <string name="contraceptive_event_implant_insertion">Inserção de implante</string>
+    <string name="contraceptive_event_iud_removal">Retirada de DIU</string>
+    <string name="contraceptive_event_implant_removal">Retirada de implante</string>
+    <string name="contraceptive_event_pill_taken">Pílula tomada</string>
+    <string name="contraceptive_event_pill_missed">Pílula esquecida</string>
+    <string name="contraceptive_event_pill_interruption">Interrupção da pílula</string>
+    <string name="contraceptive_event_consultation">Consulta</string>
+    <string name="contraceptive_event_other">Outro</string>
+
+    <!-- Métodos contraceptivos: card na Home / linha no Perfil -->
+    <string name="home_contraceptive_card_title">Método contraceptivo</string>
+    <string name="home_contraceptive_card_empty_subtitle">Adicione seu método para acompanhar aqui</string>
+    <string name="profile_contraceptive_title">Meu Método Contraceptivo</string>
+    <string name="profile_contraceptive_subtitle">Cadastre e acompanhe seu método contraceptivo</string>
+
+    <!-- Métodos contraceptivos: tela principal -->
+    <string name="contraceptive_title">Método Contraceptivo</string>
+    <string name="contraceptive_empty_title">Nenhum método cadastrado</string>
+    <string name="contraceptive_empty_subtitle">Adicione seu método contraceptivo para acompanhá-lo ao longo do tempo.</string>
+    <string name="contraceptive_add_method_button">Adicionar meu método</string>
+    <string name="contraceptive_since">Desde %1$s</string>
+    <plurals name="contraceptive_days_in_use">
+        <item quantity="one">%1$d dia de uso</item>
+        <item quantity="other">%1$d dias de uso</item>
+    </plurals>
+    <string name="contraceptive_next_important_date">Próxima data importante: %1$s</string>
+    <string name="contraceptive_edit_button">Editar</string>
+    <string name="contraceptive_end_method_button">Encerrar método</string>
+    <string name="contraceptive_switch_method_button">Trocar método</string>
+    <string name="contraceptive_log_symptoms">Registrar sintomas</string>
+    <string name="contraceptive_log_bleeding">Registrar sangramento</string>
+    <string name="contraceptive_log_event">Registrar evento</string>
+    <string name="contraceptive_history_title">Histórico</string>
+    <string name="contraceptive_history_locked">Desbloqueie o histórico completo com o Pro</string>
+    <string name="contraceptive_comparison_title">Comparativo antes x durante</string>
+    <string name="contraceptive_comparison_before">Antes</string>
+    <string name="contraceptive_comparison_during">Durante</string>
+    <string name="contraceptive_comparison_no_before_data">Nenhum dado registrado antes deste método.</string>
+    <string name="contraceptive_comparison_bleeding_days">Dias de sangramento</string>
+    <string name="contraceptive_comparison_spotting_days">Dias de escape</string>
+    <string name="contraceptive_comparison_cramp_days">Dias com cólica</string>
+    <string name="contraceptive_comparison_avg_pain">Dor média (0-10)</string>
+    <string name="contraceptive_comparison_disclaimer">Comparativo baseado apenas nos seus próprios registros. Não implica que o método tenha causado algum sintoma.</string>
+    <string name="contraceptive_end_dialog_title">Encerrar método atual</string>
+    <string name="contraceptive_end_dialog_date_label">Data de término</string>
+    <string name="contraceptive_end_dialog_confirm">Confirmar</string>
+    <string name="contraceptive_clear_date">Limpar data</string>
+
+    <!-- Métodos contraceptivos: registrar evento -->
+    <string name="contraceptive_event_sheet_title">Registrar evento</string>
+    <string name="contraceptive_event_type_label">Tipo de evento</string>
+    <string name="contraceptive_event_date_label">Data</string>
+    <string name="contraceptive_event_description_label">Descrição (opcional)</string>
+    <string name="contraceptive_event_notes_label">Observações (opcional)</string>
+    <string name="contraceptive_event_save_button">Salvar evento</string>
+
+    <!-- Métodos contraceptivos: formulário de cadastro -->
+    <string name="contraceptive_form_title_new">Adicionar método contraceptivo</string>
+    <string name="contraceptive_form_title_edit">Editar método contraceptivo</string>
+    <string name="contraceptive_form_type_label">Tipo de método</string>
+    <string name="contraceptive_form_commercial_name_label">Nome comercial (opcional)</string>
+    <string name="contraceptive_form_start_date_label">Data de início</string>
+    <string name="contraceptive_form_notes_label">Observações (opcional)</string>
+    <string name="contraceptive_form_arm_label">Braço</string>
+    <string name="contraceptive_form_insertion_professional_label">Profissional que realizou a inserção (opcional)</string>
+    <string name="contraceptive_form_insertion_location_label">Local da inserção (opcional)</string>
+    <string name="contraceptive_form_expected_removal_date_label">Data prevista de retirada/substituição (opcional)</string>
+    <string name="contraceptive_form_dosage_label">Dosagem (opcional)</string>
+    <string name="contraceptive_form_regimen_label">Regime de uso (opcional)</string>
+    <string name="contraceptive_form_last_application_date_label">Data da última aplicação (opcional)</string>
+    <string name="contraceptive_form_interval_days_label">Intervalo entre aplicações (dias)</string>
+    <string name="contraceptive_form_save_button">Salvar</string>
+    <string name="contraceptive_form_safety_disclaimer">Este registro não substitui orientação médica. O CycleTrack não faz diagnóstico, não garante eficácia contraceptiva e não recomenda iniciar, interromper ou trocar métodos — converse com seu médico para qualquer uma dessas decisões.</string>
+
+    <!-- Métodos contraceptivos: integração com o Registro Diário -->
+    <string name="logging_section_contraceptive_title">Método contraceptivo</string>
+    <string name="logging_contraceptive_pill_taken">Tomei hoje</string>
+    <string name="logging_contraceptive_pill_missed">Esqueci hoje</string>
 </resources>

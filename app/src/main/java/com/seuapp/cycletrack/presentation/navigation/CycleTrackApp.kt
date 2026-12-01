@@ -41,6 +41,8 @@ import com.seuapp.cycletrack.data.local.prefs.OnboardingPrefs
 import com.seuapp.cycletrack.domain.model.AuthState
 import com.seuapp.cycletrack.presentation.ui.auth.AuthScreen
 import com.seuapp.cycletrack.presentation.ui.clinical.ClinicalProfileScreen
+import com.seuapp.cycletrack.presentation.ui.contraceptive.AddContraceptiveMethodScreen
+import com.seuapp.cycletrack.presentation.ui.contraceptive.ContraceptiveScreen
 import com.seuapp.cycletrack.presentation.ui.clinical.ReportsScreen
 import com.seuapp.cycletrack.presentation.ui.clinical.SubscriptionScreen
 import com.seuapp.cycletrack.presentation.ui.calendar.CalendarScreen
@@ -73,6 +75,9 @@ object Routes {
     const val REPORTS = "reports"
     const val SUBSCRIPTION = "subscription"
     const val LANGUAGE_SETTINGS = "language_settings"
+    const val CONTRACEPTIVE = "contraceptive"
+    const val ADD_CONTRACEPTIVE_METHOD = "add_contraceptive_method/{mode}"
+    fun addContraceptiveMethod(mode: String) = "add_contraceptive_method/$mode"
     const val REMINDERS = "reminders"
     const val CONTENT = "content"
     const val ARTICLE_DETAIL = "article_detail/{articleId}"
@@ -192,7 +197,8 @@ fun CycleTrackApp() {
                             restoreState = true
                         }
                     },
-                    onNavigateToReports = { navController.navigate(Routes.REPORTS) }
+                    onNavigateToReports = { navController.navigate(Routes.REPORTS) },
+                    onNavigateToContraceptive = { navController.navigate(Routes.CONTRACEPTIVE) }
                 )
             }
             composable(Routes.CALENDAR) { CalendarScreen() }
@@ -206,6 +212,7 @@ fun CycleTrackApp() {
                     onNavigateToPartner = { navController.navigate(Routes.PARTNER) },
                     onNavigateToClinicalProfile = { navController.navigate(Routes.CLINICAL_PROFILE) },
                     onNavigateToReports = { navController.navigate(Routes.REPORTS) },
+                    onNavigateToContraceptive = { navController.navigate(Routes.CONTRACEPTIVE) },
                     onSignOut = {
                         navController.navigate(Routes.AUTH) {
                             popUpTo(0) { inclusive = true }
@@ -219,6 +226,27 @@ fun CycleTrackApp() {
             }
             composable(Routes.LANGUAGE_SETTINGS) {
                 LanguageSettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.CONTRACEPTIVE) {
+                ContraceptiveScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToAddMethod = { mode -> navController.navigate(Routes.addContraceptiveMethod(mode)) },
+                    onNavigateToLogging = {
+                        navController.navigate(Routes.LOGGING) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onNavigateToSubscription = { navController.navigate(Routes.SUBSCRIPTION) },
+                )
+            }
+            composable(
+                Routes.ADD_CONTRACEPTIVE_METHOD,
+                arguments = listOf(navArgument("mode") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val mode = backStackEntry.arguments?.getString("mode") ?: "new"
+                AddContraceptiveMethodScreen(isEditing = mode == "edit", onBack = { navController.popBackStack() })
             }
             composable(Routes.CLINICAL_PROFILE) {
                 ClinicalProfileScreen(onBack = { navController.popBackStack() })

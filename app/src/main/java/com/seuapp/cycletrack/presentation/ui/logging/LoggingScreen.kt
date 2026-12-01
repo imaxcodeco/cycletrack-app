@@ -60,7 +60,9 @@ import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEventType
 import com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel
+import com.seuapp.cycletrack.presentation.viewmodel.ContraceptiveViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.SymptomViewModel
 import com.seuapp.cycletrack.util.AppLanguage
 import com.seuapp.cycletrack.util.ResolvedTemperatureUnit
@@ -217,6 +219,7 @@ private val categories = listOf(
 fun LoggingScreen(
     viewModel: SymptomViewModel = hiltViewModel(),
     clinicalProfileViewModel: ClinicalProfileViewModel = hiltViewModel(),
+    contraceptiveViewModel: ContraceptiveViewModel = hiltViewModel(),
 ) {
     val colors = CycleTrackColors()
     val context = LocalContext.current
@@ -225,6 +228,8 @@ fun LoggingScreen(
     val symptoms by viewModel.symptoms.collectAsStateWithLifecycle()
     val periodLogMessage by viewModel.periodLogMessage.collectAsStateWithLifecycle()
     val activeConditions by clinicalProfileViewModel.conditions.collectAsStateWithLifecycle()
+    val activeContraceptiveMethod by contraceptiveViewModel.activeMethod.collectAsStateWithLifecycle()
+    val contraceptiveEvents by contraceptiveViewModel.events.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
@@ -258,6 +263,9 @@ fun LoggingScreen(
 
     fun isSelected(category: String, option: String): Boolean =
         symptoms.any { it.category == category && it.name == option }
+
+    fun isContraceptiveEventLogged(type: ContraceptiveEventType, date: LocalDate): Boolean =
+        contraceptiveEvents.any { it.type == type && it.date == date }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -401,6 +409,30 @@ fun LoggingScreen(
                         viewModel.toggleSymptom(selectedDate, ClinicalCatalog.CAT_MEDICATION_TODAY, "Analgésico")
                     }
                 )
+            }
+        }
+
+        // Seção condicional (seção 7): só aparece quando há método contraceptivo ativo, e só
+        // mostra o atalho relevante para o tipo — sangramento/dor seguem só no bloco base acima,
+        // sem campo espelhado aqui.
+        activeContraceptiveMethod?.let { method ->
+            if (method.type.isPill) {
+                item {
+                    SectionCard(title = stringResource(R.string.logging_section_contraceptive_title)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
+                            LogChip(
+                                text = stringResource(R.string.logging_contraceptive_pill_taken),
+                                selected = isContraceptiveEventLogged(ContraceptiveEventType.PILL_TAKEN, selectedDate),
+                                onClick = { contraceptiveViewModel.toggleQuickEvent(ContraceptiveEventType.PILL_TAKEN, selectedDate) }
+                            )
+                            LogChip(
+                                text = stringResource(R.string.logging_contraceptive_pill_missed),
+                                selected = isContraceptiveEventLogged(ContraceptiveEventType.PILL_MISSED, selectedDate),
+                                onClick = { contraceptiveViewModel.toggleQuickEvent(ContraceptiveEventType.PILL_MISSED, selectedDate) }
+                            )
+                        }
+                    }
+                }
             }
         }
 

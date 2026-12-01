@@ -9,6 +9,8 @@ import com.seuapp.cycletrack.domain.model.clinical.ClinicalSummary
 import com.seuapp.cycletrack.domain.model.clinical.CrisisEvent
 import com.seuapp.cycletrack.domain.model.clinical.SymptomFrequency
 import com.seuapp.cycletrack.domain.model.clinical.TimelineEntry
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEvent
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
@@ -29,6 +31,7 @@ object ClinicalReportCalculator {
         val symptoms = input.symptoms.filter { !it.date.isBefore(start) && !it.date.isAfter(end) }
         val byDate: Map<LocalDate, List<Symptom>> = symptoms.groupBy { it.date }
         val cyclesSortedAsc = input.cycles.sortedBy { it.startDate }
+        val (contraceptiveMethods, contraceptiveEvents) = buildContraceptiveSection(input, start, end)
 
         return ClinicalReport(
             periodStart = start,
@@ -40,7 +43,32 @@ object ClinicalReportCalculator {
             bleedingPainTimeline = buildTimeline(byDate, cyclesSortedAsc),
             topSymptoms = buildTopSymptoms(symptoms),
             crisisEvents = buildCrisisEvents(byDate),
+            contraceptiveMethods = contraceptiveMethods,
+            contraceptiveEvents = contraceptiveEvents,
+            contraceptiveComparison = input.contraceptiveComparison,
         )
+    }
+
+    // ---- Seção 9: Métodos Contraceptivos ----
+
+    /**
+     * Métodos com alguma sobreposição com o período (iniciados antes do fim do período e
+     * ainda ativos, ou encerrados depois do início do período) + eventos dentro do período,
+     * ordenados por data. Não atribui causalidade nem infere datas — apenas filtra/ordena
+     * o que já foi registrado.
+     */
+    private fun buildContraceptiveSection(
+        input: ClinicalReportInput,
+        start: LocalDate,
+        end: LocalDate,
+    ): Pair<List<ContraceptiveMethod>, List<ContraceptiveEvent>> {
+        val methods = input.contraceptiveMethods
+            .filter { !it.startDate.isAfter(end) && (it.endDate == null || !it.endDate.isBefore(start)) }
+            .sortedBy { it.startDate }
+        val events = input.contraceptiveEvents
+            .filter { !it.date.isBefore(start) && !it.date.isAfter(end) }
+            .sortedBy { it.date }
+        return methods to events
     }
 
     // ---- Seção 1: KPIs ----
