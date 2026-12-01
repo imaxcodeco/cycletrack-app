@@ -34,6 +34,11 @@ class ClinicalRepositoryImpl @Inject constructor(
         medicationDao.deleteMedication(id)
     }
 
+    override suspend fun hardDeleteAllForUser(userId: String) {
+        clinicalProfileDao.hardDeleteProfile(userId)
+        medicationDao.hardDeleteAllForUser(userId)
+    }
+
     // ---- Mapeamentos ----
 
     private fun ClinicalProfile.toRealm(): ClinicalProfileRealm {

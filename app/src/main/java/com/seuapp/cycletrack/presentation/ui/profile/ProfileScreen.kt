@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
@@ -27,13 +28,16 @@ import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -110,6 +114,9 @@ fun ProfileScreen(
     val goalStep = goalStep()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     var showGoalSheet by remember { mutableStateOf(false) }
+    var showDeleteDataDialog by remember { mutableStateOf(false) }
+    val isDeletingAllData by authViewModel.isDeletingAllData.collectAsStateWithLifecycle()
+    val deleteAllDataError by authViewModel.deleteAllDataError.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -297,6 +304,13 @@ fun ProfileScreen(
                             }
                         }
                     )
+                    Divider()
+                    ActionRow(
+                        icon = Icons.Filled.DeleteForever,
+                        title = stringResource(R.string.profile_delete_data_title),
+                        subtitle = stringResource(R.string.profile_delete_data_subtitle),
+                        onClick = { showDeleteDataDialog = true }
+                    )
                 }
             }
         }
@@ -324,6 +338,55 @@ fun ProfileScreen(
                 }
             )
         }
+    }
+
+    if (showDeleteDataDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isDeletingAllData) showDeleteDataDialog = false },
+            icon = { Icon(Icons.Filled.DeleteForever, contentDescription = null) },
+            title = { Text(stringResource(R.string.profile_delete_data_dialog_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.profile_delete_data_dialog_message))
+                    if (deleteAllDataError != null) {
+                        Spacer(Modifier.height(CycleTrackDimens.spacingSm))
+                        Text(
+                            text = deleteAllDataError.orEmpty(),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isDeletingAllData,
+                    onClick = {
+                        authViewModel.deleteAllMyData { success ->
+                            showDeleteDataDialog = false
+                            if (success) onSignOut()
+                        }
+                    }
+                ) {
+                    if (isDeletingAllData) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                    } else {
+                        Text(
+                            text = stringResource(R.string.profile_delete_data_confirm),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isDeletingAllData,
+                    onClick = { showDeleteDataDialog = false }
+                ) {
+                    Text(stringResource(R.string.profile_delete_data_cancel))
+                }
+            }
+        )
     }
 }
 

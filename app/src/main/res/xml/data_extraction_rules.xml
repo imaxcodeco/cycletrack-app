@@ -5,12 +5,23 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <!-- Nome real do arquivo de preferências que guarda a chave de criptografia do
+             Realm (ver RealmEncryption.PREFS_NAME) — "secure_prefs.xml" não corresponde a
+             nenhum arquivo gerado pelo app e não excluía nada. -->
+        <exclude domain="sharedpref" path="cycletrack_realm_key_prefs.xml" />
         <exclude domain="database" path="cycletrack_analytics.db" />
         <exclude domain="file" path="export/" />
+        <!-- Banco Realm (ciclos, sintomas, perfil clínico, medicações, contraceptivos,
+             parceiro). Mesmo criptografado em repouso, não deve ir para backup na nuvem. -->
+        <exclude domain="file" path="default.realm" />
+        <exclude domain="file" path="default.realm.lock" />
+        <exclude domain="file" path="default.realm.management/" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <exclude domain="sharedpref" path="cycletrack_realm_key_prefs.xml" />
         <exclude domain="file" path="export/" />
+        <exclude domain="file" path="default.realm" />
+        <exclude domain="file" path="default.realm.lock" />
+        <exclude domain="file" path="default.realm.management/" />
     </device-transfer>
 </data-extraction-rules>

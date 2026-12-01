@@ -56,7 +56,8 @@ class OnboardingViewModel @Inject constructor(
             )
             cycleRepository.upsertCycle(cycle)
 
-            Timber.d("Onboarding finalizado: goal=${answers.goal}, cycle=${cycle.id}")
+            // Nunca logar `goal` (intenção reprodutiva) ou o id do ciclo — dado de saúde sensível.
+            Timber.d("Onboarding finalizado")
         } catch (e: Exception) {
             Timber.e(e, "Erro ao finalizar onboarding")
         }

@@ -1,0 +1,119 @@
+package com.seuapp.cycletrack.domain.usecase.impl
+
+import com.seuapp.cycletrack.data.session.UserSession
+import com.seuapp.cycletrack.domain.repository.AuthRepository
+import com.seuapp.cycletrack.domain.repository.ClinicalRepository
+import com.seuapp.cycletrack.domain.repository.ContraceptiveRepository
+import com.seuapp.cycletrack.domain.repository.CycleRepository
+import com.seuapp.cycletrack.domain.repository.PartnerRepository
+import com.seuapp.cycletrack.domain.repository.SymptomRepository
+import com.seuapp.cycletrack.domain.repository.UserProfileRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Valida DeleteAllUserDataUseCaseImpl: exclusão definitiva (não soft-delete) deve chamar
+ * hardDeleteAllForUser em todos os repositórios de dados clínicos + deleteAccount, e deve
+ * continuar tentando os demais repositórios mesmo que um falhe (best-effort).
+ */
+class DeleteAllUserDataUseCaseImplTest {
+
+    private val cycleRepository = mockk<CycleRepository>(relaxed = true)
+    private val symptomRepository = mockk<SymptomRepository>(relaxed = true)
+    private val clinicalRepository = mockk<ClinicalRepository>(relaxed = true)
+    private val contraceptiveRepository = mockk<ContraceptiveRepository>(relaxed = true)
+    private val partnerRepository = mockk<PartnerRepository>(relaxed = true)
+    private val userProfileRepository = mockk<UserProfileRepository>(relaxed = true)
+    private val authRepository = mockk<AuthRepository>()
+    private val userSession = mockk<UserSession>()
+
+    private lateinit var useCase: DeleteAllUserDataUseCaseImpl
+
+    private val userId = "user_123"
+
+    @Before
+    fun setup() {
+        every { userSession.currentUserId() } returns userId
+        coEvery { authRepository.deleteAccount() } returns Result.success(Unit)
+
+        useCase = DeleteAllUserDataUseCaseImpl(
+            cycleRepository,
+            symptomRepository,
+            clinicalRepository,
+            contraceptiveRepository,
+            partnerRepository,
+            userProfileRepository,
+            authRepository,
+            userSession,
+        )
+    }
+
+    @Test
+    fun `exclui dados de todos os repositorios e a conta`() = runTest {
+        val result = useCase()
+
+        assertTrue(result.isSuccess)
+        coVerify { cycleRepository.hardDeleteAllForUser(userId) }
+        coVerify { symptomRepository.hardDeleteAllForUser(userId) }
+        coVerify { clinicalRepository.hardDeleteAllForUser(userId) }
+        coVerify { contraceptiveRepository.hardDeleteAllForUser(userId) }
+        coVerify { partnerRepository.hardDeleteAllForUser(userId) }
+        coVerify { userProfileRepository.hardDeleteProfile(userId) }
+        coVerify { authRepository.deleteAccount() }
+    }
+
+    @Test
+    fun `falha ao excluir a conta de autenticacao ainda assim ja excluiu os dados clinicos`() = runTest {
+        coEvery { authRepository.deleteAccount() } returns Result.failure(Exception("sem sessão"))
+
+        val result = useCase()
+
+        assertTrue(result.isFailure)
+        // Os dados clínicos (mais sensíveis que a conta de auth) já foram removidos antes
+        // da tentativa de excluir a conta, mesmo que esta falhe.
+        coVerify { cycleRepository.hardDeleteAllForUser(userId) }
+        coVerify { symptomRepository.hardDeleteAllForUser(userId) }
+        coVerify { clinicalRepository.hardDeleteAllForUser(userId) }
+        coVerify { contraceptiveRepository.hardDeleteAllForUser(userId) }
+    }
+
+    @Test
+    fun `quando so a conta falha o erro e sinalizado como exigindo reautenticacao`() = runTest {
+        coEvery { authRepository.deleteAccount() } returns Result.failure(
+            Exception("FirebaseAuthRecentLoginRequiredException"),
+        )
+
+        val result = useCase()
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is AccountDeletionRequiresReauthException)
+    }
+
+    @Test
+    fun `quando um dado clinico falha o erro NAO e sinalizado como exigindo reautenticacao`() = runTest {
+        coEvery { symptomRepository.hardDeleteAllForUser(userId) } throws RuntimeException("falha no Realm")
+
+        val result = useCase()
+
+        assertTrue(result.isFailure)
+        // O erro relevante é o da exclusão de dados, não o de autenticação — não deve
+        // mascarar uma falha real de exclusão de dados como um simples pedido de re-login.
+        assertTrue(result.exceptionOrNull() !is AccountDeletionRequiresReauthException)
+    }
+
+    @Test
+    fun `falha num repositorio nao impede a tentativa nos demais`() = runTest {
+        coEvery { symptomRepository.hardDeleteAllForUser(userId) } throws RuntimeException("falha no Realm")
+
+        val result = useCase()
+
+        assertTrue(result.isFailure)
+        coVerify { cycleRepository.hardDeleteAllForUser(userId) }
+    }
+}

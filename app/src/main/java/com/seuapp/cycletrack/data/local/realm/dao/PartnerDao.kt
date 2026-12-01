@@ -72,4 +72,18 @@ class PartnerDao @Inject constructor() {
     }
 
     suspend fun hardDeletePartner(partnerId: String) = deletePartner(partnerId)
+
+    /** Remove definitivamente todas as conexões de parceiro (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
+        try {
+            realm.executeTransaction { tx ->
+                tx.where(PartnerRealm::class.java)
+                    .equalTo("userId", userId)
+                    .findAll()
+                    .deleteAllFromRealm()
+            }
+        } catch (e: Exception) {
+            // Falha silenciosa
+        }
+    }
 }

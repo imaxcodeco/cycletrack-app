@@ -18,4 +18,7 @@ interface ClinicalRepository {
     suspend fun upsertMedication(medication: Medication)
 
     suspend fun deleteMedication(id: String)
+
+    /** Remove definitivamente perfil clínico e medicações (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String)
 }

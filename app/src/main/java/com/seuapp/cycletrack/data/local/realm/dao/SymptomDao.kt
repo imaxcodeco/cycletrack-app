@@ -100,6 +100,20 @@ class SymptomDao @Inject constructor() {
         }
     }
 
+    /** Remove definitivamente todos os sintomas da usuária (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
+        try {
+            realm.executeTransaction { tx ->
+                tx.where(SymptomRealm::class.java)
+                    .equalTo("userId", userId)
+                    .findAll()
+                    .deleteAllFromRealm()
+            }
+        } catch (e: Exception) {
+            // Falha silenciosa
+        }
+    }
+
     suspend fun getSymptomCount(userId: String): Int = withContext(Dispatchers.IO) {
         try {
             val r = realm

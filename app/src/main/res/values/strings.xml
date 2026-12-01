@@ -298,6 +298,14 @@
     <string name="profile_export_data_subtitle">JSON file with your cycles and records</string>
     <string name="profile_sign_out_title">Sign out</string>
     <string name="profile_sign_out_subtitle">End session on this device</string>
+    <string name="profile_delete_data_title">Delete my account and data</string>
+    <string name="profile_delete_data_subtitle">Permanently erase everything stored in the app</string>
+    <string name="profile_delete_data_dialog_title">Delete all your data?</string>
+    <string name="profile_delete_data_dialog_message">This will permanently delete your cycles, symptoms, clinical profile, medications, contraceptive methods, partner connection and account. This cannot be undone. It does not remove copies already made by Android system backups, if enabled.</string>
+    <string name="profile_delete_data_confirm">Delete permanently</string>
+    <string name="profile_delete_data_cancel">Cancel</string>
+    <string name="profile_delete_data_error">We could not delete your data. Please try again.</string>
+    <string name="profile_delete_data_reauth_required">Your health data was deleted. To finish deleting your account, please sign in again and repeat this action.</string>
     <string name="profile_data_footer">All data stays stored on your device. You can export or delete it anytime.</string>
 
     <!-- Onboarding -->

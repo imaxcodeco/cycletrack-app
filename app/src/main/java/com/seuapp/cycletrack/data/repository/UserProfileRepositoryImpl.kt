@@ -30,6 +30,10 @@ class UserProfileRepositoryImpl @Inject constructor(
         userProfileDao.deleteProfile(userId)
     }
 
+    override suspend fun hardDeleteProfile(userId: String) {
+        userProfileDao.hardDeleteProfile(userId)
+    }
+
     override suspend fun profileExists(userId: String): Boolean {
         return userProfileDao.profileExists(userId)
     }

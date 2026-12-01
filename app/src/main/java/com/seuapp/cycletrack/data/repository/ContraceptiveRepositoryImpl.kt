@@ -44,6 +44,11 @@ class ContraceptiveRepositoryImpl @Inject constructor(
         eventDao.deleteEvent(id)
     }
 
+    override suspend fun hardDeleteAllForUser(userId: String) {
+        methodDao.hardDeleteAllForUser(userId)
+        eventDao.hardDeleteAllForUser(userId)
+    }
+
     // ---- Mapeamentos ----
 
     private fun ContraceptiveMethod.toRealm(): ContraceptiveMethodRealm {
