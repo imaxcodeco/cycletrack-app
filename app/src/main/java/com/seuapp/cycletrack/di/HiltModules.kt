@@ -1,7 +1,5 @@
 package com.seuapp.cycletrack.di
 
-import android.content.Context
-import com.seuapp.cycletrack.data.local.realm.RealmRepository
 import com.seuapp.cycletrack.data.local.realm.dao.*
 import com.seuapp.cycletrack.data.repository.*
 import com.seuapp.cycletrack.data.session.UserSession
@@ -11,25 +9,11 @@ import com.seuapp.cycletrack.domain.usecase.impl.DeleteAllUserDataUseCaseImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import io.realm.Realm
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import timber.log.Timber
 import javax.inject.Named
 import javax.inject.Singleton
-
-@Module
-@InstallIn(SingletonComponent::class)
-object RealmModule {
-
-    @Provides
-    @Singleton
-    fun provideRealmRepository(@ApplicationContext context: Context): RealmRepository {
-        return RealmRepository.getInstance()
-    }
-}
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -49,50 +33,20 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun providePredictionRepository(): PredictionRepository {
-        return PredictionRepositoryImpl()
-    }
-
-    @Provides
-    @Singleton
     fun provideUserProfileRepository(userProfileDao: UserProfileDao): UserProfileRepository {
         return UserProfileRepositoryImpl(userProfileDao)
     }
 
     @Provides
     @Singleton
-    fun providePregnancyRepository(): PregnancyRepository {
-        return PregnancyRepositoryImpl()
+    fun providePregnancyRepository(pregnancyDao: PregnancyDao): PregnancyRepository {
+        return PregnancyRepositoryImpl(pregnancyDao)
     }
 
     @Provides
     @Singleton
     fun providePartnerRepository(partnerDao: PartnerDao): PartnerRepository {
         return PartnerRepositoryImpl(partnerDao)
-    }
-
-    @Provides
-    @Singleton
-    fun provideContentRepository(contentDao: ContentDao): ContentRepository {
-        return ContentRepositoryImpl(contentDao)
-    }
-
-    @Provides
-    @Singleton
-    fun provideHealthDataPointRepository(healthDataPointDao: HealthDataPointDao): HealthDataPointRepository {
-        return HealthDataPointRepositoryImpl(healthDataPointDao)
-    }
-
-    @Provides
-    @Singleton
-    fun provideNotificationRepository(notificationDao: NotificationDao): NotificationRepository {
-        return NotificationRepositoryImpl(notificationDao)
-    }
-
-    @Provides
-    @Singleton
-    fun provideExportRepository(exportDao: ExportDao): ExportRepository {
-        return ExportRepositoryImpl(exportDao)
     }
 
     @Provides
@@ -120,6 +74,7 @@ object RepositoryModule {
         symptomRepository: SymptomRepository,
         clinicalRepository: ClinicalRepository,
         contraceptiveRepository: ContraceptiveRepository,
+        pregnancyRepository: PregnancyRepository,
         partnerRepository: PartnerRepository,
         userProfileRepository: UserProfileRepository,
         authRepository: AuthRepository,
@@ -130,6 +85,7 @@ object RepositoryModule {
             symptomRepository,
             clinicalRepository,
             contraceptiveRepository,
+            pregnancyRepository,
             partnerRepository,
             userProfileRepository,
             authRepository,
