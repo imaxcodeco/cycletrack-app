@@ -6,6 +6,7 @@ import com.seuapp.cycletrack.domain.repository.ClinicalRepository
 import com.seuapp.cycletrack.domain.repository.ContraceptiveRepository
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.PartnerRepository
+import com.seuapp.cycletrack.domain.repository.PregnancyRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
 import com.seuapp.cycletrack.domain.repository.UserProfileRepository
 import com.seuapp.cycletrack.domain.usecase.DeleteAllUserDataUseCase
@@ -26,6 +27,7 @@ class DeleteAllUserDataUseCaseImpl @Inject constructor(
     private val symptomRepository: SymptomRepository,
     private val clinicalRepository: ClinicalRepository,
     private val contraceptiveRepository: ContraceptiveRepository,
+    private val pregnancyRepository: PregnancyRepository,
     private val partnerRepository: PartnerRepository,
     private val userProfileRepository: UserProfileRepository,
     private val authRepository: AuthRepository,
@@ -54,6 +56,7 @@ class DeleteAllUserDataUseCaseImpl @Inject constructor(
         runStep("sintomas") { symptomRepository.hardDeleteAllForUser(userId) }
         runStep("perfil clínico/medicações") { clinicalRepository.hardDeleteAllForUser(userId) }
         runStep("contraceptivos") { contraceptiveRepository.hardDeleteAllForUser(userId) }
+        runStep("gravidez") { pregnancyRepository.hardDeleteAllForUser(userId) }
         runStep("parceiro") { partnerRepository.hardDeleteAllForUser(userId) }
         runStep("perfil de usuária") { userProfileRepository.hardDeleteProfile(userId) }
 

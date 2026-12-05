@@ -61,7 +61,8 @@ class CycleTrackApplication : Application() {
          * Incrementar a cada mudança de schema do Realm, sempre com uma migração.
          * v2: adiciona ContraceptiveMethodRealm/ContraceptiveEventRealm (aditivo — nenhuma
          * entidade existente muda, migração continua no-op).
+         * v3: adiciona PregnancyRealm com campos reais (aditivo — migração continua no-op).
          */
-        private const val REALM_SCHEMA_VERSION = 2L
+        private const val REALM_SCHEMA_VERSION = 3L
     }
 }

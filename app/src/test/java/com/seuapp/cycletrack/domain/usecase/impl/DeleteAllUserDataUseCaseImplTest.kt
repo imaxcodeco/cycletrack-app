@@ -6,6 +6,7 @@ import com.seuapp.cycletrack.domain.repository.ClinicalRepository
 import com.seuapp.cycletrack.domain.repository.ContraceptiveRepository
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.PartnerRepository
+import com.seuapp.cycletrack.domain.repository.PregnancyRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
 import com.seuapp.cycletrack.domain.repository.UserProfileRepository
 import io.mockk.coEvery
@@ -28,6 +29,7 @@ class DeleteAllUserDataUseCaseImplTest {
     private val symptomRepository = mockk<SymptomRepository>(relaxed = true)
     private val clinicalRepository = mockk<ClinicalRepository>(relaxed = true)
     private val contraceptiveRepository = mockk<ContraceptiveRepository>(relaxed = true)
+    private val pregnancyRepository = mockk<PregnancyRepository>(relaxed = true)
     private val partnerRepository = mockk<PartnerRepository>(relaxed = true)
     private val userProfileRepository = mockk<UserProfileRepository>(relaxed = true)
     private val authRepository = mockk<AuthRepository>()
@@ -47,6 +49,7 @@ class DeleteAllUserDataUseCaseImplTest {
             symptomRepository,
             clinicalRepository,
             contraceptiveRepository,
+            pregnancyRepository,
             partnerRepository,
             userProfileRepository,
             authRepository,
@@ -63,6 +66,7 @@ class DeleteAllUserDataUseCaseImplTest {
         coVerify { symptomRepository.hardDeleteAllForUser(userId) }
         coVerify { clinicalRepository.hardDeleteAllForUser(userId) }
         coVerify { contraceptiveRepository.hardDeleteAllForUser(userId) }
+        coVerify { pregnancyRepository.hardDeleteAllForUser(userId) }
         coVerify { partnerRepository.hardDeleteAllForUser(userId) }
         coVerify { userProfileRepository.hardDeleteProfile(userId) }
         coVerify { authRepository.deleteAccount() }

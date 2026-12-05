@@ -105,6 +105,7 @@ fun ProfileScreen(
     onNavigateToClinicalProfile: () -> Unit = {},
     onNavigateToReports: () -> Unit = {},
     onNavigateToContraceptive: () -> Unit = {},
+    onNavigateToPregnancy: () -> Unit = {},
     onSignOut: () -> Unit = {},
     viewModel: UserProfileViewModel = hiltViewModel(),
     authViewModel: AuthViewModel = hiltViewModel(),
@@ -246,6 +247,13 @@ fun ProfileScreen(
                         title = stringResource(R.string.profile_contraceptive_title),
                         subtitle = stringResource(R.string.profile_contraceptive_subtitle),
                         onClick = onNavigateToContraceptive
+                    )
+                    Divider()
+                    ActionRow(
+                        icon = Icons.Filled.Favorite,
+                        title = stringResource(R.string.profile_pregnancy_title),
+                        subtitle = stringResource(R.string.profile_pregnancy_subtitle),
+                        onClick = onNavigateToPregnancy
                     )
                 }
             }
