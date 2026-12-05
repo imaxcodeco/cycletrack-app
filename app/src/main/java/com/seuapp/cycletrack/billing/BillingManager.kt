@@ -12,6 +12,7 @@ import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
@@ -56,7 +57,11 @@ class BillingManager @Inject constructor(
 
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
-        .enablePendingPurchases()
+        .enablePendingPurchases(
+            PendingPurchasesParams.newBuilder()
+                .enableOneTimeProducts()
+                .build(),
+        )
         .build()
 
     /** Conecta ao Google Play e atualiza produto + entitlement. Idempotente. */
@@ -92,9 +97,9 @@ class BillingManager @Inject constructor(
                         .build(),
                 ),
             ).build()
-        billingClient.queryProductDetailsAsync(params) { result, list ->
+        billingClient.queryProductDetailsAsync(params) { result, queryResult ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                productDetails = list.firstOrNull()
+                productDetails = queryResult.productDetailsList.firstOrNull()
                 _priceText.value = productDetails
                     ?.subscriptionOfferDetails?.firstOrNull()
                     ?.pricingPhases?.pricingPhaseList?.firstOrNull()
@@ -167,9 +172,6 @@ class BillingManager @Inject constructor(
      * Verifica a assinatura RSA da compra contra a chave de licenciamento do Play Console
      * (Monetizar > Configuração de monetização > Licenciamento, Base64). Defesa contra
      * ferramentas que injetam um [Purchase] PURCHASED falso para destravar o Pro sem pagar.
-     *
-     * Enquanto [LICENSING_PUBLIC_KEY_BASE64] estiver vazia, a verificação é pulada
-     * (comportamento anterior) — preencher a chave real antes de publicar.
      */
     private fun verifyPurchaseSignature(purchase: Purchase): Boolean {
         if (LICENSING_PUBLIC_KEY_BASE64.isBlank()) {
@@ -190,16 +192,12 @@ class BillingManager @Inject constructor(
     }
 
     /**
-     * Verifica se o certificado de assinatura do APK em execução é o esperado. Defesa contra
+     * Verifica se o certificado de assinatura do APK em execução é um dos esperados (chave
+     * clássica ou PQC da Assinatura de Apps do Google Play). Defesa contra
      * repacotamento/reassinatura do APK (ex.: app modificado republicado fora do Play).
-     *
-     * Enquanto [EXPECTED_SIGNING_CERT_SHA256] estiver vazio, a verificação é pulada
-     * (comportamento anterior) — preencher com o hash real do certificado de release antes
-     * de publicar (obter via `keytool -list -v -keystore release.keystore` ou no Play
-     * Console em Integridade do app > Assinatura do app).
      */
     private fun isSigningCertificateTrusted(): Boolean {
-        if (EXPECTED_SIGNING_CERT_SHA256.isBlank()) return true
+        if (EXPECTED_SIGNING_CERT_SHA256_LIST.isEmpty()) return true
         return try {
             val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 context.packageManager
@@ -213,8 +211,8 @@ class BillingManager @Inject constructor(
             }
             signatures.orEmpty().any { signature ->
                 val digest = MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
-                digest.joinToString("") { "%02x".format(it) }
-                    .equals(EXPECTED_SIGNING_CERT_SHA256, ignoreCase = true)
+                val hex = digest.joinToString("") { "%02x".format(it) }
+                EXPECTED_SIGNING_CERT_SHA256_LIST.any { it.equals(hex, ignoreCase = true) }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao verificar certificado de assinatura do APK")
@@ -244,16 +242,26 @@ class BillingManager @Inject constructor(
 
         /**
          * Chave pública de licenciamento (Base64), Play Console > Monetizar > Configuração de
-         * monetização > Licenciamento. PENDENTE: preencher antes de publicar — enquanto vazia,
-         * a assinatura da compra não é verificada (ver [verifyPurchaseSignature]).
+         * monetização > Licenciamento.
          */
-        private const val LICENSING_PUBLIC_KEY_BASE64 = ""
+        private const val LICENSING_PUBLIC_KEY_BASE64 =
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3RyNsiwuF843AJSNt1CdLA5Pf+Ox8hdtaQXHE0JEnNoL" +
+                "8OQysGGS3ETq7vkd6vL3ut6K377HdHNez/JykWXt3XPZCeNcmyqFy5UGMGhCwUlFR4FnHP4j5O/UeAAvHlsB2FL34ttU9" +
+                "RduuqxJElkknNubY2J2zPD+CNSiM1nRJmMRyyPbPyycK1xCF7fDrhEGmZFAhuO7bbmEf9vRMNh2DNoJ5kvkeLLmfwa3/" +
+                "jqtKb491rCbAtCGE2YKWmwBVecztpwQ+lUQ5AsjkqCEiPthP/EvG770vrGH4g0U31zY640+8TAnVI5TeommEML8Hz" +
+                "gaRchPAqj1XrMy65HNHhEJrwIDAQAB"
 
         /**
-         * SHA-256 (hex minúsculo) do certificado de assinatura de release. PENDENTE: preencher
-         * com o hash real assim que a keystore de release existir — enquanto vazio, a
-         * verificação de certificado é pulada (ver [isSigningCertificateTrusted]).
+         * SHA-256 (hex minúsculo) dos certificados de assinatura de release aceitos: Play Console
+         * > Protegido com o Google Play > Assinatura de apps. Inclui a chave clássica e a de
+         * criptografia pós-quântica (PQC, Beta) — o dispositivo do usuário pode receber um APK
+         * assinado com qualquer uma das duas, então ambas precisam ser aceitas.
          */
-        private const val EXPECTED_SIGNING_CERT_SHA256 = ""
+        private val EXPECTED_SIGNING_CERT_SHA256_LIST = listOf(
+            // Chave clássica
+            "e9e98d50b600fc4257abc691880b4bac9ebdd6b04707161140d486730062d2d8",
+            // Chave de criptografia pós-quântica (PQC)
+            "c0e0661f50579d4a85369fbbde8db1ed06af667a21cd979dfaad8b16b537d400",
+        )
     }
 }
