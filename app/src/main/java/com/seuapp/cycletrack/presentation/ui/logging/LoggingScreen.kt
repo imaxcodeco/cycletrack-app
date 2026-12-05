@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -217,6 +218,7 @@ private val categories = listOf(
  */
 @Composable
 fun LoggingScreen(
+    initialSection: LoggingSection? = null,
     viewModel: SymptomViewModel = hiltViewModel(),
     clinicalProfileViewModel: ClinicalProfileViewModel = hiltViewModel(),
     contraceptiveViewModel: ContraceptiveViewModel = hiltViewModel(),
@@ -238,7 +240,35 @@ fun LoggingScreen(
     var painValue by remember { mutableStateOf(0f) }
     var noteText by remember { mutableStateOf("") }
     var basalTempText by remember { mutableStateOf("") }
-    var showAll by remember { mutableStateOf(false) }
+    var showAll by remember { mutableStateOf(initialSection != null) }
+    val listState = rememberLazyListState()
+
+    // Lista de chaves na MESMA ordem em que os itens são emitidos no LazyColumn abaixo —
+    // usada só para calcular o índice de rolagem quando se chega via atalho (initialSection).
+    // Se a ordem/condições dos itens do LazyColumn mudarem, atualizar aqui também.
+    val flatItemKeys = remember(activeConditions, activeContraceptiveMethod, showAll) {
+        buildList {
+            add("title")
+            add("date_picker")
+            add("period_button")
+            add("flow")
+            add("pain")
+            add("medication")
+            if (activeContraceptiveMethod?.type?.isPill == true) add("contraceptive_pill")
+            add("notes")
+            addAll(clinicalBlocks.filter { it.condition in activeConditions || showAll }.map { it.category })
+            if (ClinicalCondition.PCOS in activeConditions || showAll) add("basal_temp")
+            add("show_all_toggle")
+            if (showAll) addAll(categories.map { it.key })
+            add("weight_temp")
+        }
+    }
+
+    LaunchedEffect(initialSection, flatItemKeys) {
+        val targetKey = initialSection?.categoryKey ?: return@LaunchedEffect
+        val index = flatItemKeys.indexOf(targetKey)
+        if (index >= 0) listState.animateScrollToItem(index)
+    }
 
     LaunchedEffect(selectedDate) {
         viewModel.loadSymptoms(selectedDate)
@@ -272,6 +302,7 @@ fun LoggingScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
@@ -282,7 +313,7 @@ fun LoggingScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingMd)
     ) {
-        item {
+        item(key = "title") {
             Text(
                 text = stringResource(R.string.logging_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -295,7 +326,7 @@ fun LoggingScreen(
             )
         }
 
-        item {
+        item(key = "date_picker") {
             Card(
                 shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -336,7 +367,7 @@ fun LoggingScreen(
             }
         }
 
-        item {
+        item(key = "period_button") {
             Button(
                 onClick = { viewModel.logPeriodStart(selectedDate) },
                 modifier = Modifier
@@ -355,7 +386,7 @@ fun LoggingScreen(
         }
 
         // ---------- Bloco base (sempre visível) ----------
-        item {
+        item(key = "flow") {
             SectionCard(
                 title = stringResource(R.string.logging_section_flow_title),
                 subtitle = stringResource(R.string.logging_section_flow_subtitle),
@@ -375,7 +406,7 @@ fun LoggingScreen(
             }
         }
 
-        item {
+        item(key = "pain") {
             SectionCard(
                 title = stringResource(R.string.logging_section_pain_title),
                 subtitle = stringResource(R.string.logging_section_pain_subtitle),
@@ -397,7 +428,7 @@ fun LoggingScreen(
             }
         }
 
-        item {
+        item(key = "medication") {
             SectionCard(
                 title = stringResource(R.string.logging_section_medication_title),
                 subtitle = stringResource(R.string.logging_section_medication_subtitle),
@@ -417,7 +448,7 @@ fun LoggingScreen(
         // sem campo espelhado aqui.
         activeContraceptiveMethod?.let { method ->
             if (method.type.isPill) {
-                item {
+                item(key = "contraceptive_pill") {
                     SectionCard(title = stringResource(R.string.logging_section_contraceptive_title)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
                             LogChip(
@@ -436,7 +467,7 @@ fun LoggingScreen(
             }
         }
 
-        item {
+        item(key = "notes") {
             SectionCard(title = stringResource(R.string.logging_section_notes_title)) {
                 OutlinedTextField(
                     value = noteText,
@@ -451,7 +482,10 @@ fun LoggingScreen(
         }
 
         // ---------- Blocos condicionais (por condição do Perfil Clínico) ----------
-        items(clinicalBlocks.filter { it.condition in activeConditions || showAll }) { block ->
+        items(
+            clinicalBlocks.filter { it.condition in activeConditions || showAll },
+            key = { it.category },
+        ) { block ->
             if (block.category == ClinicalCatalog.CAT_EMOTIONAL) {
                 // Bloco emocional: cada sintoma com intensidade Leve / Moderada / Intensa.
                 SectionCard(
@@ -496,7 +530,7 @@ fun LoggingScreen(
 
         // Temperatura basal (SOP): campo numérico opcional.
         if (ClinicalCondition.PCOS in activeConditions || showAll) {
-            item {
+            item(key = "basal_temp") {
                 SectionCard(
                     title = stringResource(R.string.logging_section_basal_temp_title),
                     subtitle = stringResource(R.string.logging_section_basal_temp_subtitle, temperatureUnit.symbol),
@@ -523,7 +557,7 @@ fun LoggingScreen(
             }
         }
 
-        item {
+        item(key = "show_all_toggle") {
             OutlinedButton(
                 onClick = { showAll = !showAll },
                 modifier = Modifier.fillMaxWidth()
@@ -539,7 +573,7 @@ fun LoggingScreen(
         }
 
         if (showAll) {
-            items(categories) { category ->
+            items(categories, key = { it.key }) { category ->
                 SectionCard(
                     title = stringResource(category.titleRes),
                     subtitle = category.subtitleRes?.let { stringResource(it) },
@@ -561,7 +595,7 @@ fun LoggingScreen(
             }
         }
 
-        item {
+        item(key = "weight_temp") {
             SectionCard(title = stringResource(R.string.logging_section_weight_temp_title)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
                     OutlinedTextField(
