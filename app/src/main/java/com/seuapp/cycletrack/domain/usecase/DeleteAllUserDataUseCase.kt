@@ -2,7 +2,8 @@ package com.seuapp.cycletrack.domain.usecase
 
 /**
  * Exclusão definitiva de todos os dados da usuária (ciclos, sintomas, perfil clínico,
- * medicações, métodos/eventos contraceptivos, parceiro, perfil) + conta de autenticação.
+ * medicações, métodos/eventos contraceptivos, gravidez, parceiro, perfil) + conta de
+ * autenticação.
  *
  * Diferente do soft-delete usado nas telas de edição (que só oculta um registro individual
  * das consultas), esta operação remove os bytes do Realm (`deleteFromRealm`) — não há como

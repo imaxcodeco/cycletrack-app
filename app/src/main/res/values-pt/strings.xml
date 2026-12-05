@@ -301,7 +301,7 @@
     <string name="profile_delete_data_title">Excluir minha conta e meus dados</string>
     <string name="profile_delete_data_subtitle">Apaga definitivamente tudo que está salvo no app</string>
     <string name="profile_delete_data_dialog_title">Excluir todos os seus dados?</string>
-    <string name="profile_delete_data_dialog_message">Isto vai excluir definitivamente seus ciclos, sintomas, perfil clínico, medicações, métodos contraceptivos, conexão com parceiro e sua conta. Essa ação não pode ser desfeita. Não remove cópias já feitas por backups do sistema Android, caso estejam ativados.</string>
+    <string name="profile_delete_data_dialog_message">Isto vai excluir definitivamente seus ciclos, sintomas, perfil clínico, medicações, métodos contraceptivos, registros de gravidez, conexão com parceiro e sua conta. Essa ação não pode ser desfeita. Não remove cópias já feitas por backups do sistema Android, caso estejam ativados.</string>
     <string name="profile_delete_data_confirm">Excluir definitivamente</string>
     <string name="profile_delete_data_cancel">Cancelar</string>
     <string name="profile_delete_data_error">Não foi possível excluir seus dados. Tente novamente.</string>
@@ -505,4 +505,24 @@
     <string name="logging_section_contraceptive_title">Método contraceptivo</string>
     <string name="logging_contraceptive_pill_taken">Tomei hoje</string>
     <string name="logging_contraceptive_pill_missed">Esqueci hoje</string>
+
+    <!-- Gravidez -->
+    <string name="pregnancy_title">Gravidez</string>
+    <string name="pregnancy_status_active">Ativa</string>
+    <string name="pregnancy_status_ended">Encerrada</string>
+    <string name="pregnancy_form_title">Acompanhe sua gravidez</string>
+    <string name="pregnancy_form_subtitle">Informe a data da sua última menstruação (DUM). Vamos sugerir uma data provável de parto que você pode editar.</string>
+    <string name="pregnancy_lmp_label">Última menstruação</string>
+    <string name="pregnancy_due_date_label">Data provável do parto</string>
+    <string name="pregnancy_due_date_hint">A data provável do parto é só uma estimativa — edite se tiver uma data de ultrassom.</string>
+    <string name="pregnancy_form_save">Salvar</string>
+    <string name="pregnancy_week_label">Semana %1$d, dia %2$d</string>
+    <string name="pregnancy_due_date_value">Data provável do parto: %1$s</string>
+    <string name="pregnancy_edit_dates">Editar datas</string>
+    <string name="pregnancy_end_button">Encerrar gravidez</string>
+    <string name="pregnancy_end_dialog_title">Encerrar gravidez?</string>
+    <string name="pregnancy_end_dialog_message">Isso interrompe o acompanhamento semanal desta gravidez. Seus registros continuam no seu histórico.</string>
+    <string name="pregnancy_end_confirm">Encerrar</string>
+    <string name="profile_pregnancy_title">Gravidez</string>
+    <string name="profile_pregnancy_subtitle">Acompanhe datas e semanas da sua gravidez</string>
 </resources>

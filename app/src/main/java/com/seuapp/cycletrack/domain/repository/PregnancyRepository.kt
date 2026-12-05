@@ -8,4 +8,7 @@ interface PregnancyRepository {
     suspend fun getPregnancy(id: String): Pregnancy?
     suspend fun upsertPregnancy(pregnancy: Pregnancy)
     suspend fun deletePregnancy(id: String)
+
+    /** Remove definitivamente todas as gravidezes da usuária (exclusão de conta/dados — LGPD). */
+    suspend fun hardDeleteAllForUser(userId: String)
 }

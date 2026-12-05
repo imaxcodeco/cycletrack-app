@@ -301,7 +301,7 @@
     <string name="profile_delete_data_title">Delete my account and data</string>
     <string name="profile_delete_data_subtitle">Permanently erase everything stored in the app</string>
     <string name="profile_delete_data_dialog_title">Delete all your data?</string>
-    <string name="profile_delete_data_dialog_message">This will permanently delete your cycles, symptoms, clinical profile, medications, contraceptive methods, partner connection and account. This cannot be undone. It does not remove copies already made by Android system backups, if enabled.</string>
+    <string name="profile_delete_data_dialog_message">This will permanently delete your cycles, symptoms, clinical profile, medications, contraceptive methods, pregnancy records, partner connection and account. This cannot be undone. It does not remove copies already made by Android system backups, if enabled.</string>
     <string name="profile_delete_data_confirm">Delete permanently</string>
     <string name="profile_delete_data_cancel">Cancel</string>
     <string name="profile_delete_data_error">We could not delete your data. Please try again.</string>
@@ -505,4 +505,24 @@
     <string name="logging_section_contraceptive_title">Contraceptive method</string>
     <string name="logging_contraceptive_pill_taken">Took it today</string>
     <string name="logging_contraceptive_pill_missed">Missed today</string>
+
+    <!-- Pregnancy -->
+    <string name="pregnancy_title">Pregnancy</string>
+    <string name="pregnancy_status_active">Active</string>
+    <string name="pregnancy_status_ended">Ended</string>
+    <string name="pregnancy_form_title">Track your pregnancy</string>
+    <string name="pregnancy_form_subtitle">Enter the date of your last period (LMP). We\'ll suggest a due date you can edit.</string>
+    <string name="pregnancy_lmp_label">Last menstrual period</string>
+    <string name="pregnancy_due_date_label">Due date</string>
+    <string name="pregnancy_due_date_hint">The due date is just an estimate — edit it if you have one from an ultrasound.</string>
+    <string name="pregnancy_form_save">Save</string>
+    <string name="pregnancy_week_label">Week %1$d, day %2$d</string>
+    <string name="pregnancy_due_date_value">Due date: %1$s</string>
+    <string name="pregnancy_edit_dates">Edit dates</string>
+    <string name="pregnancy_end_button">End pregnancy</string>
+    <string name="pregnancy_end_dialog_title">End pregnancy?</string>
+    <string name="pregnancy_end_dialog_message">This stops the weekly tracking for this pregnancy. Your records are kept in your history.</string>
+    <string name="pregnancy_end_confirm">End</string>
+    <string name="profile_pregnancy_title">Pregnancy</string>
+    <string name="profile_pregnancy_subtitle">Track dates and weeks of your pregnancy</string>
 </resources>

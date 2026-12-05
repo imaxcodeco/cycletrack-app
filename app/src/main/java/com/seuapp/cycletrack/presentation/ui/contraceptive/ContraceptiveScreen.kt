@@ -61,6 +61,7 @@ import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEventType
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptivePeriodStats
+import com.seuapp.cycletrack.presentation.ui.logging.LoggingSection
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.presentation.viewmodel.ContraceptiveViewModel
@@ -73,7 +74,7 @@ import java.util.UUID
 fun ContraceptiveScreen(
     onBack: () -> Unit = {},
     onNavigateToAddMethod: (mode: String) -> Unit = {},
-    onNavigateToLogging: () -> Unit = {},
+    onNavigateToLogging: (LoggingSection?) -> Unit = {},
     onNavigateToSubscription: () -> Unit = {},
     viewModel: ContraceptiveViewModel = hiltViewModel(),
 ) {
@@ -128,8 +129,8 @@ fun ContraceptiveScreen(
                 }
                 item {
                     QuickActionsRow(
-                        onLogSymptoms = onNavigateToLogging,
-                        onLogBleeding = onNavigateToLogging,
+                        onLogSymptoms = { onNavigateToLogging(LoggingSection.SYMPTOMS) },
+                        onLogBleeding = { onNavigateToLogging(null) },
                         onLogEvent = { showEventSheet = true },
                     )
                 }

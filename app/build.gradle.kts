@@ -19,14 +19,14 @@ val releaseKeystoreExists: Boolean = run {
 
 android {
     namespace = "com.seuapp.cycletrack"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.lamax.cycletrack"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.2"
+        targetSdk = 36
+        versionCode = 5
+        versionName = "1.0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
         vectorDrawables {
@@ -73,12 +73,12 @@ android {
     kotlinOptions {
         jvmTarget = "17"
         freeCompilerArgs += listOf(
-            "-Xopt-in=kotlin.RequiresOptIn",
-            "-Xopt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-            "-Xopt-in=kotlinx.serialization.ExperimentalSerializationApi",
-            "-Xopt-in=androidx.lifecycle.ExperimentalLifecycleApi",
-            "-Xopt-in=androidx.compose.material3.ExperimentalMaterial3Api",
-            "-Xopt-in=androidx.health.connect.client.ExperimentalHealthConnectApi"
+            "-opt-in=kotlin.RequiresOptIn",
+            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
+            "-opt-in=kotlinx.serialization.ExperimentalSerializationApi",
+            "-opt-in=androidx.lifecycle.ExperimentalLifecycleApi",
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
+            "-opt-in=androidx.health.connect.client.ExperimentalHealthConnectApi"
         )
     }
 
@@ -242,7 +242,7 @@ dependencies {
     implementation("androidx.biometric:biometric-ktx:$biometric_version")
 
     // ============ Play Billing (assinatura Pro) ============
-    implementation("com.android.billingclient:billing-ktx:6.1.0")
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
 
     // ============ Sentry (Error Tracking) - DISABLED in DEBUG ============
     // val sentry_version = "7.11.0"
@@ -334,7 +334,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
             "-Xopt-in=androidx.lifecycle.ExperimentalLifecycleApi",
             "-Xopt-in=androidx.compose.material3.ExperimentalMaterial3Api",
             "-Xopt-in=androidx.health.connect.client.ExperimentalHealthConnectApi",
-            "-Xjsr305=strict"
+            "-Xjsr305=strict",
+            // Permite ao compilador Kotlin 1.9 ler metadata de deps mais novas
+            // (Play Billing 8.0.0 vem com metadata do Kotlin 2.1).
+            "-Xskip-metadata-version-check"
         )
     }
 }

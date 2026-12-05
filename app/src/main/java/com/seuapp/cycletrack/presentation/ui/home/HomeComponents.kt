@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.seuapp.cycletrack.presentation.ui.logging.LoggingSection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -142,24 +143,25 @@ fun WeeklyDateStrip(today: LocalDate, cycle: Cycle?, selected: LocalDate, onSele
 private data class QuickAction(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val section: LoggingSection? = null,
     val highlighted: Boolean = false
 )
 
 @Composable
-fun QuickActionsRow(onAction: (String) -> Unit) {
+fun QuickActionsRow(onAction: (LoggingSection?) -> Unit) {
     val colors = CycleTrackColors()
     val actions = listOf(
         QuickAction(stringResource(R.string.quick_action_edit_period), Icons.Filled.Edit, highlighted = true),
-        QuickAction(stringResource(R.string.quick_action_symptoms), Icons.Filled.Add),
-        QuickAction(stringResource(R.string.quick_action_sex), Icons.Filled.Favorite),
-        QuickAction(stringResource(R.string.quick_action_test), Icons.Filled.Science)
+        QuickAction(stringResource(R.string.quick_action_symptoms), Icons.Filled.Add, section = LoggingSection.SYMPTOMS),
+        QuickAction(stringResource(R.string.quick_action_sex), Icons.Filled.Favorite, section = LoggingSection.SEX),
+        QuickAction(stringResource(R.string.quick_action_test), Icons.Filled.Science, section = LoggingSection.PREGNANCY_TEST)
     )
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         actions.forEach { action ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.clickable { onAction(action.label) }
+                modifier = Modifier.clickable { onAction(action.section) }
             ) {
                 Box(
                     modifier = Modifier

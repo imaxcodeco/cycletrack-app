@@ -59,6 +59,7 @@ import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.presentation.viewmodel.ContraceptiveViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
+import com.seuapp.cycletrack.presentation.ui.logging.LoggingSection
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.util.AppLanguage
@@ -93,7 +94,7 @@ private fun ovulationConfidenceLabel(cycleCount: Int): String =
  */
 @Composable
 fun HomeScreen(
-    onNavigateToLogging: () -> Unit = {},
+    onNavigateToLogging: (LoggingSection?) -> Unit = {},
     onNavigateToReports: () -> Unit = {},
     onNavigateToContraceptive: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
@@ -251,7 +252,7 @@ fun HomeScreen(
         }
 
         item {
-            QuickActionsRow(onAction = { onNavigateToLogging() })
+            QuickActionsRow(onAction = onNavigateToLogging)
         }
 
         if (showLateAlert) {
@@ -277,7 +278,7 @@ fun HomeScreen(
                     colors = CardDefaults.cardColors(containerColor = colors.phaseMenstrual),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onNavigateToLogging() }
+                        .clickable { onNavigateToLogging(null) }
                 ) {
                     Row(
                         modifier = Modifier.padding(CycleTrackDimens.spacingMd),
@@ -389,7 +390,6 @@ fun HomeScreen(
             )
         }
 
-        // TODO: Implementar previsões quando PredictionRepository estiver completa
         item {
             Card(
                 shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
@@ -439,7 +439,7 @@ fun HomeScreen(
             item {
                 EmptyCycleDataCard(
                     cycleCount = cycleCount,
-                    onRegisterPastCycles = onNavigateToLogging
+                    onRegisterPastCycles = { onNavigateToLogging(null) }
                 )
             }
         } else {

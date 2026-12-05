@@ -51,10 +51,12 @@ import com.seuapp.cycletrack.presentation.ui.content.ContentScreen
 import com.seuapp.cycletrack.presentation.ui.home.HomeScreen
 import com.seuapp.cycletrack.presentation.ui.insights.InsightsScreen
 import com.seuapp.cycletrack.presentation.ui.logging.LoggingScreen
+import com.seuapp.cycletrack.presentation.ui.logging.LoggingSection
 import com.seuapp.cycletrack.presentation.ui.messages.ChatScreen
 import com.seuapp.cycletrack.presentation.ui.messages.MessagesScreen
 import com.seuapp.cycletrack.presentation.ui.onboarding.OnboardingScreen
 import com.seuapp.cycletrack.presentation.ui.partner.PartnerScreen
+import com.seuapp.cycletrack.presentation.ui.pregnancy.PregnancyScreen
 import com.seuapp.cycletrack.presentation.ui.profile.ProfileScreen
 import com.seuapp.cycletrack.presentation.ui.settings.CycleSettingsScreen
 import com.seuapp.cycletrack.presentation.ui.settings.LanguageSettingsScreen
@@ -68,6 +70,8 @@ object Routes {
     const val HOME = "home"
     const val CALENDAR = "calendar"
     const val LOGGING = "logging"
+    const val LOGGING_SECTION = "logging/{section}"
+    fun loggingSection(section: LoggingSection) = "logging/${section.routeValue}"
     const val INSIGHTS = "insights"
     const val PROFILE = "profile"
     const val CYCLE_SETTINGS = "cycle_settings"
@@ -84,6 +88,7 @@ object Routes {
     const val MESSAGES = "messages"
     const val CHAT = "chat"
     const val PARTNER = "partner"
+    const val PREGNANCY = "pregnancy_tracking"
     fun articleDetail(articleId: String) = "article_detail/$articleId"
 }
 
@@ -188,8 +193,9 @@ fun CycleTrackApp() {
             }
             composable(Routes.HOME) {
                 HomeScreen(
-                    onNavigateToLogging = {
-                        navController.navigate(Routes.LOGGING) {
+                    onNavigateToLogging = { section ->
+                        val route = section?.let { Routes.loggingSection(it) } ?: Routes.LOGGING
+                        navController.navigate(route) {
                             popUpTo(navController.graph.findStartDestination().id) {
                                 saveState = true
                             }
@@ -203,6 +209,13 @@ fun CycleTrackApp() {
             }
             composable(Routes.CALENDAR) { CalendarScreen() }
             composable(Routes.LOGGING) { LoggingScreen() }
+            composable(
+                Routes.LOGGING_SECTION,
+                arguments = listOf(navArgument("section") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val section = LoggingSection.fromRouteValue(backStackEntry.arguments?.getString("section"))
+                LoggingScreen(initialSection = section)
+            }
             composable(Routes.INSIGHTS) { InsightsScreen() }
             composable(Routes.PROFILE) {
                 ProfileScreen(
@@ -213,6 +226,7 @@ fun CycleTrackApp() {
                     onNavigateToClinicalProfile = { navController.navigate(Routes.CLINICAL_PROFILE) },
                     onNavigateToReports = { navController.navigate(Routes.REPORTS) },
                     onNavigateToContraceptive = { navController.navigate(Routes.CONTRACEPTIVE) },
+                    onNavigateToPregnancy = { navController.navigate(Routes.PREGNANCY) },
                     onSignOut = {
                         navController.navigate(Routes.AUTH) {
                             popUpTo(0) { inclusive = true }
@@ -220,6 +234,9 @@ fun CycleTrackApp() {
                     },
                     authViewModel = authViewModel
                 )
+            }
+            composable(Routes.PREGNANCY) {
+                PregnancyScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.CYCLE_SETTINGS) {
                 CycleSettingsScreen(onBack = { navController.popBackStack() })
@@ -231,8 +248,9 @@ fun CycleTrackApp() {
                 ContraceptiveScreen(
                     onBack = { navController.popBackStack() },
                     onNavigateToAddMethod = { mode -> navController.navigate(Routes.addContraceptiveMethod(mode)) },
-                    onNavigateToLogging = {
-                        navController.navigate(Routes.LOGGING) {
+                    onNavigateToLogging = { section ->
+                        val route = section?.let { Routes.loggingSection(it) } ?: Routes.LOGGING
+                        navController.navigate(route) {
                             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
