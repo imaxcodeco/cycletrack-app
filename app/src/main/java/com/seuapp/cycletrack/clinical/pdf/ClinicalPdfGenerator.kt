@@ -162,7 +162,7 @@ class ClinicalPdfGenerator @Inject constructor(
             }.joinToString(", ")
             val head = buildString {
                 append(ClinicalReportFormatter.formatDate(c.date, locale))
-                if (reasons.isNotBlank()) append(" — $reasons")
+                if (reasons.isNotBlank()) append(" | $reasons")
             }
             doc.add(Paragraph(head).setFontSize(10f).setBold())
             c.note?.let { doc.add(Paragraph("“$it”").setFontSize(10f).setItalic()) }
