@@ -40,7 +40,7 @@ val contentSections: List<ContentSection> = listOf(
                 id = "ciclo_hormonios",
                 section = "Entendendo seu ciclo",
                 title = "Hormônios: os mensageiros do seu ciclo",
-                summary = "Estrogênio, progesterona, LH e FSH — o papel de cada um.",
+                summary = "Estrogênio, progesterona, LH e FSH: o papel de cada um.",
                 body = listOf(
                     "Quatro hormônios principais comandam o ciclo menstrual: estrogênio, progesterona, hormônio luteinizante (LH) e hormônio folículo-estimulante (FSH).",
                     "O FSH estimula o crescimento dos folículos ovarianos. O estrogênio prepara o endométrio e desencadeia o pico de LH, que causa a ovulação.",
@@ -76,7 +76,7 @@ val contentSections: List<ContentSection> = listOf(
                 body = listOf(
                     "Cólicas leves a moderadas nos primeiros dias da menstruação são causadas pelas contrações do útero e são consideradas normais.",
                     "Compressas quentes, exercícios leves e anti-inflamatórios de venda livre costumam aliviar o desconforto.",
-                    "Dor intensa que interfere nas atividades diárias, piora com o tempo ou vem acompanhada de sangramento muito forte pode ser sinal de endometriose ou outras condições — procure avaliação médica."
+                    "Dor intensa que interfere nas atividades diárias, piora com o tempo ou vem acompanhada de sangramento muito forte pode ser sinal de endometriose ou outras condições, por isso vale procurar avaliação médica."
                 ),
                 reviewerName = "Dra. Camila Nogueira",
                 reviewerCredential = "Ginecologista, 12 anos de experiência clínica"
@@ -105,7 +105,7 @@ val contentSections: List<ContentSection> = listOf(
                 title = "Janela fértil: como identificar seus dias mais férteis",
                 summary = "O óvulo vive até 24h, mas o espermatozoide pode sobreviver dias.",
                 body = listOf(
-                    "A janela fértil é o período em que a chance de engravidar é maior — geralmente os 5 dias antes da ovulação mais o próprio dia da ovulação.",
+                    "A janela fértil é o período em que a chance de engravidar é maior: geralmente os 5 dias antes da ovulação mais o próprio dia da ovulação.",
                     "Isso acontece porque o espermatozoide pode sobreviver no corpo por até 5 dias, enquanto o óvulo liberado vive apenas cerca de 24 horas.",
                     "Sinais como muco cervical transparente e elástico, leve aumento da temperatura basal e dor leve em um dos lados do abdômen podem indicar a ovulação."
                 ),
@@ -120,7 +120,7 @@ val contentSections: List<ContentSection> = listOf(
                 body = listOf(
                     "Os testes de ovulação detectam o aumento do hormônio luteinizante (LH), que dispara cerca de 24 a 36 horas antes da ovulação.",
                     "O ideal é começar a testar alguns dias antes da data estimada de ovulação, sempre no mesmo horário do dia, evitando urina muito diluída.",
-                    "Um resultado positivo indica que a ovulação deve ocorrer nas próximas 24 a 36 horas — o melhor momento para tentar engravidar."
+                    "Um resultado positivo indica que a ovulação deve ocorrer nas próximas 24 a 36 horas, o melhor momento para tentar engravidar."
                 ),
                 reviewerName = "Dr. Felipe Andrade",
                 reviewerCredential = "Endocrinologista, especialista em saúde hormonal"
@@ -160,7 +160,7 @@ val contentSections: List<ContentSection> = listOf(
                 id = "faq_fluxo_cores",
                 section = "Perguntas frequentes",
                 title = "O que as cores do fluxo menstrual significam?",
-                summary = "Do vermelho vivo ao marrom escuro — o que é normal.",
+                summary = "Do vermelho vivo ao marrom escuro: o que é normal.",
                 body = listOf(
                     "Vermelho vivo costuma indicar fluxo mais rápido, comum no início da menstruação. Vermelho escuro ou marrom geralmente é sangue mais antigo, comum no fim do período.",
                     "Rosa claro pode aparecer quando o fluxo se mistura com o muco cervical, especialmente em fluxos mais leves.",
@@ -177,7 +177,7 @@ val contentSections: List<ContentSection> = listOf(
                 body = listOf(
                     "A maioria dos anticoncepcionais hormonais impede a ovulação, tornando o 'ciclo' resultante um sangramento de privação hormonal, não uma menstruação verdadeira.",
                     "Por isso, os sintomas de TPM costumam ser mais leves e previsíveis em quem usa métodos hormonais combinados.",
-                    "Ao parar de usar, pode levar algumas semanas ou meses até o ciclo natural se restabelecer — isso varia de pessoa para pessoa."
+                    "Ao parar de usar, pode levar algumas semanas ou meses até o ciclo natural se restabelecer, e isso varia de pessoa para pessoa."
                 ),
                 reviewerName = "Dr. Felipe Andrade",
                 reviewerCredential = "Endocrinologista, especialista em saúde hormonal"

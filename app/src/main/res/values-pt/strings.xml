@@ -190,7 +190,7 @@
     <string name="condition_regular_subtitle">Acompanhamento padrão do ciclo</string>
     <string name="condition_endo_title">Endometriose / Adenomiose</string>
     <string name="condition_endo_subtitle">Foco em dor pélvica e impacto na rotina</string>
-    <string name="condition_pcos_title">SOP – Ovários Policísticos</string>
+    <string name="condition_pcos_title">SOP (Ovários Policísticos)</string>
     <string name="condition_pcos_subtitle">Foco em ciclos irregulares e sinais hormonais</string>
     <string name="condition_pmdd_title">TDPM / TPM severa</string>
     <string name="condition_pmdd_subtitle">Foco em saúde mental e humor pré-menstrual</string>
@@ -499,7 +499,7 @@
     <string name="contraceptive_form_last_application_date_label">Data da última aplicação (opcional)</string>
     <string name="contraceptive_form_interval_days_label">Intervalo entre aplicações (dias)</string>
     <string name="contraceptive_form_save_button">Salvar</string>
-    <string name="contraceptive_form_safety_disclaimer">Este registro não substitui orientação médica. O CycleTrack não faz diagnóstico, não garante eficácia contraceptiva e não recomenda iniciar, interromper ou trocar métodos — converse com seu médico para qualquer uma dessas decisões.</string>
+    <string name="contraceptive_form_safety_disclaimer">Este registro não substitui orientação médica. O CycleTrack não faz diagnóstico, não garante eficácia contraceptiva e não recomenda iniciar, interromper ou trocar métodos. Converse com seu médico para qualquer uma dessas decisões.</string>
 
     <!-- Métodos contraceptivos: integração com o Registro Diário -->
     <string name="logging_section_contraceptive_title">Método contraceptivo</string>
@@ -514,7 +514,7 @@
     <string name="pregnancy_form_subtitle">Informe a data da sua última menstruação (DUM). Vamos sugerir uma data provável de parto que você pode editar.</string>
     <string name="pregnancy_lmp_label">Última menstruação</string>
     <string name="pregnancy_due_date_label">Data provável do parto</string>
-    <string name="pregnancy_due_date_hint">A data provável do parto é só uma estimativa — edite se tiver uma data de ultrassom.</string>
+    <string name="pregnancy_due_date_hint">A data provável do parto é só uma estimativa. Edite se tiver uma data de ultrassom.</string>
     <string name="pregnancy_form_save">Salvar</string>
     <string name="pregnancy_week_label">Semana %1$d, dia %2$d</string>
     <string name="pregnancy_due_date_value">Data provável do parto: %1$s</string>

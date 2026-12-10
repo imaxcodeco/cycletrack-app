@@ -190,7 +190,7 @@
     <string name="condition_regular_subtitle">Standard cycle tracking</string>
     <string name="condition_endo_title">Endometriosis / Adenomyosis</string>
     <string name="condition_endo_subtitle">Focus on pelvic pain and impact on daily routine</string>
-    <string name="condition_pcos_title">PCOS – Polycystic Ovary Syndrome</string>
+    <string name="condition_pcos_title">PCOS (Polycystic Ovary Syndrome)</string>
     <string name="condition_pcos_subtitle">Focus on irregular cycles and hormonal signs</string>
     <string name="condition_pmdd_title">PMDD / Severe PMS</string>
     <string name="condition_pmdd_subtitle">Focus on mental health and premenstrual mood</string>
@@ -499,7 +499,7 @@
     <string name="contraceptive_form_last_application_date_label">Last application date (optional)</string>
     <string name="contraceptive_form_interval_days_label">Interval between applications (days)</string>
     <string name="contraceptive_form_save_button">Save</string>
-    <string name="contraceptive_form_safety_disclaimer">This record does not replace medical guidance. CycleTrack does not diagnose, does not guarantee contraceptive efficacy, and does not recommend starting, stopping, or switching methods — talk to your doctor for any of these decisions.</string>
+    <string name="contraceptive_form_safety_disclaimer">This record does not replace medical guidance. CycleTrack does not diagnose, does not guarantee contraceptive efficacy, and does not recommend starting, stopping, or switching methods. Talk to your doctor for any of these decisions.</string>
 
     <!-- Contraceptive methods: Daily logging integration -->
     <string name="logging_section_contraceptive_title">Contraceptive method</string>
@@ -514,7 +514,7 @@
     <string name="pregnancy_form_subtitle">Enter the date of your last period (LMP). We\'ll suggest a due date you can edit.</string>
     <string name="pregnancy_lmp_label">Last menstrual period</string>
     <string name="pregnancy_due_date_label">Due date</string>
-    <string name="pregnancy_due_date_hint">The due date is just an estimate — edit it if you have one from an ultrasound.</string>
+    <string name="pregnancy_due_date_hint">The due date is just an estimate. Edit it if you have one from an ultrasound.</string>
     <string name="pregnancy_form_save">Save</string>
     <string name="pregnancy_week_label">Week %1$d, day %2$d</string>
     <string name="pregnancy_due_date_value">Due date: %1$s</string>

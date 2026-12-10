@@ -51,7 +51,7 @@ object ClinicalReportFormatter {
         append(medication.name)
         if (medication.dosage.isNotBlank()) append(" (${medication.dosage})")
         medication.startDate?.let {
-            append(if (locale == AppLocale.PT) " — desde ${LocalizedDates.formatShort(it, locale)}" else " — since ${LocalizedDates.formatShort(it, locale)}")
+            append(if (locale == AppLocale.PT) ", desde ${LocalizedDates.formatShort(it, locale)}" else ", since ${LocalizedDates.formatShort(it, locale)}")
         }
     }
 
@@ -198,7 +198,7 @@ object ClinicalReportFormatter {
         val end = method.endDate?.let { LocalizedDates.formatShort(it, locale) }
             ?: if (pt) "atual" else "current"
         val period = if (pt) "$start até $end" else "$start to $end"
-        return "$typeAndName — $period — ${contraceptiveStatusLabel(method.status, locale)}"
+        return "$typeAndName | $period | ${contraceptiveStatusLabel(method.status, locale)}"
     }
 
     /** Linha de um evento (data + tipo + descrição) para o PDF. */
@@ -208,7 +208,7 @@ object ClinicalReportFormatter {
         description: String,
         locale: AppLocale,
     ): String {
-        val head = "${formatDate(date, locale)} — ${contraceptiveEventTypeLabel(type, locale)}"
+        val head = "${formatDate(date, locale)} | ${contraceptiveEventTypeLabel(type, locale)}"
         return if (description.isNotBlank()) "$head: $description" else head
     }
 
