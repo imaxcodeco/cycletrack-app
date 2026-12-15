@@ -218,6 +218,7 @@
     <string name="insights_logged_days">Dias registrados</string>
     <string name="insights_logged_symptoms">Sintomas anotados</string>
     <string name="insights_insufficient_data">Dados insuficientes</string>
+    <string name="insights_load_error">Não foi possível carregar seus registros.</string>
     <string name="insights_regular">Regular</string>
     <string name="insights_irregular">Irregular</string>
     <string name="insights_regularity_subtitle">Classificação da variação dos seus ciclos</string>

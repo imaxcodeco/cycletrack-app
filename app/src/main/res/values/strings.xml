@@ -218,6 +218,7 @@
     <string name="insights_logged_days">Logged days</string>
     <string name="insights_logged_symptoms">Logged symptoms</string>
     <string name="insights_insufficient_data">Insufficient data</string>
+    <string name="insights_load_error">Could not load your records.</string>
     <string name="insights_regular">Regular</string>
     <string name="insights_irregular">Irregular</string>
     <string name="insights_regularity_subtitle">Classification of your cycle variation</string>
