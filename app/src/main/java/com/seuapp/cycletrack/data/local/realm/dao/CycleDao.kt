@@ -4,53 +4,57 @@ import com.seuapp.cycletrack.data.local.realm.entities.CycleRealm
 import io.realm.Realm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 class CycleDao @Inject constructor() {
 
-    private val realm: Realm
-        get() = Realm.getDefaultInstance()
-
     suspend fun getCycles(userId: String): List<CycleRealm> = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(CycleRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("deletedAt", 0L)
-                .sort("startDate", io.realm.Sort.DESCENDING)
-                .findAll()
-                .let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(CycleRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .sort("startDate", io.realm.Sort.DESCENDING)
+                    .findAll()
+                    .let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao listar os ciclos")
             emptyList()
         }
     }
 
     suspend fun getCycle(cycleId: String): CycleRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(CycleRealm::class.java)
-                .equalTo("id", cycleId)
-                .equalTo("deletedAt", 0L)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(CycleRealm::class.java)
+                    .equalTo("id", cycleId)
+                    .equalTo("deletedAt", 0L)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao ler o ciclo")
             null
         }
     }
 
     suspend fun getLatestCycle(userId: String): CycleRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(CycleRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("deletedAt", 0L)
-                .sort("startDate", io.realm.Sort.DESCENDING)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(CycleRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .sort("startDate", io.realm.Sort.DESCENDING)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao ler o ciclo mais recente")
             null
         }
     }
@@ -62,16 +66,18 @@ class CycleDao @Inject constructor() {
     /** Últimos [limit] ciclos (mais recente primeiro), usados para calcular médias de previsão. */
     suspend fun getRecentCycles(userId: String, limit: Int): List<CycleRealm> = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(CycleRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("deletedAt", 0L)
-                .sort("startDate", io.realm.Sort.DESCENDING)
-                .findAll()
-                .take(limit)
-                .let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(CycleRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .sort("startDate", io.realm.Sort.DESCENDING)
+                    .findAll()
+                    .take(limit)
+                    .let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao listar os ciclos recentes")
             emptyList()
         }
     }
@@ -86,59 +92,70 @@ class CycleDao @Inject constructor() {
 
     suspend fun upsertCycle(cycle: CycleRealm) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { it.insertOrUpdate(cycle) }
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx -> tx.insertOrUpdate(cycle) }
+            }
         } catch (e: Exception) {
-            // Falha silenciosa: persistencia local e best-effort
+            Timber.e(e, "Falha ao salvar o ciclo")
         }
     }
 
     suspend fun upsertCycles(cycles: List<CycleRealm>) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { it.insertOrUpdate(cycles) }
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx -> tx.insertOrUpdate(cycles) }
+            }
         } catch (e: Exception) {
-            // Falha silenciosa: persistencia local e best-effort
+            Timber.e(e, "Falha ao salvar os ciclos")
         }
     }
 
     /** Soft-delete: oculta o ciclo das consultas, mas o registro continua no Realm. */
     suspend fun deleteCycle(cycleId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction {
-                it.where(CycleRealm::class.java)
-                    .equalTo("id", cycleId)
-                    .findFirst()
-                    ?.deletedAt = System.currentTimeMillis()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(CycleRealm::class.java)
+                        .equalTo("id", cycleId)
+                        .findFirst()
+                        ?.deletedAt = System.currentTimeMillis()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa: persistencia local e best-effort
+            Timber.e(e, "Falha ao excluir o ciclo")
         }
     }
 
     /** Remove o registro definitivamente do Realm (usado na exclusão real de dados). */
     suspend fun hardDeleteCycle(cycleId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { tx ->
-                tx.where(CycleRealm::class.java)
-                    .equalTo("id", cycleId)
-                    .findFirst()
-                    ?.deleteFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(CycleRealm::class.java)
+                        .equalTo("id", cycleId)
+                        .findFirst()
+                        ?.deleteFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir definitivamente o ciclo")
         }
     }
 
     /** Remove definitivamente TODOS os ciclos da usuária (exclusão de conta/dados). */
     suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { tx ->
-                tx.where(CycleRealm::class.java)
-                    .equalTo("userId", userId)
-                    .findAll()
-                    .deleteAllFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(CycleRealm::class.java)
+                        .equalTo("userId", userId)
+                        .findAll()
+                        .deleteAllFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir definitivamente os ciclos (LGPD)")
+            throw e
         }
     }
 
@@ -146,14 +163,16 @@ class CycleDao @Inject constructor() {
 
     suspend fun getCycleCount(userId: String): Int = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(CycleRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("deletedAt", 0L)
-                .count()
-                .toInt()
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(CycleRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .count()
+                    .toInt()
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao contar os ciclos")
             0
         }
     }
