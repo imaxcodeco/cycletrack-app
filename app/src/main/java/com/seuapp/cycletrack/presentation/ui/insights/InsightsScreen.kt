@@ -18,12 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,13 +33,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seuapp.cycletrack.R
-import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalOptionLabels
-import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
-import com.seuapp.cycletrack.presentation.viewmodel.SymptomViewModel
+import com.seuapp.cycletrack.domain.usecase.clinical.GenericLogOptionLabels
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
+import com.seuapp.cycletrack.presentation.viewmodel.CycleRegularity
+import com.seuapp.cycletrack.presentation.viewmodel.InsightsViewModel
 import com.seuapp.cycletrack.util.AppLanguage
 import java.time.format.TextStyle
 
@@ -49,56 +51,16 @@ import java.time.format.TextStyle
  */
 @Composable
 fun InsightsScreen(
-    homeViewModel: HomeViewModel = hiltViewModel(),
-    symptomViewModel: SymptomViewModel = hiltViewModel()
+    viewModel: InsightsViewModel = hiltViewModel()
 ) {
     val colors = CycleTrackColors()
     val context = LocalContext.current
     val locale = AppLanguage.current(context)
     val javaLocale = AppLanguage.javaLocale(context)
-    val currentCycle by homeViewModel.currentCycle.collectAsStateWithLifecycle()
-    val recentCycles by homeViewModel.recentCycles.collectAsStateWithLifecycle()
-    val symptoms by symptomViewModel.symptoms.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Histórico real de ciclos (mais recente primeiro -> cronológico para exibição).
-    val realCycles = recentCycles.reversed()
-
-    val symptomCounts = remember(symptoms) {
-        symptoms
-            .groupingBy { it.name }
-            .eachCount()
-            .entries
-            .sortedByDescending { it.value }
-            .take(5)
-    }
-    val maxSymptomCount = symptomCounts.maxOfOrNull { it.value } ?: 1
-
-    // Médias calculadas sobre o histórico real; recai no ciclo atual / padrão clínico
-    // quando ainda não há dados suficientes.
-    val averageCycleLength = if (recentCycles.isNotEmpty()) {
-        recentCycles.map { it.cycleLength }.average().toInt()
-    } else {
-        currentCycle?.cycleLength ?: 28
-    }
-    val averagePeriodLength = if (recentCycles.isNotEmpty()) {
-        recentCycles.map { it.periodLength }.average().toInt()
-    } else {
-        currentCycle?.periodLength ?: 5
-    }
-    val loggedDays = symptoms.distinctBy { it.date }.size
-    val totalSymptoms = symptoms.size
-    val insufficientDataLabel = stringResource(R.string.insights_insufficient_data)
-    val regularLabel = stringResource(R.string.insights_regular)
-    val irregularLabel = stringResource(R.string.insights_irregular)
-    val cycleRegularity = remember(realCycles, insufficientDataLabel, regularLabel, irregularLabel) {
-        if (realCycles.size < 3) {
-            insufficientDataLabel
-        } else {
-            val lengths = realCycles.map { it.cycleLength }
-            val average = lengths.average()
-            val maxDeviation = lengths.maxOf { kotlin.math.abs(it - average) }
-            if (maxDeviation <= 4) regularLabel else irregularLabel
-        }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refresh()
     }
 
     LazyColumn(
@@ -124,18 +86,31 @@ fun InsightsScreen(
             )
         }
 
+        if (state.isLoading || !state.hasData) {
+            item {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    when {
+                        state.isLoading -> CircularProgressIndicator()
+                        state.error != null -> Text(stringResource(R.string.insights_load_error))
+                        else -> Text(stringResource(R.string.insights_insufficient_data))
+                    }
+                }
+            }
+            return@LazyColumn
+        }
+
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
                 MetricCard(
                     modifier = Modifier.weight(1f),
-                    value = "$averageCycleLength",
+                    value = state.averageCycleLength.toString(),
                     label = stringResource(R.string.insights_average_cycle),
                     suffix = stringResource(R.string.cycle_settings_unit_days),
                     tint = colors.primary
                 )
                 MetricCard(
                     modifier = Modifier.weight(1f),
-                    value = "$averagePeriodLength",
+                    value = state.averagePeriodLength.toString(),
                     label = stringResource(R.string.insights_average_period),
                     suffix = stringResource(R.string.cycle_settings_unit_days),
                     tint = colors.phaseMenstrual
@@ -147,14 +122,14 @@ fun InsightsScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
                 MetricCard(
                     modifier = Modifier.weight(1f),
-                    value = "$loggedDays",
+                    value = state.loggedDays.toString(),
                     label = stringResource(R.string.insights_logged_days),
                     suffix = "",
                     tint = colors.success
                 )
                 MetricCard(
                     modifier = Modifier.weight(1f),
-                    value = "$totalSymptoms",
+                    value = state.totalSymptoms.toString(),
                     label = stringResource(R.string.insights_logged_symptoms),
                     suffix = "",
                     tint = colors.secondary
@@ -184,7 +159,13 @@ fun InsightsScreen(
                     Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                     Column {
                         Text(
-                            text = cycleRegularity,
+                            text = stringResource(
+                                when (state.cycleRegularity) {
+                                    CycleRegularity.REGULAR -> R.string.insights_regular
+                                    CycleRegularity.IRREGULAR -> R.string.insights_irregular
+                                    CycleRegularity.INSUFFICIENT_DATA -> R.string.insights_insufficient_data
+                                }
+                            ),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.onPrimaryContainer
@@ -211,10 +192,10 @@ fun InsightsScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(CycleTrackDimens.spacingMd))
-                    CycleLengthChart(realCycles.map { it.cycleLength })
+                    CycleLengthChart(state.realCycles.map { it.cycleLength })
                     Spacer(Modifier.height(CycleTrackDimens.spacingXs))
                     Row(Modifier.fillMaxWidth()) {
-                        realCycles.forEach { cycle ->
+                        state.realCycles.forEach { cycle ->
                             Column(
                                 modifier = Modifier.weight(1f),
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -244,14 +225,16 @@ fun InsightsScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
-                    if (symptomCounts.isEmpty()) {
+                    if (state.topSymptoms.isEmpty()) {
                         Text(
                             text = stringResource(R.string.insights_no_symptoms),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        symptomCounts.forEach { entry ->
+                        state.topSymptoms.forEach { (name, count) ->
+                            val label = ClinicalOptionLabels.label(name, locale)
+                                .takeUnless { it == name } ?: GenericLogOptionLabels.label(name, locale)
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -259,7 +242,7 @@ fun InsightsScreen(
                                     .padding(vertical = 5.dp)
                             ) {
                                 Text(
-                                    text = ClinicalOptionLabels.label(entry.key, locale),
+                                    text = label,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.width(110.dp)
                                 )
@@ -271,14 +254,14 @@ fun InsightsScreen(
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(entry.value.toFloat() / maxSymptomCount)
+                                            .fillMaxWidth(count.toFloat() / state.maxSymptomCount)
                                             .height(10.dp)
                                             .background(colors.secondary, CircleShape)
                                     )
                                 }
                                 Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                                 Text(
-                                    text = "${entry.value}x",
+                                    text = "${count}x",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
