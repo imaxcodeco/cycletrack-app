@@ -21,6 +21,11 @@ data class Cycle(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 ) {
+    internal fun nextPeriodRange(): ClosedRange<LocalDate> {
+        val nextStart = startDate.plusDays(cycleLength.toLong())
+        return nextStart..nextStart.plusDays((periodLength - 1).toLong())
+    }
+
     companion object {
         const val SOURCE_MANUAL = "manual"
         const val SOURCE_PREDICTED = "predicted"
