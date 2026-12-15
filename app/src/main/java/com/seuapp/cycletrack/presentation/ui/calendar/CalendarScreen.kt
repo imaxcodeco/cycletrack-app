@@ -153,6 +153,8 @@ fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
     }
 }
 
+internal fun calendarOffset(first: LocalDate): Int = first.dayOfWeek.value % 7
+
 @Composable
 private fun MonthSection(
     month: YearMonth,
@@ -191,7 +193,7 @@ private fun MonthSection(
                 Spacer(Modifier.height(CycleTrackDimens.spacingXs))
 
                 val first = month.atDay(1)
-                val offset = (first.dayOfWeek.value - DayOfWeek.MONDAY.value + 7) % 7
+                val offset = calendarOffset(first)
                 val daysInMonth = month.lengthOfMonth()
                 val cells = offset + daysInMonth
                 val rows = (cells + 6) / 7
@@ -360,15 +362,11 @@ private fun buildCycleDays(
             result[ovulation] = DayKind.OVULATION
         }
     }
-    currentCycle?.let { cycle ->
-        if (cycle.endDate != null) {
-            val nextStart = cycle.endDate.plusDays(1)
-            val nextEnd = nextStart.plusDays((cycle.cycleLength - 1).toLong())
-            var predicted = nextStart
-            while (!predicted.isAfter(nextEnd)) {
-                if (result[predicted] == null) result[predicted] = DayKind.PREDICTED
-                predicted = predicted.plusDays(1)
-            }
+    currentCycle?.nextPeriodRange()?.let { range ->
+        var predicted = range.start
+        while (!predicted.isAfter(range.endInclusive)) {
+            if (result[predicted] == null) result[predicted] = DayKind.PREDICTED
+            predicted = predicted.plusDays(1)
         }
     }
     return result

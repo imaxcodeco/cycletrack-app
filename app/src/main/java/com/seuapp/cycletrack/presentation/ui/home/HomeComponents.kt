@@ -71,14 +71,11 @@ fun classifyWeek(today: LocalDate, cycle: Cycle?): Map<LocalDate, HomeDayKind> {
     if (cycle.ovulationDate != null) {
         result[cycle.ovulationDate] = HomeDayKind.OVULATION
     }
-    if (cycle.endDate != null) {
-        val nextStart = cycle.endDate.plusDays(1)
-        val nextEnd = nextStart.plusDays((cycle.cycleLength - 1).toLong())
-        var predicted = nextStart
-        while (!predicted.isAfter(nextEnd)) {
-            if (result[predicted] == null) result[predicted] = HomeDayKind.PREDICTED
-            predicted = predicted.plusDays(1)
-        }
+    val range = cycle.nextPeriodRange()
+    var predicted = range.start
+    while (!predicted.isAfter(range.endInclusive)) {
+        if (result[predicted] == null) result[predicted] = HomeDayKind.PREDICTED
+        predicted = predicted.plusDays(1)
     }
     return result
 }
