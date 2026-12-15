@@ -5,91 +5,102 @@ import io.realm.Realm
 import io.realm.Sort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 class PregnancyDao @Inject constructor() {
 
-    private val realm: Realm
-        get() = Realm.getDefaultInstance()
-
     /** Todas as gravidezes (histórico incluído), mais recente primeiro. */
     suspend fun getPregnancies(userId: String): List<PregnancyRealm> = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(PregnancyRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("deletedAt", 0L)
-                .sort("startDate", Sort.DESCENDING)
-                .findAll()
-                .let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(PregnancyRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .sort("startDate", Sort.DESCENDING)
+                    .findAll()
+                    .let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao listar as gestações")
             emptyList()
         }
     }
 
     suspend fun getActivePregnancy(userId: String): PregnancyRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(PregnancyRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("statusKey", "active")
-                .equalTo("deletedAt", 0L)
-                .sort("startDate", Sort.DESCENDING)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(PregnancyRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("statusKey", "active")
+                    .equalTo("deletedAt", 0L)
+                    .sort("startDate", Sort.DESCENDING)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao ler a gestação ativa")
             null
         }
     }
 
     suspend fun getPregnancy(pregnancyId: String): PregnancyRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(PregnancyRealm::class.java)
-                .equalTo("id", pregnancyId)
-                .equalTo("deletedAt", 0L)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(PregnancyRealm::class.java)
+                    .equalTo("id", pregnancyId)
+                    .equalTo("deletedAt", 0L)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao ler a gestação")
             null
         }
     }
 
     suspend fun upsertPregnancy(pregnancy: PregnancyRealm) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { it.insertOrUpdate(pregnancy) }
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx -> tx.insertOrUpdate(pregnancy) }
+            }
         } catch (e: Exception) {
-            // Falha silenciosa: persistência local e best-effort
+            Timber.e(e, "Falha ao salvar a gestação")
         }
     }
 
     suspend fun deletePregnancy(id: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction {
-                it.where(PregnancyRealm::class.java)
-                    .equalTo("id", id)
-                    .findFirst()
-                    ?.deletedAt = System.currentTimeMillis()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(PregnancyRealm::class.java)
+                        .equalTo("id", id)
+                        .findFirst()
+                        ?.deletedAt = System.currentTimeMillis()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir a gestação")
         }
     }
 
     /** Remove definitivamente todas as gravidezes da usuária (exclusão de conta/dados — LGPD). */
     suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { tx ->
-                tx.where(PregnancyRealm::class.java)
-                    .equalTo("userId", userId)
-                    .findAll()
-                    .deleteAllFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(PregnancyRealm::class.java)
+                        .equalTo("userId", userId)
+                        .findAll()
+                        .deleteAllFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir definitivamente as gestações (LGPD)")
+            throw e
         }
     }
 }

@@ -5,69 +5,77 @@ import io.realm.Realm
 import io.realm.Sort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 class PartnerDao @Inject constructor() {
 
-    private val realm: Realm
-        get() = Realm.getDefaultInstance()
-
     suspend fun getActivePartner(userId: String): PartnerRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(PartnerRealm::class.java)
-                .equalTo("userId", userId)
-                .sort("createdAt", Sort.DESCENDING)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(PartnerRealm::class.java)
+                    .equalTo("userId", userId)
+                    .sort("createdAt", Sort.DESCENDING)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao ler o parceiro ativo")
             null
         }
     }
 
     suspend fun getPartners(userId: String): List<PartnerRealm> = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(PartnerRealm::class.java)
-                .equalTo("userId", userId)
-                .sort("createdAt", Sort.DESCENDING)
-                .findAll()
-                .let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(PartnerRealm::class.java)
+                    .equalTo("userId", userId)
+                    .sort("createdAt", Sort.DESCENDING)
+                    .findAll()
+                    .let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao listar os parceiros")
             emptyList()
         }
     }
 
     suspend fun getPartner(partnerId: String): PartnerRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(PartnerRealm::class.java)
-                .equalTo("id", partnerId)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(PartnerRealm::class.java)
+                    .equalTo("id", partnerId)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao ler o parceiro")
             null
         }
     }
 
     suspend fun upsertPartner(partner: PartnerRealm) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { it.insertOrUpdate(partner) }
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx -> tx.insertOrUpdate(partner) }
+            }
         } catch (e: Exception) {
-            // Falha silenciosa: persistencia local e best-effort
+            Timber.e(e, "Falha ao salvar o parceiro")
         }
     }
 
     suspend fun deletePartner(partnerId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { r ->
-                r.where(PartnerRealm::class.java).equalTo("id", partnerId).findFirst()?.deleteFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(PartnerRealm::class.java).equalTo("id", partnerId).findFirst()?.deleteFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa: persistencia local e best-effort
+            Timber.e(e, "Falha ao excluir o parceiro")
         }
     }
 
@@ -76,14 +84,17 @@ class PartnerDao @Inject constructor() {
     /** Remove definitivamente todas as conexões de parceiro (exclusão de conta/dados — LGPD). */
     suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { tx ->
-                tx.where(PartnerRealm::class.java)
-                    .equalTo("userId", userId)
-                    .findAll()
-                    .deleteAllFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(PartnerRealm::class.java)
+                        .equalTo("userId", userId)
+                        .findAll()
+                        .deleteAllFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir definitivamente as conexões de parceiro (LGPD)")
+            throw e
         }
     }
 }

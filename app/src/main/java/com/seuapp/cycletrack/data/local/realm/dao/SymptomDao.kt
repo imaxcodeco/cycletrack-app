@@ -4,53 +4,57 @@ import com.seuapp.cycletrack.data.local.realm.entities.SymptomRealm
 import io.realm.Realm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 class SymptomDao @Inject constructor() {
 
-    private val realm: Realm
-        get() = Realm.getDefaultInstance()
-
     suspend fun getSymptoms(userId: String): List<SymptomRealm> = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(SymptomRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("deletedAt", 0L)
-                .sort("date", io.realm.Sort.DESCENDING)
-                .findAll()
-                .let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(SymptomRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .sort("date", io.realm.Sort.DESCENDING)
+                    .findAll()
+                    .let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao listar os sintomas")
             emptyList()
         }
     }
 
     suspend fun getSymptom(id: String): SymptomRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(SymptomRealm::class.java)
-                .equalTo("id", id)
-                .equalTo("deletedAt", 0L)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(SymptomRealm::class.java)
+                    .equalTo("id", id)
+                    .equalTo("deletedAt", 0L)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao ler o sintoma")
             null
         }
     }
 
     suspend fun getSymptomsForDate(userId: String, date: Long): List<SymptomRealm> = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(SymptomRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("date", date)
-                .equalTo("deletedAt", 0L)
-                .findAll()
-                .let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(SymptomRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("date", date)
+                    .equalTo("deletedAt", 0L)
+                    .findAll()
+                    .let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao listar os sintomas da data")
             emptyList()
         }
     }
@@ -58,72 +62,85 @@ class SymptomDao @Inject constructor() {
     suspend fun getSymptomsInRange(userId: String, startDate: Long, endDate: Long): List<SymptomRealm> =
         withContext(Dispatchers.IO) {
             try {
-                val r = realm
-                r.refresh()
-                r.where(SymptomRealm::class.java)
-                    .equalTo("userId", userId)
-                    .between("date", startDate, endDate)
-                    .equalTo("deletedAt", 0L)
-                    .findAll()
-                    .let { r.copyFromRealm(it) }
+                Realm.getDefaultInstance().use { r ->
+                    r.refresh()
+                    r.where(SymptomRealm::class.java)
+                        .equalTo("userId", userId)
+                        .between("date", startDate, endDate)
+                        .equalTo("deletedAt", 0L)
+                        .findAll()
+                        .let { r.copyFromRealm(it) }
+                }
             } catch (e: Exception) {
+                Timber.e(e, "Falha ao listar os sintomas do período")
                 emptyList()
             }
         }
 
     suspend fun upsertSymptom(symptom: SymptomRealm) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { it.insertOrUpdate(symptom) }
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx -> tx.insertOrUpdate(symptom) }
+            }
         } catch (e: Exception) {
-            // Falha silenciosa: persistencia local e best-effort
+            Timber.e(e, "Falha ao salvar o sintoma")
         }
     }
 
     suspend fun upsertSymptoms(symptoms: List<SymptomRealm>) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { it.insertOrUpdate(symptoms) }
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx -> tx.insertOrUpdate(symptoms) }
+            }
         } catch (e: Exception) {
-            // Falha silenciosa: persistencia local e best-effort
+            Timber.e(e, "Falha ao salvar os sintomas")
         }
     }
 
     suspend fun deleteSymptom(symptomId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { tx ->
-                tx.where(SymptomRealm::class.java)
-                    .equalTo("id", symptomId)
-                    .findFirst()
-                    ?.deleteFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(SymptomRealm::class.java)
+                        .equalTo("id", symptomId)
+                        .findFirst()
+                        ?.deleteFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir o sintoma")
         }
     }
 
     /** Remove definitivamente todos os sintomas da usuária (exclusão de conta/dados — LGPD). */
     suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { tx ->
-                tx.where(SymptomRealm::class.java)
-                    .equalTo("userId", userId)
-                    .findAll()
-                    .deleteAllFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(SymptomRealm::class.java)
+                        .equalTo("userId", userId)
+                        .findAll()
+                        .deleteAllFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir definitivamente os sintomas (LGPD)")
+            throw e
         }
     }
 
     suspend fun getSymptomCount(userId: String): Int = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(SymptomRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("deletedAt", 0L)
-                .count()
-                .toInt()
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(SymptomRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .count()
+                    .toInt()
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao contar os sintomas")
             0
         }
     }
@@ -131,15 +148,17 @@ class SymptomDao @Inject constructor() {
     suspend fun hasSymptomOnDate(userId: String, date: Long, symptomName: String): Boolean =
         withContext(Dispatchers.IO) {
             try {
-                val r = realm
-                r.refresh()
-                r.where(SymptomRealm::class.java)
-                    .equalTo("userId", userId)
-                    .equalTo("date", date)
-                    .equalTo("name", symptomName)
-                    .equalTo("deletedAt", 0L)
-                    .count() > 0
+                Realm.getDefaultInstance().use { r ->
+                    r.refresh()
+                    r.where(SymptomRealm::class.java)
+                        .equalTo("userId", userId)
+                        .equalTo("date", date)
+                        .equalTo("name", symptomName)
+                        .equalTo("deletedAt", 0L)
+                        .count() > 0
+                }
             } catch (e: Exception) {
+                Timber.e(e, "Falha ao verificar a presença do sintoma na data")
                 false
             }
         }

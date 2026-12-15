@@ -4,46 +4,50 @@ import com.seuapp.cycletrack.data.local.realm.entities.UserProfileRealm
 import io.realm.Realm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 class UserProfileDao @Inject constructor() {
 
-    private val realm: Realm
-        get() = Realm.getDefaultInstance()
-
     suspend fun getProfile(userId: String): UserProfileRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(UserProfileRealm::class.java)
-                .equalTo("id", userId)
-                .equalTo("deletedAt", 0L)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(UserProfileRealm::class.java)
+                    .equalTo("id", userId)
+                    .equalTo("deletedAt", 0L)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao ler o perfil da usuária")
             null
         }
     }
 
     suspend fun getProfileByEmail(email: String): UserProfileRealm? = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(UserProfileRealm::class.java)
-                .equalTo("email", email)
-                .equalTo("deletedAt", 0L)
-                .findFirst()
-                ?.let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(UserProfileRealm::class.java)
+                    .equalTo("email", email)
+                    .equalTo("deletedAt", 0L)
+                    .findFirst()
+                    ?.let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao buscar o perfil por e-mail")
             null
         }
     }
 
     suspend fun upsertProfile(profile: UserProfileRealm) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { it.insertOrUpdate(profile) }
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx -> tx.insertOrUpdate(profile) }
+            }
         } catch (e: Exception) {
-            // Falha silenciosa: persistencia local e best-effort
+            Timber.e(e, "Falha ao salvar o perfil da usuária")
         }
     }
 
@@ -54,27 +58,32 @@ class UserProfileDao @Inject constructor() {
 
     suspend fun deleteProfile(userId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction {
-                it.where(UserProfileRealm::class.java)
-                    .equalTo("id", userId)
-                    .findFirst()
-                    ?.deletedAt = System.currentTimeMillis()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(UserProfileRealm::class.java)
+                        .equalTo("id", userId)
+                        .findFirst()
+                        ?.deletedAt = System.currentTimeMillis()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir o perfil da usuária")
         }
     }
 
     suspend fun hardDeleteProfile(userId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction {
-                it.where(UserProfileRealm::class.java)
-                    .equalTo("id", userId)
-                    .findFirst()
-                    ?.deleteFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(UserProfileRealm::class.java)
+                        .equalTo("id", userId)
+                        .findFirst()
+                        ?.deleteFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir definitivamente o perfil da usuária (LGPD)")
+            throw e
         }
     }
 

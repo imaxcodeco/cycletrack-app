@@ -5,60 +5,67 @@ import io.realm.Realm
 import io.realm.Sort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 class ContraceptiveEventDao @Inject constructor() {
 
-    private val realm: Realm
-        get() = Realm.getDefaultInstance()
-
     suspend fun getEvents(userId: String): List<ContraceptiveEventRealm> = withContext(Dispatchers.IO) {
         try {
-            val r = realm
-            r.refresh()
-            r.where(ContraceptiveEventRealm::class.java)
-                .equalTo("userId", userId)
-                .equalTo("deletedAt", 0L)
-                .sort("date", Sort.DESCENDING)
-                .findAll()
-                .let { r.copyFromRealm(it) }
+            Realm.getDefaultInstance().use { r ->
+                r.refresh()
+                r.where(ContraceptiveEventRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .sort("date", Sort.DESCENDING)
+                    .findAll()
+                    .let { r.copyFromRealm(it) }
+            }
         } catch (e: Exception) {
+            Timber.e(e, "Falha ao listar os eventos contraceptivos")
             emptyList()
         }
     }
 
     suspend fun upsertEvent(event: ContraceptiveEventRealm) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { it.insertOrUpdate(event) }
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx -> tx.insertOrUpdate(event) }
+            }
         } catch (e: Exception) {
-            // Falha silenciosa: persistência local e best-effort
+            Timber.e(e, "Falha ao salvar o evento contraceptivo")
         }
     }
 
     suspend fun deleteEvent(id: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction {
-                it.where(ContraceptiveEventRealm::class.java)
-                    .equalTo("id", id)
-                    .findFirst()
-                    ?.deletedAt = System.currentTimeMillis()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(ContraceptiveEventRealm::class.java)
+                        .equalTo("id", id)
+                        .findFirst()
+                        ?.deletedAt = System.currentTimeMillis()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir o evento contraceptivo")
         }
     }
 
     /** Remove definitivamente todos os eventos da usuária (exclusão de conta/dados — LGPD). */
     suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {
         try {
-            realm.executeTransaction { tx ->
-                tx.where(ContraceptiveEventRealm::class.java)
-                    .equalTo("userId", userId)
-                    .findAll()
-                    .deleteAllFromRealm()
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(ContraceptiveEventRealm::class.java)
+                        .equalTo("userId", userId)
+                        .findAll()
+                        .deleteAllFromRealm()
+                }
             }
         } catch (e: Exception) {
-            // Falha silenciosa
+            Timber.e(e, "Falha ao excluir definitivamente os eventos contraceptivos (LGPD)")
+            throw e
         }
     }
 }
