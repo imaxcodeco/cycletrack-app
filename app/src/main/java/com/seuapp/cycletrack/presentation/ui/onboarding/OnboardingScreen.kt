@@ -33,6 +33,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.presentation.viewmodel.OnboardingAnswers
 import com.seuapp.cycletrack.presentation.viewmodel.OnboardingViewModel
+import com.seuapp.cycletrack.presentation.viewmodel.applyAnswer
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -93,27 +94,19 @@ fun OnboardingScreen(
                 is OnboardingStep.Illustration -> FullIllustrationScreen(current) { goNext() }
 
                 is OnboardingStep.SingleChoice -> SingleChoiceScreen(current) { option ->
-                    if (current.resultKey == "goal") {
-                        goal = option.key
-                        answers = answers.copy(goal = option.key)
-                    }
+                    if (current.resultKey == "goal") goal = option.key
+                    answers = applyAnswer(answers, current.resultKey, option.key)
                     goNext()
                 }
 
                 is OnboardingStep.MultiChoiceGrid -> MultiChoiceGridScreen(current) { option ->
-                    if (current.resultKey == "goal") {
-                        goal = option.key
-                        answers = answers.copy(goal = option.key)
-                    }
+                    if (current.resultKey == "goal") goal = option.key
+                    answers = applyAnswer(answers, current.resultKey, option.key)
                     goNext()
                 }
 
                 is OnboardingStep.WheelPicker -> WheelPickerScreen(current) { value ->
-                    when (current.resultKey) {
-                        "birthYear" -> answers = answers.copy(birthYear = value.toIntOrNull())
-                        "cycleLength" -> answers = answers.copy(cycleLength = value.toIntOrNull() ?: 28)
-                        "periodLength" -> answers = answers.copy(periodLength = value.toIntOrNull() ?: 5)
-                    }
+                    answers = applyAnswer(answers, current.resultKey, value)
                     goNext()
                 }
 
