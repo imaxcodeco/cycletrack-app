@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +87,7 @@ fun PartnerScreen(
 
 @Composable
 private fun PartnerLandingContent(onBack: () -> Unit, onGenerateInvite: () -> Unit) {
+    val colors = CycleTrackColors()
     LazyColumn(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         item {
             Column(
@@ -95,20 +97,20 @@ private fun PartnerLandingContent(onBack: () -> Unit, onGenerateInvite: () -> Un
                     .padding(CycleTrackDimens.spacingMd)
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = colors.onBrandTealContainer)
                 }
                 Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                 Text(
                     text = stringResource(R.string.partner_title),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = colors.onBrandTealContainer
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.partner_landing_subtitle),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White
+                    color = colors.onBrandTealContainer
                 )
                 Spacer(Modifier.height(CycleTrackDimens.spacingMd))
                 listOf(
@@ -117,9 +119,9 @@ private fun PartnerLandingContent(onBack: () -> Unit, onGenerateInvite: () -> Un
                     stringResource(R.string.partner_landing_bullet_3),
                 ).forEach { line ->
                     Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 3.dp)) {
-                        Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.padding(top = 2.dp))
+                        Icon(Icons.Filled.Check, contentDescription = null, tint = colors.onBrandTealContainer, modifier = Modifier.padding(top = 2.dp))
                         Spacer(Modifier.width(CycleTrackDimens.spacingXs))
-                        Text(text = line, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                        Text(text = line, color = colors.onBrandTealContainer, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -162,7 +164,7 @@ private fun PartnerLandingContent(onBack: () -> Unit, onGenerateInvite: () -> Un
                     .padding(vertical = CycleTrackDimens.spacingMd),
                 contentAlignment = Alignment.Center
             ) {
-                Text(stringResource(R.string.partner_link_account), color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.partner_link_account), color = colors.onBrandTealContainer, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -175,6 +177,7 @@ private fun PartnerInviteContent(
     onSimulateAccept: (String) -> Unit,
     onCancelInvite: () -> Unit
 ) {
+    val colors = CycleTrackColors()
     var partnerName by remember { mutableStateOf("") }
 
     LazyColumn(
@@ -241,17 +244,18 @@ private fun PartnerInviteContent(
                     .padding(vertical = CycleTrackDimens.spacingMd),
                 contentAlignment = Alignment.Center
             ) {
-                Text(stringResource(R.string.partner_invite_simulate_accept), color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.partner_invite_simulate_accept), color = colors.onBrandTealContainer, fontWeight = FontWeight.SemiBold)
             }
         }
 
         item {
-            Text(
-                text = stringResource(R.string.partner_invite_cancel),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.clickable(onClick = onCancelInvite)
-            )
+            TextButton(onClick = onCancelInvite) {
+                Text(
+                    text = stringResource(R.string.partner_invite_cancel),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
         }
     }
 }
@@ -263,6 +267,7 @@ private fun PartnerConnectedContent(
     onBack: () -> Unit,
     onDisconnect: () -> Unit
 ) {
+    val colors = CycleTrackColors()
     val locale = AppLanguage.current(LocalContext.current)
     val dayOfCycle by homeViewModel.dayOfCycle.collectAsStateWithLifecycle()
     val nextPeriod by homeViewModel.nextPeriod.collectAsStateWithLifecycle()
@@ -297,13 +302,13 @@ private fun PartnerConnectedContent(
                 colors = CardDefaults.cardColors(containerColor = partnerTeal)
             ) {
                 Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
-                    Text(stringResource(R.string.partner_connected_sees_now), color = Color.White, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.partner_connected_sees_now), color = colors.onBrandTealContainer, style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
-                    PreviewLine(stringResource(R.string.partner_preview_cycle_day), "$dayOfCycle", color = Color.White)
+                    PreviewLine(stringResource(R.string.partner_preview_cycle_day), "$dayOfCycle", color = colors.onBrandTealContainer)
                     PreviewLine(
                         stringResource(R.string.cycle_settings_next_period),
                         nextPeriod?.let { LocalizedDates.formatLong(it, locale) } ?: "-",
-                        color = Color.White,
+                        color = colors.onBrandTealContainer,
                     )
                     PreviewLine(
                         stringResource(R.string.cycle_settings_fertile_window),
@@ -313,19 +318,20 @@ private fun PartnerConnectedContent(
                         } else {
                             "-"
                         },
-                        color = Color.White
+                        color = colors.onBrandTealContainer
                     )
                 }
             }
         }
 
         item {
-            Text(
-                text = stringResource(R.string.partner_disconnect),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.clickable(onClick = onDisconnect)
-            )
+            TextButton(onClick = onDisconnect) {
+                Text(
+                    text = stringResource(R.string.partner_disconnect),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
         }
     }
 }
@@ -338,7 +344,13 @@ private fun PreviewLine(label: String, value: String, color: Color = CycleTrackC
             .padding(vertical = 3.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium, color = color)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = color,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(CycleTrackDimens.spacingSm))
         Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = color)
     }
 }

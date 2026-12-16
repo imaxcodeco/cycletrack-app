@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Science
@@ -172,8 +174,8 @@ fun QuickActionsRow(onAction: (LoggingSection?) -> Unit) {
                     Icon(
                         action.icon,
                         contentDescription = action.label,
-                        tint = if (action.highlighted) Color.White else colors.onSurface,
-                        modifier = Modifier.size(22.dp)
+                        tint = if (action.highlighted) colors.onPrimary else colors.onSurface,
+                        modifier = Modifier.size(CycleTrackDimens.iconMd)
                     )
                 }
                 Spacer(Modifier.height(CycleTrackDimens.spacingXs))
@@ -240,8 +242,14 @@ fun EmptyCycleDataCard(cycleCount: Int, onRegisterPastCycles: () -> Unit) {
 
 @Composable
 private fun ChecklistLine(text: String, tint: Color) {
-    Row {
-        Text("✓ ", color = tint, fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            Icons.Filled.Check,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(CycleTrackDimens.iconXs)
+        )
+        Spacer(Modifier.width(CycleTrackDimens.spacingXs))
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }

@@ -20,8 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Brightness5
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Spa
@@ -30,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -242,11 +243,21 @@ fun HomeScreen(
                             color = colors.onPrimaryContainer
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = cyclePhaseLabel(cyclePhase),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = phaseColor
-                        )
+                        Surface(
+                            color = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                            shape = RoundedCornerShape(CycleTrackDimens.radiusFull)
+                        ) {
+                            Text(
+                                text = cyclePhaseLabel(cyclePhase),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.onPrimaryContainer,
+                                modifier = Modifier.padding(
+                                    horizontal = CycleTrackDimens.spacingSm,
+                                    vertical = CycleTrackDimens.spacingXxs
+                                )
+                            )
+                        }
                         Spacer(Modifier.height(CycleTrackDimens.spacingXs))
                         Text(
                             text = stringResource(
@@ -318,7 +329,7 @@ fun HomeScreen(
                     modifier = Modifier.padding(CycleTrackDimens.spacingMd),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = colors.primary)
+                    Icon(Icons.Filled.Description, contentDescription = null, tint = colors.primary)
                     Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -378,7 +389,7 @@ fun HomeScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
                 InfoTile(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Filled.EmojiEvents,
+                    icon = Icons.Filled.Brightness5,
                     title = stringResource(R.string.home_ovulation_tile_title),
                     value = ovulationDate?.let { LocalizedDates.formatMonthDay(it, locale) } ?: "—",
                     tint = colors.tertiary
@@ -415,7 +426,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.EmojiEvents,
+                        imageVector = Icons.Filled.Brightness5,
                         contentDescription = null,
                         tint = colors.primary
                     )
@@ -490,6 +501,7 @@ fun HomeScreen(
 
 @Composable
 private fun CycleRing(day: Int, progress: Float, phaseColor: Color) {
+    val colors = CycleTrackColors()
     Box(
         modifier = Modifier.size(104.dp),
         contentAlignment = Alignment.Center
@@ -499,7 +511,7 @@ private fun CycleRing(day: Int, progress: Float, phaseColor: Color) {
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(
-                color = Color.White.copy(alpha = 0.55f),
+                color = colors.onPrimaryContainer.copy(alpha = 0.18f),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -552,7 +564,7 @@ private fun InfoTile(
                     .background(tint.copy(alpha = 0.14f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(CycleTrackDimens.iconSm))
             }
             Spacer(Modifier.height(CycleTrackDimens.spacingSm))
             Text(text = title, style = MaterialTheme.typography.labelMedium)
