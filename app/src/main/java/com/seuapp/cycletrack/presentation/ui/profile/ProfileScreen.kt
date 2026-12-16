@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.presentation.ui.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,11 +24,16 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PregnantWoman
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -80,10 +86,10 @@ private fun goalStep(): OnboardingStep.MultiChoiceGrid = OnboardingStep.MultiCho
     title = stringResource(R.string.onboarding_goal_title),
     subtitle = stringResource(R.string.onboarding_goal_subtitle),
     options = listOf(
-        GridOption(GOAL_PERIOD, stringResource(R.string.onboarding_goal_period), R.drawable.goal_period),
-        GridOption(GOAL_PREGNANT, stringResource(R.string.onboarding_goal_pregnant), R.drawable.goal_body),
-        GridOption(GOAL_EXPECTING, stringResource(R.string.onboarding_goal_expecting), R.drawable.goal_pregnancy),
-        GridOption(GOAL_BODY, stringResource(R.string.onboarding_goal_body), R.drawable.goal_body)
+        GridOption(GOAL_PERIOD, stringResource(R.string.onboarding_goal_period), Icons.Filled.WaterDrop),
+        GridOption(GOAL_PREGNANT, stringResource(R.string.onboarding_goal_pregnant), Icons.Filled.Favorite),
+        GridOption(GOAL_EXPECTING, stringResource(R.string.onboarding_goal_expecting), Icons.Filled.PregnantWoman),
+        GridOption(GOAL_BODY, stringResource(R.string.onboarding_goal_body), Icons.Filled.Spa)
     ),
     resultKey = "goal"
 )
@@ -111,7 +117,6 @@ fun ProfileScreen(
     authViewModel: AuthViewModel = hiltViewModel(),
     exportViewModel: ExportViewModel = hiltViewModel()
 ) {
-    val colors = CycleTrackColors()
     val goalStep = goalStep()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     var showGoalSheet by remember { mutableStateOf(false) }
@@ -165,7 +170,8 @@ fun ProfileScreen(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .background(colors.primaryContainer, CircleShape),
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     androidx.compose.foundation.Image(
@@ -199,7 +205,7 @@ fun ProfileScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 ActionRow(
-                    icon = Icons.Filled.Favorite,
+                    icon = Icons.Filled.Flag,
                     title = goalLabel(profile?.goal ?: "", goalStep),
                     subtitle = stringResource(R.string.profile_goal_subtitle),
                     onClick = { showGoalSheet = true }
@@ -229,7 +235,7 @@ fun ProfileScreen(
                     )
                     Divider()
                     ActionRow(
-                        icon = Icons.Filled.Favorite,
+                        icon = Icons.Filled.HealthAndSafety,
                         title = stringResource(R.string.clinical_profile_title),
                         subtitle = stringResource(R.string.profile_clinical_profile_subtitle),
                         onClick = onNavigateToClinicalProfile
@@ -250,7 +256,7 @@ fun ProfileScreen(
                     )
                     Divider()
                     ActionRow(
-                        icon = Icons.Filled.Favorite,
+                        icon = Icons.Filled.PregnantWoman,
                         title = stringResource(R.string.profile_pregnancy_title),
                         subtitle = stringResource(R.string.profile_pregnancy_subtitle),
                         onClick = onNavigateToPregnancy
