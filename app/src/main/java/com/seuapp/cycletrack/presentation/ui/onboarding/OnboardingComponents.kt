@@ -23,6 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,14 +76,31 @@ fun FullIllustrationScreen(step: OnboardingStep.Illustration, onNext: () -> Unit
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(
-            painter = painterResource(id = step.image),
-            contentDescription = step.title,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp),
-            contentScale = ContentScale.Fit
-        )
+        if (step.image == null) {
+            Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.size(144.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(96.dp)
+                    )
+                }
+            }
+        } else {
+            Image(
+                painter = painterResource(id = step.image),
+                contentDescription = step.title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp),
+                contentScale = ContentScale.Fit
+            )
+        }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
             text = step.title,
@@ -99,8 +121,17 @@ fun FullIllustrationScreen(step: OnboardingStep.Illustration, onNext: () -> Unit
             Spacer(modifier = Modifier.height(20.dp))
             Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                 step.bullets.forEach { bullet ->
-                    Row(modifier = Modifier.padding(vertical = 4.dp)) {
-                        Text("✓ ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
                         Text(bullet, fontSize = 14.sp)
                     }
                 }
@@ -217,10 +248,11 @@ fun MultiChoiceGridScreen(step: OnboardingStep.MultiChoiceGrid, onSelect: (GridO
                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = option.icon),
+                        Icon(
+                            imageVector = option.icon,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             contentDescription = option.label,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -483,10 +515,11 @@ fun NotificationPrimingScreen(onNext: () -> Unit) {
                 .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(id = com.seuapp.cycletrack.R.drawable.onboarding_notification),
-                contentDescription = stringResource(R.string.onboarding_notification_content_description),
-                modifier = Modifier.size(56.dp)
+            Icon(
+                Icons.Filled.Notifications,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(48.dp)
             )
         }
         Spacer(modifier = Modifier.height(24.dp))

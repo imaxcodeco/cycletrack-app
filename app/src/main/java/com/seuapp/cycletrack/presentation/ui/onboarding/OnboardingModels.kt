@@ -2,6 +2,12 @@ package com.seuapp.cycletrack.presentation.ui.onboarding
 
 import android.content.Context
 import androidx.annotation.DrawableRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PregnantWoman
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.seuapp.cycletrack.R
 
 data class ChoiceOption(
@@ -13,12 +19,12 @@ data class ChoiceOption(
 data class GridOption(
     val key: String,
     val label: String,
-    @DrawableRes val icon: Int
+    val icon: ImageVector
 )
 
 sealed class OnboardingStep {
     data class Illustration(
-        @DrawableRes val image: Int,
+        @DrawableRes val image: Int?,
         val title: String,
         val subtitle: String,
         val buttonText: String,
@@ -96,10 +102,10 @@ fun introSteps(context: Context): List<OnboardingStep> {
             title = context.getString(R.string.onboarding_goal_title),
             subtitle = context.getString(R.string.onboarding_goal_subtitle),
             options = listOf(
-                GridOption(GOAL_PERIOD, context.getString(R.string.onboarding_goal_period), R.drawable.goal_period),
-                GridOption(GOAL_PREGNANT, context.getString(R.string.onboarding_goal_pregnant), R.drawable.goal_body),
-                GridOption(GOAL_EXPECTING, context.getString(R.string.onboarding_goal_expecting), R.drawable.goal_pregnancy),
-                GridOption(GOAL_BODY, context.getString(R.string.onboarding_goal_body), R.drawable.goal_body)
+                GridOption(GOAL_PERIOD, context.getString(R.string.onboarding_goal_period), Icons.Filled.WaterDrop),
+                GridOption(GOAL_PREGNANT, context.getString(R.string.onboarding_goal_pregnant), Icons.Filled.Favorite),
+                GridOption(GOAL_EXPECTING, context.getString(R.string.onboarding_goal_expecting), Icons.Filled.PregnantWoman),
+                GridOption(GOAL_BODY, context.getString(R.string.onboarding_goal_body), Icons.Filled.Spa)
             ),
             resultKey = "goal"
         ),
@@ -236,7 +242,7 @@ fun closingSteps(context: Context): List<OnboardingStep> {
         OnboardingStep.NotificationPriming,
         OnboardingStep.PercentLoading,
         OnboardingStep.Illustration(
-            image = R.drawable.icon_progress_complete,
+            image = null, // Usa o CheckCircle do tema.
             title = context.getString(R.string.onboarding_profile_ready_title),
             subtitle = context.getString(R.string.onboarding_profile_ready_subtitle),
             buttonText = advance,

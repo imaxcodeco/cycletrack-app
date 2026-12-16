@@ -383,7 +383,7 @@ private fun LockedHistoryRow(onUnlock: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.primary, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.primary, modifier = Modifier.size(CycleTrackDimens.iconXs))
                 Spacer(Modifier.width(CycleTrackDimens.spacingXs))
                 Text(stringResource(R.string.contraceptive_history_locked), style = MaterialTheme.typography.labelSmall, color = colors.primary)
             }

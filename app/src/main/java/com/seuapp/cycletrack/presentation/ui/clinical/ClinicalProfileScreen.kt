@@ -1,7 +1,7 @@
 package com.seuapp.cycletrack.presentation.ui.clinical
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -180,7 +179,7 @@ fun ClinicalProfileScreen(
                         Icon(
                             Icons.Filled.Delete,
                             contentDescription = stringResource(R.string.clinical_profile_remove_medication),
-                            tint = colors.phaseMenstrual,
+                            tint = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -239,13 +238,9 @@ private fun ConditionCard(
         colors = CardDefaults.cardColors(
             containerColor = if (selected) colors.primaryContainer else MaterialTheme.colorScheme.surface,
         ),
+        border = if (selected) BorderStroke(2.dp, colors.primary) else null,
         modifier = Modifier
             .fillMaxWidth()
-            .border(
-                width = if (selected) 2.dp else 0.dp,
-                color = if (selected) colors.primary else MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
-            )
             .clickable { onClick() },
     ) {
         Row(
@@ -254,15 +249,16 @@ private fun ConditionCard(
         ) {
             Checkbox(checked = selected, onCheckedChange = { onClick() })
             Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.SemiBold)
+                Text(
+                    title,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (selected) colors.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                )
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (selected) colors.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-            if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary)
             }
         }
     }
