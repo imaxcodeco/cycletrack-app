@@ -204,7 +204,8 @@ fun CycleTrackApp() {
                         }
                     },
                     onNavigateToReports = { navController.navigate(Routes.REPORTS) },
-                    onNavigateToContraceptive = { navController.navigate(Routes.CONTRACEPTIVE) }
+                    onNavigateToContraceptive = { navController.navigate(Routes.CONTRACEPTIVE) },
+                    onNavigateToPregnancy = { navController.navigate(Routes.PREGNANCY) },
                 )
             }
             composable(Routes.CALENDAR) { CalendarScreen() }

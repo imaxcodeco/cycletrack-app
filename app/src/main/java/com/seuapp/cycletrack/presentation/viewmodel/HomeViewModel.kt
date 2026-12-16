@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.model.Cycle
+import com.seuapp.cycletrack.domain.model.Pregnancy
 import com.seuapp.cycletrack.domain.repository.CycleRepository
+import com.seuapp.cycletrack.domain.repository.PregnancyRepository
 import com.seuapp.cycletrack.domain.usecase.CyclePhase
 import com.seuapp.cycletrack.domain.usecase.FertileWindow
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,8 +20,12 @@ import timber.log.Timber
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val cycleRepository: CycleRepository,
+    private val pregnancyRepository: PregnancyRepository,
     private val userSession: UserSession
 ) : ViewModel() {
+
+    private val _activePregnancy = MutableStateFlow<Pregnancy?>(null)
+    val activePregnancy = _activePregnancy.asStateFlow()
 
     private val _currentCycle = MutableStateFlow<Cycle?>(null)
     val currentCycle = _currentCycle.asStateFlow()
@@ -75,6 +81,14 @@ class HomeViewModel @Inject constructor(
 
             try {
                 val userId = userSession.currentUserId()
+                _activePregnancy.value = try {
+                    pregnancyRepository.getActivePregnancy(userId)
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to load active pregnancy")
+                    // Uma falha temporária não deve reativar previsões durante a gravidez.
+                    _activePregnancy.value?.takeIf { it.userId == userId }
+                }
+
                 val recentCycles = try {
                     cycleRepository.getRecentCycles(userId, CYCLES_FOR_AVERAGE)
                 } catch (e: Exception) {
