@@ -4,6 +4,7 @@ import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.model.Symptom
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalNote
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalReportInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,7 +14,7 @@ import java.time.LocalDate
 
 /**
  * Valida o ClinicalReportCalculator num cenário com ciclos irregulares e sintomas
- * condicionais (endometriose), cobrindo os 4 blocos do relatório.
+ * condicionais (endometriose).
  */
 class ClinicalReportCalculatorTest {
 
@@ -73,7 +74,7 @@ class ClinicalReportCalculatorTest {
             // Localização da dor em 2 dias
             symptom(LocalDate.of(2026, 1, 5), ClinicalCatalog.CAT_PAIN_LOCATION, "Pélvica"),
             symptom(LocalDate.of(2026, 1, 6), ClinicalCatalog.CAT_PAIN_LOCATION, "Pélvica"),
-            // Nota (crise por texto)
+            // Nota sem dor severa ou impacto registrado
             symptom(LocalDate.of(2026, 2, 20), ClinicalCatalog.CAT_NOTE, notes = "dor forte à noite"),
             // Fora do período (deve ser ignorado)
             symptom(LocalDate.of(2025, 12, 20), ClinicalCatalog.CAT_PAIN, value = 10.0),
@@ -124,16 +125,43 @@ class ClinicalReportCalculatorTest {
     }
 
     @Test
-    fun `crises incluem dor severa, pronto-socorro e notas`() {
+    fun `dor severa e pronto-socorro no mesmo dia contam como uma crise e a nota de outro dia fica separada`() {
         val r = ClinicalReportCalculator.build(buildInput())
-        assertEquals(2, r.crisisEvents.size)
-
-        val jan3 = r.crisisEvents.first { it.date == LocalDate.of(2026, 1, 3) }
+        val jan3 = r.crisisEvents.single()
+        assertEquals(LocalDate.of(2026, 1, 3), jan3.date)
         assertEquals(9, jan3.painScore)
         assertTrue(jan3.reasons.contains(ClinicalCatalog.IMPACT_ER))
+        assertNull(jan3.note)
+        assertEquals(ClinicalNote(LocalDate.of(2026, 2, 20), "dor forte à noite"), r.clinicalNotes.single())
+    }
 
-        val feb20 = r.crisisEvents.first { it.date == LocalDate.of(2026, 2, 20) }
-        assertEquals("dor forte à noite", feb20.note)
+    @Test
+    fun `nota sozinha fica nas notas do periodo sem gerar crise`() {
+        val text = "Hoje viajei e dormi melhor"
+        val symptoms = listOf(
+            symptom(periodStart, ClinicalCatalog.CAT_NOTE, notes = text),
+            symptom(periodEnd, ClinicalCatalog.CAT_NOTE, notes = "   "),
+            symptom(periodEnd.plusDays(1), ClinicalCatalog.CAT_NOTE, notes = "Fora do período"),
+        )
+        val r = ClinicalReportCalculator.build(buildInput().copy(symptoms = symptoms))
+
+        assertTrue(r.crisisEvents.isEmpty())
+        assertEquals(listOf(ClinicalNote(periodStart, text)), r.clinicalNotes)
+    }
+
+    @Test
+    fun `dor severa ou impacto de crise preservam a nota apenas na crise`() {
+        val symptoms = listOf(
+            symptom(periodStart, ClinicalCatalog.CAT_PAIN, value = ClinicalCatalog.PAIN_CRISIS.toDouble()),
+            symptom(periodStart, ClinicalCatalog.CAT_NOTE, notes = "Pela manhã"),
+            symptom(periodEnd, ClinicalCatalog.CAT_ROUTINE_IMPACT, ClinicalCatalog.IMPACT_MISSED),
+            symptom(periodEnd, ClinicalCatalog.CAT_NOTE, notes = "À tarde"),
+        )
+        val r = ClinicalReportCalculator.build(buildInput().copy(symptoms = symptoms))
+
+        assertEquals(listOf(periodStart, periodEnd), r.crisisEvents.map { it.date })
+        assertEquals(listOf("Pela manhã", "À tarde"), r.crisisEvents.map { it.note })
+        assertTrue(r.clinicalNotes.isEmpty())
     }
 
     @Test

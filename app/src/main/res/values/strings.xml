@@ -104,6 +104,9 @@
     <string name="reports_detail_card_title">Detailed document</string>
     <string name="reports_relevant_days">Relevant days (bleeding/pain): %1$d</string>
     <string name="reports_crisis_count">Severe crises logged: %1$d</string>
+    <string name="reports_crisis_title">Severe crisis history</string>
+    <string name="reports_crisis_empty">No severe crises logged in this period.</string>
+    <string name="reports_notes_title">Notes</string>
     <string name="reports_unlock_button">Unlock Full Medical Report (PDF)</string>
     <string name="reports_generate_pdf_button">Generate and share PDF</string>
     <string name="reports_export_csv_button">Export CSV</string>

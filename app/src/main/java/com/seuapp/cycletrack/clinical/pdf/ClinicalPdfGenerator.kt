@@ -12,6 +12,7 @@ import com.itextpdf.layout.element.Paragraph
 import com.itextpdf.layout.element.Table
 import com.itextpdf.layout.properties.TextAlignment
 import com.itextpdf.layout.properties.UnitValue
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalReport
 import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalReportFormatter
@@ -41,6 +42,7 @@ class ClinicalPdfGenerator @Inject constructor(
         addTimeline(doc, report, locale)
         addTopSymptoms(doc, report, locale)
         addCrisis(doc, report, locale)
+        addNotes(doc, report, locale)
         addContraceptiveSection(doc, report, locale)
         addFooter(doc, locale)
 
@@ -141,18 +143,9 @@ class ClinicalPdfGenerator @Inject constructor(
     }
 
     private fun addCrisis(doc: Document, report: ClinicalReport, locale: AppLocale) {
-        val pt = locale == AppLocale.PT
-        sectionTitle(doc, if (pt) "Histórico de crises graves e notas da paciente" else "Severe crisis history and patient notes")
+        sectionTitle(doc, context.getString(R.string.reports_crisis_title))
         if (report.crisisEvents.isEmpty()) {
-            doc.add(
-                Paragraph(
-                    if (pt) {
-                        "Nenhuma crise grave ou nota registrada no período."
-                    } else {
-                        "No severe crisis or notes logged in this period."
-                    },
-                ).setFontSize(10f),
-            )
+            doc.add(Paragraph(context.getString(R.string.reports_crisis_empty)).setFontSize(10f))
             return
         }
         report.crisisEvents.forEach { c ->
@@ -165,8 +158,22 @@ class ClinicalPdfGenerator @Inject constructor(
                 if (reasons.isNotBlank()) append(" | $reasons")
             }
             doc.add(Paragraph(head).setFontSize(10f).setBold())
-            c.note?.let { doc.add(Paragraph("“$it”").setFontSize(10f).setItalic()) }
+            c.note?.let { addNoteText(doc, it) }
         }
+    }
+
+    private fun addNotes(doc: Document, report: ClinicalReport, locale: AppLocale) {
+        if (report.clinicalNotes.isEmpty()) return
+
+        sectionTitle(doc, context.getString(R.string.reports_notes_title))
+        report.clinicalNotes.forEach { entry ->
+            doc.add(Paragraph(ClinicalReportFormatter.formatDate(entry.date, locale)).setFontSize(10f).setBold())
+            addNoteText(doc, entry.note)
+        }
+    }
+
+    private fun addNoteText(doc: Document, note: String) {
+        doc.add(Paragraph("“$note”").setFontSize(10f).setItalic())
     }
 
     private fun addContraceptiveSection(doc: Document, report: ClinicalReport, locale: AppLocale) {
