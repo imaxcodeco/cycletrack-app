@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -115,6 +117,7 @@ fun CycleSettingsScreen(onBack: () -> Unit = {}, viewModel: HomeViewModel = hilt
                 subtitle = stringResource(R.string.cycle_settings_length_subtitle),
             ) {
                 Stepper(
+                    label = stringResource(R.string.cycle_settings_length_title).lowercase(),
                     value = cycleLength,
                     unit = stringResource(R.string.cycle_settings_unit_days),
                     onDecrement = { cycleLength = (cycleLength - 1).coerceAtLeast(MIN_CYCLE_LENGTH) },
@@ -129,6 +132,7 @@ fun CycleSettingsScreen(onBack: () -> Unit = {}, viewModel: HomeViewModel = hilt
                 subtitle = stringResource(R.string.cycle_settings_period_subtitle),
             ) {
                 Stepper(
+                    label = stringResource(R.string.cycle_settings_period_title).lowercase(),
                     value = periodLength,
                     unit = stringResource(R.string.cycle_settings_unit_days),
                     onDecrement = { periodLength = (periodLength - 1).coerceAtLeast(MIN_PERIOD_LENGTH) },
@@ -209,32 +213,48 @@ private fun SettingsCard(title: String, subtitle: String, content: @Composable (
 }
 
 @Composable
-private fun Stepper(value: Int, unit: String, onDecrement: () -> Unit, onIncrement: () -> Unit) {
+private fun Stepper(
+    label: String,
+    value: Int,
+    unit: String,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit,
+) {
     val colors = CycleTrackColors()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingMd)) {
-        StepperButton(icon = Icons.Filled.Remove, onClick = onDecrement)
+        StepperButton(
+            icon = Icons.Filled.Remove,
+            contentDescription = stringResource(R.string.cycle_settings_decrease, label),
+            onClick = onDecrement,
+        )
         Text(
             text = "$value $unit",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
             color = colors.primary
         )
-        StepperButton(icon = Icons.Filled.Add, onClick = onIncrement)
+        StepperButton(
+            icon = Icons.Filled.Add,
+            contentDescription = stringResource(R.string.cycle_settings_increase, label),
+            onClick = onIncrement,
+        )
     }
 }
 
 @Composable
-private fun StepperButton(icon: ImageVector, onClick: () -> Unit) {
+private fun StepperButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
     val colors = CycleTrackColors()
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .background(colors.surfaceVariant, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = colors.primary)
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(colors.surfaceVariant, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = contentDescription, tint = colors.primary)
+        }
     }
 }
 
@@ -247,7 +267,13 @@ private fun PreviewRow(label: String, value: String?) {
             .padding(vertical = 3.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onPrimaryContainer
+        )
+        Spacer(Modifier.width(CycleTrackDimens.spacingSm))
         Text(
             text = value ?: "-",
             style = MaterialTheme.typography.bodyMedium,

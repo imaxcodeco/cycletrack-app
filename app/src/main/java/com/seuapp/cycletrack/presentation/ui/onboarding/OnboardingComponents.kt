@@ -235,7 +235,6 @@ fun MultiChoiceGridScreen(step: OnboardingStep.MultiChoiceGrid, onSelect: (GridO
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(1f)
                         .clickable { onSelect(option) }
                         .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
                         .padding(16.dp),
@@ -306,73 +305,75 @@ fun PeriodCalendarScreen(
     var selectedStart by remember { mutableStateOf(today.minusDays(3)) }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
-        Text(step.title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(modifier = Modifier.height(16.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+        ) {
+            Text(step.title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(modifier = Modifier.height(16.dp))
 
-        val javaLocale = AppLanguage.javaLocale(LocalContext.current)
-        Row(modifier = Modifier.fillMaxWidth()) {
-            val sunday = DayOfWeek.SUNDAY
-            (0..6).map { sunday.plus(it.toLong()).getDisplayName(TextStyle.NARROW, javaLocale) }.forEach { label ->
-                Text(
-                    label,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-
-        val first = month.atDay(1)
-        val offset = (first.dayOfWeek.value - DayOfWeek.MONDAY.value + 1) % 7
-        val daysInMonth = month.lengthOfMonth()
-        val cells = offset + daysInMonth
-        val rows = (cells + 6) / 7
-
-        for (row in 0 until rows) {
+            val javaLocale = AppLanguage.javaLocale(LocalContext.current)
             Row(modifier = Modifier.fillMaxWidth()) {
-                for (col in 0 until 7) {
-                    val dayNumber = row * 7 + col - offset + 1
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f)
-                            .padding(3.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (dayNumber in 1..daysInMonth) {
-                            val date = month.atDay(dayNumber)
-                            val isPeriodDay = !date.isBefore(selectedStart) &&
-                                !date.isAfter(selectedStart.plusDays(4)) &&
-                                !date.isAfter(today)
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .background(
-                                        if (isPeriodDay) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        CircleShape
+                val sunday = DayOfWeek.SUNDAY
+                (0..6).map { sunday.plus(it.toLong()).getDisplayName(TextStyle.NARROW, javaLocale) }.forEach { label ->
+                    Text(
+                        label,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val first = month.atDay(1)
+            val offset = (first.dayOfWeek.value - DayOfWeek.MONDAY.value + 1) % 7
+            val daysInMonth = month.lengthOfMonth()
+            val cells = offset + daysInMonth
+            val rows = (cells + 6) / 7
+
+            for (row in 0 until rows) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    for (col in 0 until 7) {
+                        val dayNumber = row * 7 + col - offset + 1
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .padding(3.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (dayNumber in 1..daysInMonth) {
+                                val date = month.atDay(dayNumber)
+                                val isPeriodDay = !date.isBefore(selectedStart) &&
+                                    !date.isAfter(selectedStart.plusDays(4)) &&
+                                    !date.isAfter(today)
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .background(
+                                            if (isPeriodDay) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            CircleShape
+                                        )
+                                        .clickable(enabled = !date.isAfter(today)) {
+                                            selectedStart = date
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "$dayNumber",
+                                        color = if (isPeriodDay) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        fontSize = 14.sp
                                     )
-                                    .clickable(enabled = !date.isAfter(today)) {
-                                        selectedStart = date
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "$dayNumber",
-                                    color = if (isPeriodDay) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 14.sp
-                                )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-
-        Spacer(modifier = Modifier.weight(1f))
         Button(
             onClick = { onConfirm(selectedStart) },
             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -400,93 +401,95 @@ fun HeightWeightScreen(
     var selectedWeight by remember { mutableStateOf(60) }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
-        Text(step.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
-                .padding(4.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
         ) {
-            listOf(stringResource(R.string.onboarding_metric), stringResource(R.string.onboarding_imperial)).forEachIndexed { index, label ->
-                val selected = (index == 0) == useMetric
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { useMetric = index == 0 }
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                            RoundedCornerShape(20.dp)
-                        )
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(step.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                    .padding(4.dp)
+            ) {
+                listOf(stringResource(R.string.onboarding_metric), stringResource(R.string.onboarding_imperial)).forEachIndexed { index, label ->
+                    val selected = (index == 0) == useMetric
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { useMetric = index == 0 }
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                                RoundedCornerShape(20.dp)
+                            )
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
                 }
             }
-        }
-        Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.onboarding_height_cm), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Column {
-                        heightOptions.forEach { value ->
-                            val selected = value == selectedHeight
-                            Text(
-                                "$value",
-                                fontSize = if (selected) 20.sp else 15.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { selectedHeight = value }
-                                    .padding(vertical = 6.dp),
-                                textAlign = TextAlign.Center
-                            )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.onboarding_height_cm), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Column {
+                            heightOptions.forEach { value ->
+                                val selected = value == selectedHeight
+                                Text(
+                                    "$value",
+                                    fontSize = if (selected) 20.sp else 15.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedHeight = value }
+                                        .padding(vertical = 6.dp),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.onboarding_weight_kg), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Column {
+                            weightOptions.forEach { value ->
+                                val selected = value == selectedWeight
+                                Text(
+                                    "$value",
+                                    fontSize = if (selected) 20.sp else 15.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedWeight = value }
+                                        .padding(vertical = 6.dp),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.onboarding_weight_kg), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Column {
-                        weightOptions.forEach { value ->
-                            val selected = value == selectedWeight
-                            Text(
-                                "$value",
-                                fontSize = if (selected) 20.sp else 15.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { selectedWeight = value }
-                                    .padding(vertical = 6.dp),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            }
         }
-
-        Spacer(modifier = Modifier.weight(1f))
         Button(
             onClick = { onConfirm(selectedHeight, selectedWeight.toFloat()) },
             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -506,37 +509,41 @@ fun HeightWeightScreen(
 fun NotificationPrimingScreen(onNext: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(100.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                Icons.Filled.Notifications,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(48.dp)
+            Box(
+                modifier = Modifier
+                    .size(100.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Notifications,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                stringResource(R.string.onboarding_notification_priming_title),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
             )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.onboarding_notification_priming_subtitle),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(32.dp))
         }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            stringResource(R.string.onboarding_notification_priming_title),
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.onboarding_notification_priming_subtitle),
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(32.dp))
         Button(
             onClick = onNext,
             modifier = Modifier.fillMaxWidth().height(56.dp),

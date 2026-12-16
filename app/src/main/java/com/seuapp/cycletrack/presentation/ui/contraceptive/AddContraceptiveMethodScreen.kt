@@ -126,7 +126,10 @@ fun AddContraceptiveMethodScreen(
             Text(stringResource(R.string.contraceptive_form_type_label), style = MaterialTheme.typography.labelMedium)
         }
         item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+                verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+            ) {
                 ContraceptiveMethodType.entries.forEach { methodType ->
                     TypeChip(
                         label = stringResource(methodType.labelRes),

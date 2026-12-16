@@ -23,12 +23,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -222,6 +224,7 @@ fun LoggingScreen(
     viewModel: SymptomViewModel = hiltViewModel(),
     clinicalProfileViewModel: ClinicalProfileViewModel = hiltViewModel(),
     contraceptiveViewModel: ContraceptiveViewModel = hiltViewModel(),
+    onBack: (() -> Unit)? = null,
 ) {
     val colors = CycleTrackColors()
     val context = LocalContext.current
@@ -314,6 +317,13 @@ fun LoggingScreen(
         verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingMd)
     ) {
         item(key = "title") {
+            if (onBack != null) {
+                Row {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                    }
+                }
+            }
             Text(
                 text = stringResource(R.string.logging_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -450,7 +460,10 @@ fun LoggingScreen(
             if (method.type.isPill) {
                 item(key = "contraceptive_pill") {
                     SectionCard(title = stringResource(R.string.logging_section_contraceptive_title)) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+                            verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+                        ) {
                             LogChip(
                                 text = stringResource(R.string.logging_contraceptive_pill_taken),
                                 selected = isContraceptiveEventLogged(ContraceptiveEventType.PILL_TAKEN, selectedDate),
@@ -711,7 +724,10 @@ private fun EmotionalSymptomRow(
     Column(Modifier.padding(vertical = CycleTrackDimens.spacingXs)) {
         Text(text = name, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(CycleTrackDimens.spacingXs))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+            verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+        ) {
             intensities.forEach { (severity, label) ->
                 LogChip(
                     text = label,
