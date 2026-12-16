@@ -219,7 +219,7 @@ fun CycleTrackApp() {
                 arguments = listOf(navArgument("section") { type = NavType.StringType }),
             ) { backStackEntry ->
                 val section = LoggingSection.fromRouteValue(backStackEntry.arguments?.getString("section"))
-                LoggingScreen(initialSection = section)
+                LoggingScreen(initialSection = section, onBack = { navController.popBackStack() })
             }
             composable(Routes.INSIGHTS) { InsightsScreen() }
             composable(Routes.PROFILE) {

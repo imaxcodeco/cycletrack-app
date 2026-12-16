@@ -17,12 +17,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
@@ -282,7 +285,10 @@ private fun ActiveMethodCard(
 
 @Composable
 private fun QuickActionsRow(onLogSymptoms: () -> Unit, onLogBleeding: () -> Unit, onLogEvent: () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm),
+        verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+    ) {
         OutlinedButton(onClick = onLogSymptoms) { Text(stringResource(R.string.contraceptive_log_symptoms)) }
         OutlinedButton(onClick = onLogBleeding) { Text(stringResource(R.string.contraceptive_log_bleeding)) }
         OutlinedButton(onClick = onLogEvent) { Text(stringResource(R.string.contraceptive_log_event)) }
@@ -431,7 +437,12 @@ private fun ContraceptiveEventSheet(
     var notes by remember { mutableStateOf("") }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.padding(CycleTrackDimens.spacingMd)) {
+        Column(
+            modifier = Modifier
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(CycleTrackDimens.spacingMd)
+        ) {
             Text(
                 stringResource(R.string.contraceptive_event_sheet_title),
                 style = MaterialTheme.typography.titleMedium,
@@ -439,7 +450,10 @@ private fun ContraceptiveEventSheet(
             )
             Spacer(Modifier.height(CycleTrackDimens.spacingSm))
             Text(stringResource(R.string.contraceptive_event_type_label), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+                verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+            ) {
                 ContraceptiveEventType.entries.forEach { type ->
                     EventTypeChip(
                         label = stringResource(type.labelRes),

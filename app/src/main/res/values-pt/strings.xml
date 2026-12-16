@@ -153,6 +153,8 @@
 
     <!-- Ajustes de ciclo -->
     <string name="cycle_settings_title">Ciclo e ovulação</string>
+    <string name="cycle_settings_decrease">Diminuir %1$s</string>
+    <string name="cycle_settings_increase">Aumentar %1$s</string>
     <string name="cycle_settings_length_title">Duração média do ciclo</string>
     <string name="cycle_settings_length_subtitle">Número de dias entre menstruações</string>
     <string name="cycle_settings_period_title">Duração da menstruação</string>

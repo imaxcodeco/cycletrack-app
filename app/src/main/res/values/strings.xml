@@ -153,6 +153,8 @@
 
     <!-- Cycle settings -->
     <string name="cycle_settings_title">Cycle and ovulation</string>
+    <string name="cycle_settings_decrease">Decrease %1$s</string>
+    <string name="cycle_settings_increase">Increase %1$s</string>
     <string name="cycle_settings_length_title">Average cycle length</string>
     <string name="cycle_settings_length_subtitle">Number of days between periods</string>
     <string name="cycle_settings_period_title">Period length</string>

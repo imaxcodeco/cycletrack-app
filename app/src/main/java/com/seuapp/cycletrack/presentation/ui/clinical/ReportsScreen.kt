@@ -151,7 +151,10 @@ fun ReportsScreen(
         }
 
         item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+                verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs),
+            ) {
                 ReportPeriod.entries.forEach { p ->
                     // Grátis: só "Últimos 30 dias". Períodos maiores são Pro.
                     val locked = !isPro && p != ReportPeriod.LAST_30
