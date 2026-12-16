@@ -104,12 +104,17 @@ fun PregnancyScreen(
                 }
             } else {
                 item {
-                    ActivePregnancyCard(
-                        pregnancy = active,
-                        locale = locale,
-                        onEdit = { showForm = true },
-                        onEndClick = { showEndDialog = true },
-                    )
+                    ActivePregnancyCard(pregnancy = active, locale = locale) {
+                        Spacer(Modifier.height(CycleTrackDimens.spacingXs))
+                        Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
+                            OutlinedButton(onClick = { showForm = true }, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.pregnancy_edit_dates))
+                            }
+                            OutlinedButton(onClick = { showEndDialog = true }, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.pregnancy_end_button))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -209,11 +214,11 @@ private fun PregnancyForm(
 }
 
 @Composable
-private fun ActivePregnancyCard(
+internal fun ActivePregnancyCard(
     pregnancy: Pregnancy,
     locale: com.seuapp.cycletrack.domain.model.AppLocale,
-    onEdit: () -> Unit,
-    onEndClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit = {},
 ) {
     val colors = CycleTrackColors()
     val today = LocalDate.now()
@@ -222,6 +227,7 @@ private fun ActivePregnancyCard(
     val progress = PregnancyMath.progress(pregnancy.startDate, today)
 
     Card(
+        modifier = modifier,
         shape = RoundedCornerShape(CycleTrackDimens.radiusLg),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
@@ -246,15 +252,7 @@ private fun ActivePregnancyCard(
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Spacer(Modifier.height(CycleTrackDimens.spacingXs))
-            Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
-                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.pregnancy_edit_dates))
-                }
-                OutlinedButton(onClick = onEndClick, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.pregnancy_end_button))
-                }
-            }
+            actions()
         }
     }
 }

@@ -60,6 +60,7 @@ import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.presentation.viewmodel.ContraceptiveViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
 import com.seuapp.cycletrack.presentation.ui.logging.LoggingSection
+import com.seuapp.cycletrack.presentation.ui.pregnancy.ActivePregnancyCard
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.util.AppLanguage
@@ -89,14 +90,14 @@ private fun ovulationConfidenceLabel(cycleCount: Int): String =
     }
 
 /**
- * Tela inicial: mostra o dia do ciclo, a fase atual, a previsão do próximo
- * período e atalhos para os principais dados do ciclo.
+ * Tela inicial com o resumo da gravidez ativa ou do ciclo e atalhos rápidos.
  */
 @Composable
 fun HomeScreen(
     onNavigateToLogging: (LoggingSection?) -> Unit = {},
     onNavigateToReports: () -> Unit = {},
     onNavigateToContraceptive: () -> Unit = {},
+    onNavigateToPregnancy: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
     clinicalProfileViewModel: com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel = hiltViewModel(),
     contraceptiveViewModel: ContraceptiveViewModel = hiltViewModel(),
@@ -104,6 +105,7 @@ fun HomeScreen(
     val colors = CycleTrackColors()
     val locale = AppLanguage.current(LocalContext.current)
     val currentCycle by viewModel.currentCycle.collectAsStateWithLifecycle()
+    val activePregnancy = viewModel.activePregnancy.collectAsStateWithLifecycle().value
     val activeContraceptiveMethod by contraceptiveViewModel.activeMethod.collectAsStateWithLifecycle()
     val conditions by clinicalProfileViewModel.conditions.collectAsStateWithLifecycle()
     val irregularCycle by clinicalProfileViewModel.irregularCycle.collectAsStateWithLifecycle()
@@ -146,8 +148,7 @@ fun HomeScreen(
     val cycleLength = currentCycle?.cycleLength ?: 28
     val progress = (dayOfCycle.toFloat() / cycleLength).coerceIn(0f, 1f)
 
-    // Regra clínica: SOP, perimenopausa ou ciclo irregular suprimem o alerta de atraso.
-    val suppressLateAlert = irregularCycle ||
+    val suppressLateAlert = activePregnancy != null || irregularCycle ||
         com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition.PCOS in conditions ||
         com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition.PERIMENOPAUSE_MENOPAUSE in conditions
     val lateDays = nextPeriodDate?.let {
@@ -187,13 +188,22 @@ fun HomeScreen(
         item {
             WeeklyDateStrip(
                 today = today,
-                cycle = currentCycle,
+                cycle = if (activePregnancy == null) currentCycle else null,
                 selected = selectedDay,
                 onSelect = { selectedDay = it }
             )
         }
 
         item {
+            if (activePregnancy != null) {
+                ActivePregnancyCard(
+                    pregnancy = activePregnancy,
+                    locale = locale,
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onNavigateToPregnancy),
+                )
+                return@item
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -360,6 +370,9 @@ fun HomeScreen(
                 }
             }
         }
+
+        // Os itens restantes são previsões e incentivos ao registro de ciclos.
+        if (activePregnancy != null) return@LazyColumn
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
