@@ -25,7 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,8 +35,6 @@ import com.seuapp.cycletrack.presentation.viewmodel.OnboardingAnswers
 import com.seuapp.cycletrack.presentation.viewmodel.OnboardingViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.launch
-
-private val Rose = Color(0xFFE75480)
 
 @Composable
 fun OnboardingScreen(
@@ -69,7 +66,7 @@ fun OnboardingScreen(
         LinearProgressIndicator(
             progress = { (step + 1).toFloat() / totalSteps },
             modifier = Modifier.fillMaxWidth().height(4.dp),
-            color = Rose
+            color = MaterialTheme.colorScheme.primary
         )
 
         Row(
@@ -78,13 +75,17 @@ fun OnboardingScreen(
         ) {
             if (step > 0) {
                 IconButton(onClick = { step-- }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = Rose)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             } else {
                 Spacer(modifier = Modifier.size(48.dp))
             }
             Spacer(modifier = Modifier.weight(1f))
-            Text(text = "${step + 1}/$totalSteps", fontSize = 12.sp, color = Color.Gray)
+            Text(text = "${step + 1}/$totalSteps", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Column(modifier = Modifier.weight(1f).fillMaxWidth()) {

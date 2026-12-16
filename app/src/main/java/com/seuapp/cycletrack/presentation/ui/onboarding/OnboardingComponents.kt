@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -53,19 +55,19 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import kotlinx.coroutines.delay
 
-private val Rose = Color(0xFFCC1262)
-private val LightRose = Color(0xFFF9E3EC)
-private val CardGray = Color(0xFFF5F5F5)
-private val OnboardingGradient = androidx.compose.ui.graphics.Brush.verticalGradient(
-    listOf(Color(0xFFF9E3EC), Color(0xFFFDF6F9), Color.White)
-)
-
 @Composable
 fun FullIllustrationScreen(step: OnboardingStep.Illustration, onNext: () -> Unit) {
+    val bg = Brush.verticalGradient(
+        listOf(
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.background,
+            MaterialTheme.colorScheme.background
+        )
+    )
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OnboardingGradient)
+            .background(bg)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -89,7 +91,7 @@ fun FullIllustrationScreen(step: OnboardingStep.Illustration, onNext: () -> Unit
         Text(
             text = step.subtitle,
             fontSize = 15.sp,
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp)
         )
@@ -98,7 +100,7 @@ fun FullIllustrationScreen(step: OnboardingStep.Illustration, onNext: () -> Unit
             Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                 step.bullets.forEach { bullet ->
                     Row(modifier = Modifier.padding(vertical = 4.dp)) {
-                        Text("✓ ", color = Rose, fontWeight = FontWeight.Bold)
+                        Text("✓ ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Text(bullet, fontSize = 14.sp)
                     }
                 }
@@ -111,7 +113,10 @@ fun FullIllustrationScreen(step: OnboardingStep.Illustration, onNext: () -> Unit
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .height(56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Rose),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
             shape = RoundedCornerShape(28.dp)
         ) {
             Text(step.buttonText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -132,7 +137,7 @@ fun SingleChoiceScreen(step: OnboardingStep.SingleChoice, onSelect: (ChoiceOptio
     ) {
         Text(step.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(step.subtitle, fontSize = 14.sp, color = Color.Gray)
+        Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(24.dp))
 
         step.options.forEach { option ->
@@ -148,7 +153,7 @@ fun SingleChoiceScreen(step: OnboardingStep.SingleChoice, onSelect: (ChoiceOptio
                         }
                     }
                     .background(
-                        if (isExpanded) Rose else CardGray,
+                        if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                         RoundedCornerShape(12.dp)
                     )
                     .padding(16.dp)
@@ -158,13 +163,13 @@ fun SingleChoiceScreen(step: OnboardingStep.SingleChoice, onSelect: (ChoiceOptio
                         option.text,
                         fontSize = 16.sp,
                         fontWeight = if (isExpanded) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isExpanded) Color.White else Color.Black
+                        color = if (isExpanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                     )
                     AnimatedVisibility(visible = isExpanded && option.explanation != null) {
                         Text(
                             option.explanation.orEmpty(),
                             fontSize = 13.sp,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }
@@ -187,7 +192,7 @@ fun MultiChoiceGridScreen(step: OnboardingStep.MultiChoiceGrid, onSelect: (GridO
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
         Text(step.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(step.subtitle, fontSize = 14.sp, color = Color.Gray)
+        Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(20.dp))
 
         LazyVerticalGrid(
@@ -201,7 +206,7 @@ fun MultiChoiceGridScreen(step: OnboardingStep.MultiChoiceGrid, onSelect: (GridO
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .clickable { onSelect(option) }
-                        .background(CardGray, RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -209,7 +214,7 @@ fun MultiChoiceGridScreen(step: OnboardingStep.MultiChoiceGrid, onSelect: (GridO
                     Box(
                         modifier = Modifier
                             .size(56.dp)
-                            .background(LightRose, CircleShape),
+                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -241,7 +246,7 @@ fun WheelPickerScreen(step: OnboardingStep.WheelPicker, onSelect: (String) -> Un
     ) {
         Text(step.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(step.subtitle, fontSize = 14.sp, color = Color.Gray)
+        Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(24.dp))
 
         step.options.forEach { option ->
@@ -249,7 +254,7 @@ fun WheelPickerScreen(step: OnboardingStep.WheelPicker, onSelect: (String) -> Un
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onSelect(option) }
-                    .background(CardGray, RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                     .padding(16.dp)
             ) {
                 Text(option, fontSize = 16.sp)
@@ -271,7 +276,7 @@ fun PeriodCalendarScreen(
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
         Text(step.title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(step.subtitle, fontSize = 14.sp, color = Color.Gray)
+        Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(16.dp))
 
         val javaLocale = AppLanguage.javaLocale(LocalContext.current)
@@ -283,7 +288,7 @@ fun PeriodCalendarScreen(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -315,7 +320,7 @@ fun PeriodCalendarScreen(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .background(
-                                        if (isPeriodDay) Rose else Color.Transparent,
+                                        if (isPeriodDay) MaterialTheme.colorScheme.primary else Color.Transparent,
                                         CircleShape
                                     )
                                     .clickable(enabled = !date.isAfter(today)) {
@@ -325,7 +330,7 @@ fun PeriodCalendarScreen(
                             ) {
                                 Text(
                                     "$dayNumber",
-                                    color = if (isPeriodDay) Color.White else Color.Black,
+                                    color = if (isPeriodDay) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     fontSize = 14.sp
                                 )
                             }
@@ -339,7 +344,10 @@ fun PeriodCalendarScreen(
         Button(
             onClick = { onConfirm(selectedStart) },
             modifier = Modifier.fillMaxWidth().height(56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Rose),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
             shape = RoundedCornerShape(28.dp)
         ) {
             Text(stringResource(R.string.onboarding_confirm), fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -362,13 +370,13 @@ fun HeightWeightScreen(
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
         Text(step.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(step.subtitle, fontSize = 14.sp, color = Color.Gray)
+        Text(step.subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(16.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CardGray, RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
                 .padding(4.dp)
         ) {
             listOf(stringResource(R.string.onboarding_metric), stringResource(R.string.onboarding_imperial)).forEachIndexed { index, label ->
@@ -378,7 +386,7 @@ fun HeightWeightScreen(
                         .weight(1f)
                         .clickable { useMetric = index == 0 }
                         .background(
-                            if (selected) Color.White else Color.Transparent,
+                            if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
                             RoundedCornerShape(20.dp)
                         )
                         .padding(vertical = 10.dp),
@@ -392,7 +400,7 @@ fun HeightWeightScreen(
 
         Row(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.onboarding_height_cm), fontSize = 13.sp, color = Color.Gray)
+                Text(stringResource(R.string.onboarding_height_cm), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -406,7 +414,7 @@ fun HeightWeightScreen(
                                 "$value",
                                 fontSize = if (selected) 20.sp else 15.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selected) Rose else Color.Gray,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedHeight = value }
@@ -419,7 +427,7 @@ fun HeightWeightScreen(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.onboarding_weight_kg), fontSize = 13.sp, color = Color.Gray)
+                Text(stringResource(R.string.onboarding_weight_kg), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -433,7 +441,7 @@ fun HeightWeightScreen(
                                 "$value",
                                 fontSize = if (selected) 20.sp else 15.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selected) Rose else Color.Gray,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedWeight = value }
@@ -450,7 +458,10 @@ fun HeightWeightScreen(
         Button(
             onClick = { onConfirm(selectedHeight, selectedWeight.toFloat()) },
             modifier = Modifier.fillMaxWidth().height(56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Rose),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
             shape = RoundedCornerShape(28.dp)
         ) {
             Text(stringResource(R.string.onboarding_button_advance), fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -469,7 +480,7 @@ fun NotificationPrimingScreen(onNext: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(100.dp)
-                .background(LightRose, CircleShape),
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -489,14 +500,17 @@ fun NotificationPrimingScreen(onNext: () -> Unit) {
         Text(
             stringResource(R.string.onboarding_notification_priming_subtitle),
             fontSize = 14.sp,
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(32.dp))
         Button(
             onClick = onNext,
             modifier = Modifier.fillMaxWidth().height(56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Rose),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
             shape = RoundedCornerShape(28.dp)
         ) {
             Text(stringResource(R.string.onboarding_button_advance), fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -527,9 +541,9 @@ fun PercentLoadingScreen(onFinished: () -> Unit) {
             CircularProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.size(140.dp),
-                color = Rose,
+                color = MaterialTheme.colorScheme.primary,
                 strokeWidth = 10.dp,
-                trackColor = CardGray
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
             Text(
                 "${(progress * 100).toInt()}%",
