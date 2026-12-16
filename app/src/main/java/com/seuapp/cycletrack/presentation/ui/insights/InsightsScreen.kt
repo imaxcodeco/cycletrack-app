@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,7 +116,7 @@ fun InsightsScreen(
                     value = state.averagePeriodLength.toString(),
                     label = stringResource(R.string.insights_average_period),
                     suffix = stringResource(R.string.cycle_settings_unit_days),
-                    tint = colors.phaseMenstrual
+                    tint = colors.primary
                 )
             }
         }
@@ -154,7 +157,12 @@ fun InsightsScreen(
                             .background(colors.primary, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✓", color = colors.onPrimary, fontWeight = FontWeight.Bold)
+                        Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(CycleTrackDimens.iconXs)
+                        )
                     }
                     Spacer(Modifier.width(CycleTrackDimens.spacingSm))
                     Column {
