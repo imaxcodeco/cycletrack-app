@@ -27,10 +27,7 @@ data class ClinicalReportInput(
     val contraceptiveComparison: ContraceptiveComparison? = null,
 )
 
-/**
- * Objeto pronto para alimentar o gerador de PDF/CSV. Espelha as 4 seções do relatório +
- * a seção de Métodos Contraceptivos.
- */
+/** Dados das seções do relatório para geração de PDF/CSV. */
 data class ClinicalReport(
     val periodStart: LocalDate,
     val periodEnd: LocalDate,
@@ -41,6 +38,7 @@ data class ClinicalReport(
     val bleedingPainTimeline: List<TimelineEntry>,
     val topSymptoms: List<SymptomFrequency>,
     val crisisEvents: List<CrisisEvent>,
+    val clinicalNotes: List<ClinicalNote>,
     val contraceptiveMethods: List<ContraceptiveMethod> = emptyList(),
     val contraceptiveEvents: List<ContraceptiveEvent> = emptyList(),
     val contraceptiveComparison: ContraceptiveComparison? = null,
@@ -82,4 +80,10 @@ data class CrisisEvent(
     val painScore: Int?,
     val reasons: List<String>,
     val note: String?,
+)
+
+/** Nota de um dia sem crise. Em dias de crise, a nota fica em [CrisisEvent.note]. */
+data class ClinicalNote(
+    val date: LocalDate,
+    val note: String,
 )

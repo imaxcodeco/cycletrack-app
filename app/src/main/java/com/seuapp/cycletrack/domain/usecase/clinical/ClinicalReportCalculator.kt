@@ -3,6 +3,7 @@ package com.seuapp.cycletrack.domain.usecase.clinical
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.model.Symptom
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalNote
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalReport
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalReportInput
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalSummary
@@ -30,6 +31,7 @@ object ClinicalReportCalculator {
 
         val symptoms = input.symptoms.filter { !it.date.isBefore(start) && !it.date.isAfter(end) }
         val byDate: Map<LocalDate, List<Symptom>> = symptoms.groupBy { it.date }
+        val crisisEvents = buildCrisisEvents(byDate)
         val cyclesSortedAsc = input.cycles.sortedBy { it.startDate }
         val (contraceptiveMethods, contraceptiveEvents) = buildContraceptiveSection(input, start, end)
 
@@ -42,7 +44,8 @@ object ClinicalReportCalculator {
             summary = buildSummary(input, cyclesSortedAsc, byDate),
             bleedingPainTimeline = buildTimeline(byDate, cyclesSortedAsc),
             topSymptoms = buildTopSymptoms(symptoms),
-            crisisEvents = buildCrisisEvents(byDate),
+            crisisEvents = crisisEvents,
+            clinicalNotes = buildClinicalNotes(byDate, crisisEvents),
             contraceptiveMethods = contraceptiveMethods,
             contraceptiveEvents = contraceptiveEvents,
             contraceptiveComparison = input.contraceptiveComparison,
@@ -186,10 +189,8 @@ object ClinicalReportCalculator {
                 .filter { it.category == ClinicalCatalog.CAT_ROUTINE_IMPACT }
                 .map { it.name }
                 .filter { it in ClinicalCatalog.IMPACT_CRISIS }
-            val note = daySymptoms.firstOrNull { it.notes.isNotBlank() }?.notes
-
             val severePain = pain != null && pain >= ClinicalCatalog.PAIN_CRISIS
-            if (!severePain && impacts.isEmpty() && note == null) return@mapNotNull null
+            if (!severePain && impacts.isEmpty()) return@mapNotNull null
 
             // `reasons` guarda apenas chaves estáveis (nunca texto pronto para exibição) —
             // a dor severa já está em `painScore`; a formatação localizada ("Dor 9/10" /
@@ -200,11 +201,25 @@ object ClinicalReportCalculator {
                 if (ClinicalCatalog.IMPACT_MISSED in impacts) add(ClinicalCatalog.IMPACT_MISSED)
             }
 
-            CrisisEvent(date = date, painScore = pain, reasons = reasons, note = note)
+            CrisisEvent(date = date, painScore = pain, reasons = reasons, note = dayNote(daySymptoms))
+        }.sortedBy { it.date }
+    }
+
+    private fun buildClinicalNotes(
+        byDate: Map<LocalDate, List<Symptom>>,
+        crisisEvents: List<CrisisEvent>,
+    ): List<ClinicalNote> {
+        val crisisDates = crisisEvents.mapTo(mutableSetOf()) { it.date }
+        return byDate.mapNotNull { (date, daySymptoms) ->
+            if (date in crisisDates) return@mapNotNull null
+            dayNote(daySymptoms)?.let { ClinicalNote(date, it) }
         }.sortedBy { it.date }
     }
 
     // ---- Helpers ----
+
+    private fun dayNote(daySymptoms: List<Symptom>): String? =
+        daySymptoms.firstOrNull { it.notes.isNotBlank() }?.notes
 
     /** Nota de dor do dia (maior valor de [ClinicalCatalog.CAT_PAIN]), ou null. */
     private fun maxPain(daySymptoms: List<Symptom>): Int? =
