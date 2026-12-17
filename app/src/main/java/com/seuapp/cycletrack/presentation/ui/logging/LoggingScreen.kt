@@ -38,12 +38,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +68,7 @@ import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEventType
 import com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.ContraceptiveViewModel
+import com.seuapp.cycletrack.presentation.viewmodel.LoggingFailure
 import com.seuapp.cycletrack.presentation.viewmodel.SymptomViewModel
 import com.seuapp.cycletrack.util.AppLanguage
 import com.seuapp.cycletrack.util.ResolvedTemperatureUnit
@@ -225,6 +228,7 @@ fun LoggingScreen(
     clinicalProfileViewModel: ClinicalProfileViewModel = hiltViewModel(),
     contraceptiveViewModel: ContraceptiveViewModel = hiltViewModel(),
     onBack: (() -> Unit)? = null,
+    initialDate: LocalDate = LocalDate.now(),
 ) {
     val colors = CycleTrackColors()
     val context = LocalContext.current
@@ -232,12 +236,21 @@ fun LoggingScreen(
     val temperatureUnit = TemperatureUnit.resolved(context)
     val symptoms by viewModel.symptoms.collectAsStateWithLifecycle()
     val periodLogMessage by viewModel.periodLogMessage.collectAsStateWithLifecycle()
+    val failure by viewModel.error.collectAsStateWithLifecycle()
+    val loadErrorMessage = stringResource(R.string.logging_load_error)
+    val saveErrorMessage = stringResource(R.string.logging_save_error)
+    val retryLabel = stringResource(R.string.storage_try_again)
     val activeConditions by clinicalProfileViewModel.conditions.collectAsStateWithLifecycle()
     val activeContraceptiveMethod by contraceptiveViewModel.activeMethod.collectAsStateWithLifecycle()
     val contraceptiveEvents by contraceptiveViewModel.events.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var selectedEpochDay by rememberSaveable(initialDate) { mutableStateOf(initialDate.toEpochDay()) }
+    val selectedDate = LocalDate.ofEpochDay(selectedEpochDay)
+    val recentDates = remember(initialDate) {
+        val dates = (0..13).map { LocalDate.now().minusDays(it.toLong()) }
+        if (initialDate in dates) dates else listOf(initialDate) + dates
+    }
     var weightText by remember { mutableStateOf("") }
     var temperatureText by remember { mutableStateOf("") }
     var painValue by remember { mutableStateOf(0f) }
@@ -285,6 +298,17 @@ fun LoggingScreen(
         noteText = symptoms.find { it.category == ClinicalCatalog.CAT_NOTE }?.notes ?: ""
         basalTempText = symptoms.find { it.category == ClinicalCatalog.CAT_BASAL_TEMP }?.value
             ?.let { formatMeasurement(TemperatureUnit.fromCelsiusForDisplay(it, context)) } ?: ""
+    }
+
+    LaunchedEffect(failure) {
+        val error = failure ?: return@LaunchedEffect
+        val loadFailed = error == LoggingFailure.LOAD
+        val result = snackbarHostState.showSnackbar(
+            message = if (loadFailed) loadErrorMessage else saveErrorMessage,
+            actionLabel = retryLabel.takeIf { loadFailed },
+        )
+        viewModel.consumeError(error)
+        if (result == SnackbarResult.ActionPerformed) viewModel.loadSymptoms(selectedDate)
     }
 
     LaunchedEffect(periodLogMessage) {
@@ -349,7 +373,7 @@ fun LoggingScreen(
                     horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingXs)
                 ) {
                     val javaLocale = AppLanguage.javaLocale(context)
-                    items((0..13).map { LocalDate.now().minusDays(it.toLong()) }) { date ->
+                    items(recentDates) { date ->
                         val isSelectedDate = date == selectedDate
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -358,7 +382,7 @@ fun LoggingScreen(
                                     if (isSelectedDate) colors.primary else Color.Transparent,
                                     RoundedCornerShape(CycleTrackDimens.radiusMd)
                                 )
-                                .clickable { selectedDate = date }
+                                .clickable { selectedEpochDay = date.toEpochDay() }
                                 .padding(horizontal = CycleTrackDimens.spacingSm, vertical = 6.dp)
                         ) {
                             Text(

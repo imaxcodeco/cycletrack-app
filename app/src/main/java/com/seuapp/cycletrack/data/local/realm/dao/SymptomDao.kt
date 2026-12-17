@@ -55,7 +55,7 @@ class SymptomDao @Inject constructor() {
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao listar os sintomas da data")
-            emptyList()
+            throw e
         }
     }
 
@@ -84,6 +84,7 @@ class SymptomDao @Inject constructor() {
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar o sintoma")
+            throw e
         }
     }
 
@@ -109,6 +110,7 @@ class SymptomDao @Inject constructor() {
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao excluir o sintoma")
+            throw e
         }
     }
 

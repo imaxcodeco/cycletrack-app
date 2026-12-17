@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
+import java.time.LocalDate
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -72,6 +73,7 @@ object Routes {
     const val HOME = "home"
     const val CALENDAR = "calendar"
     const val LOGGING = "logging"
+    const val LOGGING_DATE = "logging/date/{epochDay}"
     const val LOGGING_SECTION = "logging/{section}"
     fun loggingSection(section: LoggingSection) = "logging/${section.routeValue}"
     const val INSIGHTS = "insights"
@@ -215,7 +217,18 @@ fun CycleTrackApp() {
                     onNavigateToPregnancy = { navController.navigate(Routes.PREGNANCY) },
                 )
             }
-            composable(Routes.CALENDAR) { CalendarScreen() }
+            composable(Routes.CALENDAR) {
+                CalendarScreen(onLogDate = { date ->
+                    navController.navigate("logging/date/" + date.toEpochDay())
+                })
+            }
+            composable(
+                Routes.LOGGING_DATE,
+                arguments = listOf(navArgument("epochDay") { type = NavType.LongType }),
+            ) { entry ->
+                val epochDay = checkNotNull(entry.arguments).getLong("epochDay")
+                LoggingScreen(initialDate = LocalDate.ofEpochDay(epochDay), onBack = { navController.popBackStack() })
+            }
             composable(Routes.LOGGING) { LoggingScreen() }
             composable(
                 Routes.LOGGING_SECTION,

@@ -1,4 +1,8 @@
 <resources>
+    <string name="logging_load_error">Não foi possível carregar os registros desta data.</string>
+    <string name="logging_save_error">Não foi possível salvar a alteração. Tente repetir a ação.</string>
+    <string name="calendar_history_error">Não foi possível carregar o histórico do calendário.</string>
+    <string name="calendar_log_date">Registrar nesta data</string>
     <string name="storage_open_error">Não foi possível abrir o banco local. Tente novamente para acessar seus registros.</string>
     <string name="storage_try_again">Tentar novamente</string>
     <string name="onboarding_saving">Salvando suas respostas…</string>

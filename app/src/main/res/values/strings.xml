@@ -1,4 +1,8 @@
 <resources>
+    <string name="logging_load_error">Could not load the records for this date.</string>
+    <string name="logging_save_error">Could not save the change. Try the action again.</string>
+    <string name="calendar_history_error">We could not load your calendar history.</string>
+    <string name="calendar_log_date">Log on this date</string>
     <string name="storage_open_error">We could not open the local database. Try again to access your records.</string>
     <string name="storage_try_again">Try again</string>
     <string name="onboarding_saving">Saving your answers…</string>

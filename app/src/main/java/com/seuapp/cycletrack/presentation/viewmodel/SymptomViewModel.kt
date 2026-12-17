@@ -13,10 +13,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
+
+enum class LoggingFailure { LOAD, SAVE }
 
 @HiltViewModel
 class SymptomViewModel @Inject constructor(
@@ -32,7 +36,7 @@ class SymptomViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
 
-    private val _error = MutableStateFlow<String?>(null)
+    private val _error = MutableStateFlow<LoggingFailure?>(null)
     val error = _error.asStateFlow()
 
     /** Mensagem de feedback após registrar menstruação, consumida pela UI (snackbar). */
@@ -43,14 +47,27 @@ class SymptomViewModel @Inject constructor(
         _periodLogMessage.value = null
     }
 
+    private var loadJob: Job? = null
+    private var displayedDate: LocalDate? = null
+
+    fun consumeError(failure: LoggingFailure) {
+        _error.compareAndSet(failure, null)
+    }
+
     fun loadSymptoms(date: LocalDate) {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        if (displayedDate != date) _symptoms.value = emptyList()
+        displayedDate = date
+        loadJob = viewModelScope.launch {
             try {
                 _isLoading.value = true
                 _error.value = null
-                _symptoms.value = symptomRepository.getSymptomsForDate(userSession.currentUserId(), date.toEpochDay())
+                val symptoms = symptomRepository.getSymptomsForDate(userSession.currentUserId(), date.toEpochDay())
+                if (displayedDate == date) _symptoms.value = symptoms
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = LoggingFailure.LOAD
                 Timber.e(e, "Error loading symptoms")
             } finally {
                 _isLoading.value = false
@@ -71,7 +88,7 @@ class SymptomViewModel @Inject constructor(
                 val existing = _symptoms.value.find { it.id == id }
                 if (existing != null) {
                     symptomRepository.deleteSymptom(id)
-                    _symptoms.value = _symptoms.value.filterNot { it.id == id }
+                    if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                 } else {
                     val symptom = Symptom(
                         id = id,
@@ -81,10 +98,12 @@ class SymptomViewModel @Inject constructor(
                         category = category
                     )
                     symptomRepository.upsertSymptom(symptom)
-                    _symptoms.value = _symptoms.value + symptom
+                    if (displayedDate == date) _symptoms.value = _symptoms.value + symptom
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = LoggingFailure.SAVE
                 Timber.e(e, "Error toggling symptom")
             }
         }
@@ -101,7 +120,7 @@ class SymptomViewModel @Inject constructor(
                 val id = "${userId}_${date.toEpochDay()}_${category}_$name"
                 if (severity == null) {
                     symptomRepository.deleteSymptom(id)
-                    _symptoms.value = _symptoms.value.filterNot { it.id == id }
+                    if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                     return@launch
                 }
                 val symptom = Symptom(
@@ -113,9 +132,11 @@ class SymptomViewModel @Inject constructor(
                     severity = severity,
                 )
                 symptomRepository.upsertSymptom(symptom)
-                _symptoms.value = _symptoms.value.filterNot { it.id == id } + symptom
+                if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id } + symptom
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = LoggingFailure.SAVE
                 Timber.e(e, "Error setting symptom intensity")
             }
         }
@@ -134,7 +155,7 @@ class SymptomViewModel @Inject constructor(
                 val id = "${userId}_${date.toEpochDay()}_measurement_$category"
                 if (value == null) {
                     symptomRepository.deleteSymptom(id)
-                    _symptoms.value = _symptoms.value.filterNot { it.id == id }
+                    if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                     return@launch
                 }
                 val symptom = Symptom(
@@ -146,9 +167,11 @@ class SymptomViewModel @Inject constructor(
                     value = value
                 )
                 symptomRepository.upsertSymptom(symptom)
-                _symptoms.value = _symptoms.value.filterNot { it.id == id } + symptom
+                if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id } + symptom
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = LoggingFailure.SAVE
                 Timber.e(e, "Error saving measurement")
             }
         }
@@ -159,8 +182,10 @@ class SymptomViewModel @Inject constructor(
             try {
                 symptomRepository.upsertSymptom(symptom)
                 _symptoms.value = _symptoms.value + symptom
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = LoggingFailure.SAVE
                 Timber.e(e, "Error adding symptom")
             }
         }
@@ -178,7 +203,7 @@ class SymptomViewModel @Inject constructor(
                 val trimmed = text.trim()
                 if (trimmed.isEmpty()) {
                     symptomRepository.deleteSymptom(id)
-                    _symptoms.value = _symptoms.value.filterNot { it.id == id }
+                    if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                     return@launch
                 }
                 val symptom = Symptom(
@@ -190,9 +215,11 @@ class SymptomViewModel @Inject constructor(
                     notes = trimmed,
                 )
                 symptomRepository.upsertSymptom(symptom)
-                _symptoms.value = _symptoms.value.filterNot { it.id == id } + symptom
+                if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id } + symptom
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = LoggingFailure.SAVE
                 Timber.e(e, "Error saving note")
             }
         }
@@ -278,8 +305,10 @@ class SymptomViewModel @Inject constructor(
                 // novas datas previstas (se estiverem ativados).
                 val newLatest = cycleRepository.getRecentCycles(userId, 1).firstOrNull()
                 reminderManager.rescheduleCycleReminders(newLatest)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = LoggingFailure.SAVE
                 Timber.e(e, "Error logging period start")
             } finally {
                 _isLoading.value = false

@@ -132,6 +132,9 @@ class HomeViewModel @Inject constructor(
         _fertileWindow.value = null
     }
 
+    suspend fun readCalendarHistory(from: LocalDate, through: LocalDate): List<Cycle> =
+        cycleRepository.getCyclesInRange(userSession.currentUserId(), from.toEpochDay(), through.toEpochDay())
+
     fun refreshCurrentCycle() {
         loadCurrentCycle()
     }
