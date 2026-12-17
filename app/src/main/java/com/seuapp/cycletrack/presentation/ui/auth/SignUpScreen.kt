@@ -76,7 +76,7 @@ fun SignUpScreen(
         Image(
             painter = painterResource(id = R.drawable.logo_cycletrack),
             contentDescription = "CycleTrack",
-            modifier = Modifier.size(84.dp),
+            modifier = Modifier.size(CycleTrackDimens.avatarXl),
         )
 
         Spacer(Modifier.height(CycleTrackDimens.spacingMd))

@@ -4,6 +4,9 @@
     <!-- Common -->
     <string name="cd_back">Voltar</string>
 
+    <!-- Messages -->
+    <string name="messages_pending_reply_cd">Resposta pendente</string>
+
     <!-- Bottom navigation -->
     <string name="nav_home">Início</string>
     <string name="nav_calendar">Calendário</string>

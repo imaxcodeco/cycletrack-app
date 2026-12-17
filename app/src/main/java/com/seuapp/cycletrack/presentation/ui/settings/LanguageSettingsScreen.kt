@@ -157,7 +157,7 @@ private fun SelectableRow(label: String, selected: Boolean, onClick: () -> Unit)
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(CycleTrackDimens.spacingMd),
+            .padding(horizontal = CycleTrackDimens.spacingMd, vertical = CycleTrackDimens.spacingXs),
     ) {
         RadioButton(selected = selected, onClick = onClick)
         Text(text = label, style = MaterialTheme.typography.bodyLarge)

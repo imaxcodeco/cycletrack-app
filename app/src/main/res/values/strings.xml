@@ -4,6 +4,9 @@
     <!-- Common -->
     <string name="cd_back">Back</string>
 
+    <!-- Messages -->
+    <string name="messages_pending_reply_cd">Pending reply</string>
+
     <!-- Bottom navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_calendar">Calendar</string>
