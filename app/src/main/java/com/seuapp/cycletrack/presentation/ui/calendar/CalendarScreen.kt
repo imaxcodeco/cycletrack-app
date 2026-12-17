@@ -106,7 +106,7 @@ fun CalendarScreen(
             today = today,
         )
     }
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = MONTHS_BACK + 1)
     var sheetDate by remember { mutableStateOf<LocalDate?>(null) }
 
     LaunchedEffect(month, attempt) {
@@ -120,10 +120,6 @@ fun CalendarScreen(
             Timber.e(e, "Failed to read calendar history")
             Result.failure(e)
         }
-    }
-
-    LaunchedEffect(month) {
-        listState.scrollToItem(MONTHS_BACK + 1)
     }
 
     LazyColumn(

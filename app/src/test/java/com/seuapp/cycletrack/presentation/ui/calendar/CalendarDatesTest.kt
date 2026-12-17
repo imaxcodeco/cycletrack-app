@@ -66,7 +66,7 @@ class CalendarDatesTest {
         assertEquals(DayKind.FERTILE, days[ovulation.minusDays(5)])
         assertEquals(DayKind.OVULATION, days[ovulation])
         assertEquals(DayKind.PREDICTED, days[latest.nextPeriodRange().start])
-        assertEquals(null, days[latest.ovulationDate])
+        assertEquals(DayKind.FERTILE, days[latest.ovulationDate])
     }
 
     @Test
