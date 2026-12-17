@@ -61,8 +61,7 @@ class CalendarHistoryTest {
 
     @After
     fun restoreDatabase() {
-        val original = originalConfiguration
-        if (original == null) Realm.removeDefaultConfiguration() else Realm.setDefaultConfiguration(original)
+        originalConfiguration?.let(Realm::setDefaultConfiguration) ?: Realm.removeDefaultConfiguration()
         Realm.deleteRealm(testConfiguration)
     }
 
