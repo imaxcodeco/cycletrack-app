@@ -1,4 +1,10 @@
 <resources>
+    <string name="storage_open_error">We could not open the local database. Try again to access your records.</string>
+    <string name="storage_try_again">Try again</string>
+    <string name="onboarding_saving">Saving your answers…</string>
+    <string name="onboarding_save_error">We could not save your answers. Tap the button below to try again.</string>
+    <string name="profile_delete_local_data_error">We could not delete all records from this device. Your account is still active. Try again to finish.</string>
+    <string name="profile_delete_account_error">Your records were deleted from this device. We could not delete your account. Try again to finish.</string>
     <string name="app_name">CycleTrack</string>
 
     <!-- Common -->

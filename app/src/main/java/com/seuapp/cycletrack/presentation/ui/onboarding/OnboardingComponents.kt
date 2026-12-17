@@ -60,7 +60,11 @@ import java.time.format.TextStyle
 import kotlinx.coroutines.delay
 
 @Composable
-fun FullIllustrationScreen(step: OnboardingStep.Illustration, onNext: () -> Unit) {
+fun FullIllustrationScreen(
+    step: OnboardingStep.Illustration,
+    enabled: Boolean = true,
+    onNext: () -> Unit,
+) {
     val bg = Brush.verticalGradient(
         listOf(
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
@@ -139,6 +143,7 @@ fun FullIllustrationScreen(step: OnboardingStep.Illustration, onNext: () -> Unit
         Spacer(modifier = Modifier.height(32.dp))
         Button(
             onClick = onNext,
+            enabled = enabled,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)

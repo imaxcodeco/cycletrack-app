@@ -27,7 +27,10 @@ object RealmEncryption {
 
         val newKey = ByteArray(KEY_SIZE_BYTES)
         SecureRandom().nextBytes(newKey)
-        prefs.edit().putString(KEY_ENCRYPTION_KEY, Base64.encodeToString(newKey, Base64.NO_WRAP)).apply()
+        val saved = prefs.edit()
+            .putString(KEY_ENCRYPTION_KEY, Base64.encodeToString(newKey, Base64.NO_WRAP))
+            .commit()
+        check(saved) { "Falha ao persistir a chave do banco local" }
         return newKey
     }
 

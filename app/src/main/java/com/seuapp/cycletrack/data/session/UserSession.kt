@@ -28,11 +28,13 @@ class UserSession @Inject constructor(
     private val fallbackSessionId by lazy { "anonymous-${UUID.randomUUID()}" }
 
     fun currentUserId(): String {
-        val uid = firebaseAuth.currentUser?.uid
+        val uid = authenticatedUserId()
         if (uid != null) return uid
         Timber.w("currentUserId() chamado sem usuário autenticado — usando id de sessão de fallback")
         return fallbackSessionId
     }
+
+    fun authenticatedUserId(): String? = firebaseAuth.currentUser?.uid
 
     /** Nome do usuário autenticado (definido no cadastro), ou null se indisponível. */
     fun currentUserName(): String? = firebaseAuth.currentUser?.displayName?.takeIf { it.isNotBlank() }

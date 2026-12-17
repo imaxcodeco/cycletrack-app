@@ -1,77 +1,56 @@
 package com.seuapp.cycletrack.presentation.viewmodel
 
+import com.seuapp.cycletrack.data.repository.OnboardingRepository
 import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.model.PregnancyStatus
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
-import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodType
-import com.seuapp.cycletrack.domain.repository.ClinicalRepository
-import com.seuapp.cycletrack.domain.repository.ContraceptiveRepository
-import com.seuapp.cycletrack.domain.repository.CycleRepository
-import com.seuapp.cycletrack.domain.repository.PregnancyRepository
-import com.seuapp.cycletrack.domain.repository.UserProfileRepository
 import com.seuapp.cycletrack.presentation.ui.onboarding.GOAL_EXPECTING
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import java.time.LocalDate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Before
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class OnboardingViewModelTest {
-    private val profiles = mockk<UserProfileRepository>(relaxed = true)
-    private val cycles = mockk<CycleRepository>(relaxed = true)
-    private val session = mockk<UserSession>(relaxed = true)
-    private val clinical = mockk<ClinicalRepository>(relaxed = true)
-    private val pregnancies = mockk<PregnancyRepository>(relaxed = true)
-    private val contraceptives = mockk<ContraceptiveRepository>(relaxed = true)
-    private lateinit var viewModel: OnboardingViewModel
-
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(StandardTestDispatcher())
-        every { session.currentUserId() } returns "user"
-        viewModel = OnboardingViewModel(profiles, cycles, session, clinical, pregnancies, contraceptives)
+    private val repository = mockk<OnboardingRepository>(relaxed = true)
+    private val session = mockk<UserSession>(relaxed = true) {
+        every { authenticatedUserId() } returns "user"
     }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
+    private val viewModel = OnboardingViewModel(session, repository)
 
     @Test
-    fun `salva SOP e endometriose com as respectivas condicoes`() = runTest {
-        viewModel.finishOnboarding(OnboardingAnswers(conditionKey = "sop"))
-        viewModel.finishOnboarding(OnboardingAnswers(conditionKey = "endometriose"))
+    fun `envia perfil ciclo e condicao juntos para persistencia`() = runTest {
+        val date = LocalDate.now().minusDays(6)
 
-        coVerify {
-            clinical.upsertClinicalProfile(match {
-                it.userId == "user" && it.conditions == listOf(ClinicalCondition.PCOS)
-            })
-            clinical.upsertClinicalProfile(match {
-                it.conditions == listOf(ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS)
-            })
+        for ((key, condition) in listOf(
+            "sop" to ClinicalCondition.PCOS,
+            "endometriose" to ClinicalCondition.ENDOMETRIOSIS_ADENOMYOSIS,
+        )) {
+            assertTrue(viewModel.finishOnboarding(OnboardingAnswers(lastPeriodStart = date, conditionKey = key)))
+            coVerify {
+                repository.save(
+                    match { it.id == "user" && it.onboardingCompleted },
+                    match { it.userId == "user" && it.startDate == date },
+                    condition,
+                    null,
+                )
+            }
         }
     }
 
     @Test
     fun `prioriza DUM plausivel mesmo quando difere da semana informada`() = runTest {
         val lmp = LocalDate.now().minusWeeks(12)
-        viewModel.finishOnboarding(
-            OnboardingAnswers(goal = GOAL_EXPECTING, pregnancyWeek = 10, lastPeriodStart = lmp)
-        )
+        assertTrue(viewModel.finishOnboarding(
+            OnboardingAnswers(goal = GOAL_EXPECTING, pregnancyWeek = 10, lastPeriodStart = lmp),
+        ))
 
         coVerify(exactly = 1) {
-            pregnancies.upsertPregnancy(match {
+            repository.save(any(), any(), null, match {
                 it.userId == "user" && it.status == PregnancyStatus.ACTIVE &&
                     it.startDate == lmp && it.dueDate == lmp.plusDays(280)
             })
@@ -83,93 +62,37 @@ class OnboardingViewModelTest {
         val today = LocalDate.now()
         val expected = today.minusWeeks(10)
         for (date in listOf(today.plusDays(1), today.minusDays(3), today.minusWeeks(43))) {
-            viewModel.finishOnboarding(
-                OnboardingAnswers(goal = GOAL_EXPECTING, pregnancyWeek = 10, lastPeriodStart = date)
-            )
+            assertTrue(viewModel.finishOnboarding(
+                OnboardingAnswers(goal = GOAL_EXPECTING, pregnancyWeek = 10, lastPeriodStart = date),
+            ))
         }
 
         coVerify(exactly = 3) {
-            pregnancies.upsertPregnancy(match {
+            repository.save(any(), any(), null, match {
                 it.startDate == expected && it.dueDate == expected.plusDays(280)
             })
         }
     }
 
     @Test
-    fun `cria metodo ativo para pilula`() = runTest {
-        val today = LocalDate.now()
-        viewModel.finishOnboarding(OnboardingAnswers(contraceptiveKey = "pilula"))
-
-        coVerify(exactly = 1) {
-            contraceptives.upsertMethod(match {
-                it.userId == "user" && it.type == ContraceptiveMethodType.PILL_COMBINED &&
-                    it.startDate == today && it.isActive
-            })
-        }
-    }
-
-    @Test
-    fun `nao infere metodo para DIU ou uso sem subtipo`() = runTest {
-        for (key in listOf("diu", "usando", "nao", null)) {
-            viewModel.finishOnboarding(OnboardingAnswers(contraceptiveKey = key))
-        }
-        coVerify(exactly = 0) { contraceptives.upsertMethod(any()) }
-    }
-
-    @Test
     fun `omite condicoes indefinidas e exige objetivo e semana para gravidez`() = runTest {
-        viewModel.finishOnboarding(OnboardingAnswers(conditionKey = "nenhuma", pregnancyWeek = 10))
-        viewModel.finishOnboarding(OnboardingAnswers(conditionKey = "naosei", goal = GOAL_EXPECTING))
+        assertTrue(viewModel.finishOnboarding(OnboardingAnswers(conditionKey = "nenhuma", pregnancyWeek = 10)))
+        assertTrue(viewModel.finishOnboarding(OnboardingAnswers(conditionKey = "naosei", goal = GOAL_EXPECTING)))
 
-        coVerify(exactly = 0) {
-            clinical.upsertClinicalProfile(any())
-            pregnancies.upsertPregnancy(any())
-        }
+        coVerify(exactly = 2) { repository.save(any(), any(), null, null) }
     }
 
     @Test
-    fun `falha no ciclo interrompe todas as gravacoes adicionais`() = runTest {
-        coEvery { cycles.upsertCycle(any()) } throws IllegalStateException()
+    fun `falha ao salvar fica visivel e permite repetir com as mesmas respostas`() = runTest {
+        val answers = OnboardingAnswers(conditionKey = "sop")
+        coEvery { repository.save(any(), any(), any(), any()) } throws IllegalStateException()
 
-        viewModel.finishOnboarding(
-            OnboardingAnswers(
-                goal = GOAL_EXPECTING,
-                pregnancyWeek = 10,
-                conditionKey = "sop",
-                contraceptiveKey = "pilula"
-            )
-        )
+        assertFalse(viewModel.finishOnboarding(answers))
 
-        coVerifyOrder {
-            profiles.upsertProfile(match { it.onboardingCompleted })
-            cycles.upsertCycle(any())
-        }
-        coVerify(exactly = 0) {
-            clinical.upsertClinicalProfile(any())
-            pregnancies.upsertPregnancy(any())
-            contraceptives.upsertMethod(any())
-        }
-    }
-
-    @Test
-    fun `falha clinica apos perfil e ciclo permite as demais gravacoes`() = runTest {
-        coEvery { clinical.upsertClinicalProfile(any()) } throws IllegalStateException()
-
-        viewModel.finishOnboarding(
-            OnboardingAnswers(
-                goal = GOAL_EXPECTING,
-                pregnancyWeek = 10,
-                conditionKey = "sop",
-                contraceptiveKey = "pilula"
-            )
-        )
-
-        coVerifyOrder {
-            profiles.upsertProfile(match { it.onboardingCompleted })
-            cycles.upsertCycle(any())
-            clinical.upsertClinicalProfile(any())
-            pregnancies.upsertPregnancy(any())
-            contraceptives.upsertMethod(any())
+        coEvery { repository.save(any(), any(), any(), any()) } returns Unit
+        assertTrue(viewModel.finishOnboarding(answers))
+        coVerify(exactly = 2) {
+            repository.save(any(), match { it.startDate == answers.lastPeriodStart }, ClinicalCondition.PCOS, null)
         }
     }
 }

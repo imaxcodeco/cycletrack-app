@@ -186,11 +186,14 @@ fun CycleTrackApp() {
             }
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(
-                    onFinish = {
+                    onFinish = { registerCurrentContraceptive ->
                         OnboardingPrefs.setComplete(context)
                         onboardingDone = true
                         navController.navigate(Routes.HOME) {
                             popUpTo(Routes.ONBOARDING) { inclusive = true }
+                        }
+                        if (registerCurrentContraceptive) {
+                            navController.navigate(Routes.addContraceptiveMethod("onboarding"))
                         }
                     }
                 )
@@ -269,7 +272,11 @@ fun CycleTrackApp() {
                 arguments = listOf(navArgument("mode") { type = NavType.StringType }),
             ) { backStackEntry ->
                 val mode = backStackEntry.arguments?.getString("mode") ?: "new"
-                AddContraceptiveMethodScreen(isEditing = mode == "edit", onBack = { navController.popBackStack() })
+                AddContraceptiveMethodScreen(
+                    isEditing = mode == "edit",
+                    requireStartDate = mode == "onboarding",
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable(Routes.CLINICAL_PROFILE) {
                 ClinicalProfileScreen(onBack = { navController.popBackStack() })

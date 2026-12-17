@@ -56,6 +56,7 @@ fun AddContraceptiveMethodScreen(
     isEditing: Boolean = false,
     onBack: () -> Unit = {},
     viewModel: ContraceptiveViewModel = hiltViewModel(),
+    requireStartDate: Boolean = false,
 ) {
     val context = LocalContext.current
     val locale = AppLanguage.current(context)
@@ -65,7 +66,7 @@ fun AddContraceptiveMethodScreen(
     var methodId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var type by remember { mutableStateOf<ContraceptiveMethodType?>(null) }
     var commercialName by remember { mutableStateOf("") }
-    var startDate by remember { mutableStateOf<LocalDate?>(LocalDate.now()) }
+    var startDate by remember { mutableStateOf(if (requireStartDate) null else LocalDate.now()) }
     var notes by remember { mutableStateOf("") }
     var armSide by remember { mutableStateOf<ArmSide?>(null) }
     var insertionProfessional by remember { mutableStateOf("") }

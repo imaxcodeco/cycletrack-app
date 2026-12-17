@@ -85,25 +85,6 @@ class CycleRepositoryImpl @Inject constructor(
     }
 
     // Mapper functions
-    private fun Cycle.toRealm(): CycleRealm = CycleRealm().apply {
-        this.id = this@toRealm.id
-        this.userId = this@toRealm.userId
-        this.startDate = this@toRealm.startDate.toEpochDay()
-        this.endDate = this@toRealm.endDate?.toEpochDay() ?: 0L
-        this.cycleLength = this@toRealm.cycleLength
-        this.periodLength = this@toRealm.periodLength
-        this.lutealPhaseLength = this@toRealm.lutealPhaseLength
-        this.ovulationDate = this@toRealm.ovulationDate?.toEpochDay() ?: 0L
-        this.fertileWindowStart = this@toRealm.fertileWindowStart?.toEpochDay() ?: 0L
-        this.fertileWindowEnd = this@toRealm.fertileWindowEnd?.toEpochDay() ?: 0L
-        this.isPredicted = this@toRealm.isPredicted
-        this.confidenceScore = this@toRealm.confidenceScore
-        this.source = this@toRealm.source
-        this.notes = this@toRealm.notes
-        this.createdAt = this@toRealm.createdAt
-        this.updatedAt = this@toRealm.updatedAt
-    }
-
     private fun CycleRealm.toDomain(): Cycle = Cycle(
         id = this.id,
         userId = this.userId,
@@ -122,4 +103,23 @@ class CycleRepositoryImpl @Inject constructor(
         createdAt = this.createdAt,
         updatedAt = this.updatedAt
     )
+}
+
+internal fun Cycle.toRealm(): CycleRealm = CycleRealm().apply {
+    this.id = this@toRealm.id
+    this.userId = this@toRealm.userId
+    this.startDate = this@toRealm.startDate.toEpochDay()
+    this.endDate = this@toRealm.endDate?.toEpochDay() ?: 0L
+    this.cycleLength = this@toRealm.cycleLength
+    this.periodLength = this@toRealm.periodLength
+    this.lutealPhaseLength = this@toRealm.lutealPhaseLength
+    this.ovulationDate = this@toRealm.ovulationDate?.toEpochDay() ?: 0L
+    this.fertileWindowStart = this@toRealm.fertileWindowStart?.toEpochDay() ?: 0L
+    this.fertileWindowEnd = this@toRealm.fertileWindowEnd?.toEpochDay() ?: 0L
+    this.isPredicted = this@toRealm.isPredicted
+    this.confidenceScore = this@toRealm.confidenceScore
+    this.source = this@toRealm.source
+    this.notes = this@toRealm.notes
+    this.createdAt = this@toRealm.createdAt
+    this.updatedAt = this@toRealm.updatedAt
 }

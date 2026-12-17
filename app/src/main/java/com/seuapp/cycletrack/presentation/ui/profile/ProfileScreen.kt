@@ -376,9 +376,9 @@ fun ProfileScreen(
                 TextButton(
                     enabled = !isDeletingAllData,
                     onClick = {
-                        authViewModel.deleteAllMyData { success ->
+                        authViewModel.deleteAllMyData {
                             showDeleteDataDialog = false
-                            if (success) onSignOut()
+                            onSignOut()
                         }
                     }
                 ) {

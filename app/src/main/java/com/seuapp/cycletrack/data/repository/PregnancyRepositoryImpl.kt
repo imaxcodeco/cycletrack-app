@@ -33,17 +33,6 @@ class PregnancyRepositoryImpl @Inject constructor(
         dao.hardDeleteAllForUser(userId)
     }
 
-    private fun Pregnancy.toRealm(): PregnancyRealm {
-        val realm = PregnancyRealm()
-        realm.id = id
-        realm.userId = userId
-        realm.startDate = startDate.toEpochDay()
-        realm.dueDate = dueDate.toEpochDay()
-        realm.statusKey = status.key
-        realm.createdAt = createdAt
-        return realm
-    }
-
     private fun PregnancyRealm.toDomain(): Pregnancy = Pregnancy(
         id = id,
         userId = userId,
@@ -52,4 +41,15 @@ class PregnancyRepositoryImpl @Inject constructor(
         status = PregnancyStatus.fromKey(statusKey),
         createdAt = createdAt,
     )
+}
+
+internal fun Pregnancy.toRealm(): PregnancyRealm {
+    val realm = PregnancyRealm()
+    realm.id = id
+    realm.userId = userId
+    realm.startDate = startDate.toEpochDay()
+    realm.dueDate = dueDate.toEpochDay()
+    realm.statusKey = status.key
+    realm.createdAt = createdAt
+    return realm
 }

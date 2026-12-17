@@ -11,6 +11,6 @@ interface AuthRepository {
     suspend fun signOut(): Result<Unit>
     suspend fun getCurrentUser(): User?
     fun observeAuthState(): Flow<AuthState>
-    suspend fun deleteAccount(): Result<Unit>
+    suspend fun deleteAccount(expectedUserId: String): Result<Unit>
     suspend fun updateProfile(name: String?, photoUrl: String?): Result<Unit>
 }

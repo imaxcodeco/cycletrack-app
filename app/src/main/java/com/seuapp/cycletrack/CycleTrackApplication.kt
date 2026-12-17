@@ -7,10 +7,16 @@ import com.seuapp.cycletrack.util.AppLanguage
 import dagger.hilt.android.HiltAndroidApp
 import io.realm.Realm
 import io.realm.RealmConfiguration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 @HiltAndroidApp
 class CycleTrackApplication : Application() {
+    private val storageLock = Mutex()
+    private var storageReady = false
 
     // Garante que o Context de aplicação (injetado via Hilt em singletons como o gerador
     // de PDF e os lembretes) já reflita o idioma ativo desde o início do processo.
@@ -26,7 +32,27 @@ class CycleTrackApplication : Application() {
         }
 
         Realm.init(this)
-        val config = RealmConfiguration.Builder()
+    }
+
+    suspend fun openLocalStorage(): Boolean = withContext(Dispatchers.IO) {
+        storageLock.withLock {
+            if (storageReady) return@withLock true
+
+            try {
+                val config = localStorageConfiguration()
+                Realm.getInstance(config).close()
+                Realm.setDefaultConfiguration(config)
+                storageReady = true
+                true
+            } catch (e: Exception) {
+                Timber.e(e, "Falha ao abrir o banco local")
+                false
+            }
+        }
+    }
+
+    private fun localStorageConfiguration() =
+        RealmConfiguration.Builder()
             .schemaVersion(REALM_SCHEMA_VERSION)
             // Dados sensíveis de saúde (ciclos, sintomas, perfil clínico, medicações)
             // criptografados em repouso. A chave (64 bytes, AES-256+HMAC) fica no
@@ -38,23 +64,6 @@ class CycleTrackApplication : Application() {
             // os registros antigos (ciclos, sintomas, perfil) são preservados.
             .migration { _, _, _ -> }
             .build()
-
-        try {
-            Realm.getInstance(config).close()
-        } catch (e: Exception) {
-            // Só pode ocorrer em instalações de desenvolvimento/teste anteriores a este
-            // hardening (o app ainda não foi publicado): um banco já existente, sem
-            // criptografia, não abre com a chave nova. Recria do zero — aceitável nesta
-            // fase pré-lançamento; não há usuárias em produção para perder dados.
-            Timber.e(e, "Falha ao abrir o Realm criptografado — recriando o banco")
-            Realm.deleteRealm(config)
-            Realm.getInstance(config).close()
-        }
-
-        Realm.setDefaultConfiguration(config)
-
-        Timber.d("CycleTrack app initialized")
-    }
 
     companion object {
         /**
