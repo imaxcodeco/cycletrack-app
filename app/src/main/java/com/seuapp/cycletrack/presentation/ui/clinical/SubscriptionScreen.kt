@@ -90,7 +90,7 @@ fun SubscriptionScreen(
                 Image(
                     painter = painterResource(id = R.drawable.logo_cycletrack),
                     contentDescription = null,
-                    modifier = Modifier.size(72.dp),
+                    modifier = Modifier.size(CycleTrackDimens.avatarXl),
                 )
                 Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                 Text(

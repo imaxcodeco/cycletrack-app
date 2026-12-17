@@ -36,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -560,15 +559,8 @@ fun NotificationPrimingScreen(onNext: () -> Unit) {
 
 @Composable
 fun PercentLoadingScreen(onFinished: () -> Unit) {
-    var progress by remember { mutableFloatStateOf(0f) }
-
     LaunchedEffect(Unit) {
-        val steps = 30
-        repeat(steps) {
-            progress = (it + 1) / steps.toFloat()
-            delay(45)
-        }
-        delay(300)
+        delay(900)
         onFinished()
     }
 
@@ -577,20 +569,7 @@ fun PercentLoadingScreen(onFinished: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.size(140.dp),
-                color = MaterialTheme.colorScheme.primary,
-                strokeWidth = 10.dp,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-            Text(
-                "${(progress * 100).toInt()}%",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        CircularProgressIndicator()
         Spacer(modifier = Modifier.height(24.dp))
         Text(
             stringResource(R.string.onboarding_personalizing),

@@ -26,9 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.usecase.GenerateCheckInUseCase
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
@@ -106,11 +110,13 @@ fun MessagesScreen(onOpenChat: (String) -> Unit = {}, viewModel: HomeViewModel =
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (!answered) {
+                        val pendingReplyDescription = stringResource(R.string.messages_pending_reply_cd)
                         Spacer(Modifier.width(CycleTrackDimens.spacingXxs))
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
                                 .background(colors.primary, CircleShape)
+                                .semantics { contentDescription = pendingReplyDescription }
                         )
                     }
                 }
