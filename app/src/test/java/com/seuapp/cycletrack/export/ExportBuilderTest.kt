@@ -3,6 +3,22 @@ package com.seuapp.cycletrack.export
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.model.Symptom
 import com.seuapp.cycletrack.domain.model.UserProfile
+import com.seuapp.cycletrack.domain.model.Pregnancy
+import com.seuapp.cycletrack.domain.model.PregnancyStatus
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
+import com.seuapp.cycletrack.domain.model.clinical.ClinicalProfile
+import com.seuapp.cycletrack.domain.model.clinical.Medication
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEvent
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEventType
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodStatus
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodType
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,5 +64,38 @@ class ExportBuilderTest {
         assertTrue(json.contains("\"profile\": null"))
         assertTrue(json.contains("\"cycles\": ["))
         assertFalse(json.contains("startDate"))
+        val data = Json.parseToJsonElement(json).jsonObject
+        assertEquals(JsonNull, data.getValue("clinicalProfile"))
+        for (key in listOf("medications", "pregnancies", "contraceptiveMethods", "contraceptiveEvents")) {
+            assertTrue(data.getValue(key).jsonArray.isEmpty())
+        }
     }
+    @Test
+    fun exportsClinicalRecordsAndLinksHistoricalContraceptiveEvents() {
+        val date = LocalDate.of(2026, 1, 1)
+        val json = ExportBuilder.build(
+            profile = null,
+            cycles = emptyList(),
+            symptoms = emptyList(),
+            exportedAt = "2026-02-01T00:00:00Z",
+            clinicalProfile = ClinicalProfile("u1", listOf(ClinicalCondition.PCOS), irregularCycle = true),
+            medications = listOf(Medication("m1", "u1", "Medication", startDate = date)),
+            pregnancies = listOf(Pregnancy("p1", "u1", date, date.plusDays(280), PregnancyStatus.ENDED)),
+            contraceptiveMethods = listOf(ContraceptiveMethod(
+                "c1", "u1", ContraceptiveMethodType.PILL_COMBINED, startDate = date,
+                status = ContraceptiveMethodStatus.ENDED,
+            )),
+            contraceptiveEvents = listOf(ContraceptiveEvent("e1", "u1", "c1", ContraceptiveEventType.PILL_TAKEN, date)),
+        )
+        val data = Json.parseToJsonElement(json).jsonObject
+        val clinical = data.getValue("clinicalProfile").jsonObject
+        assertEquals(ClinicalCondition.PCOS.key, clinical.getValue("conditions").jsonArray.single().jsonPrimitive.content)
+        assertEquals(date.toString(), data.getValue("medications").jsonArray.single().jsonObject.getValue("startDate").jsonPrimitive.content)
+        assertEquals("ended", data.getValue("pregnancies").jsonArray.single().jsonObject.getValue("status").jsonPrimitive.content)
+        val method = data.getValue("contraceptiveMethods").jsonArray.single().jsonObject
+        val event = data.getValue("contraceptiveEvents").jsonArray.single().jsonObject
+        assertEquals("ended", method.getValue("status").jsonPrimitive.content)
+        assertEquals(method.getValue("id"), event.getValue("methodId"))
+    }
+
 }
