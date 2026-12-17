@@ -42,7 +42,7 @@ class PregnancyDao @Inject constructor() {
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao ler a gestação ativa")
-            null
+            throw e
         }
     }
 
@@ -69,6 +69,7 @@ class PregnancyDao @Inject constructor() {
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar a gestação")
+            throw e
         }
     }
 

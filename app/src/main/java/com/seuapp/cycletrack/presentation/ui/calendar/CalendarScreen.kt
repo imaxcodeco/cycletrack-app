@@ -46,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -323,6 +325,8 @@ private fun DayCell(
     modifier: Modifier = Modifier
 ) {
     val colors = CycleTrackColors()
+    val locale = AppLanguage.current(LocalContext.current)
+    val dateLabel = LocalizedDates.formatLongWithYear(date, locale)
     val fill = when (kind) {
         DayKind.PERIOD -> colors.phaseMenstrual
         DayKind.FERTILE -> colors.success
@@ -348,7 +352,8 @@ private fun DayCell(
                         Modifier
                     }
                 )
-                .clickable { onClick() },
+                .clickable { onClick() }
+                .semantics { contentDescription = dateLabel },
             contentAlignment = Alignment.Center
         ) {
             Text(

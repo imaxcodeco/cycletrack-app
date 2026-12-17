@@ -31,7 +31,7 @@ class ExportViewModel @Inject constructor(
     suspend fun generateJson(): String {
         val userId = userSession.currentUserId()
         val profile = userProfileRepository.getProfile(userId)
-        val cycles = cycleRepository.getRecentCycles(userId, MAX_CYCLES)
+        val cycles = cycleRepository.getAllCycles(userId)
         val symptoms = symptomRepository.getAllSymptoms(userId)
         return ExportBuilder.build(
             profile = profile,
@@ -47,8 +47,4 @@ class ExportViewModel @Inject constructor(
     }
 
     fun suggestedFileName(): String = "cycletrack-dados-${Instant.now().epochSecond}.json"
-
-    companion object {
-        private const val MAX_CYCLES = 1000
-    }
 }

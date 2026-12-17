@@ -6,6 +6,7 @@ import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.model.Pregnancy
 import com.seuapp.cycletrack.domain.model.PregnancyStatus
 import com.seuapp.cycletrack.domain.repository.PregnancyRepository
+import com.seuapp.cycletrack.reminders.CycleReminderManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ import javax.inject.Inject
 class PregnancyViewModel @Inject constructor(
     private val pregnancyRepository: PregnancyRepository,
     private val userSession: UserSession,
+    private val reminderManager: CycleReminderManager,
 ) : ViewModel() {
 
     private val _activePregnancy = MutableStateFlow<Pregnancy?>(null)
@@ -59,6 +61,7 @@ class PregnancyViewModel @Inject constructor(
                     ),
                 )
                 load()
+                reminderManager.rescheduleCycleReminders()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao iniciar gravidez")
             }
@@ -85,6 +88,7 @@ class PregnancyViewModel @Inject constructor(
             try {
                 pregnancyRepository.upsertPregnancy(current.copy(status = PregnancyStatus.ENDED))
                 load()
+                reminderManager.rescheduleCycleReminders()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao encerrar gravidez")
             }

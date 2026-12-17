@@ -4,6 +4,11 @@ import com.seuapp.cycletrack.data.local.realm.dao.CycleDao
 import com.seuapp.cycletrack.data.local.realm.entities.CycleRealm
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.repository.CycleRepository
+import com.seuapp.cycletrack.domain.usecase.PeriodRegistration
+import com.seuapp.cycletrack.domain.usecase.planPeriodRegistration
+import io.realm.Realm
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
@@ -16,6 +21,9 @@ class CycleRepositoryImpl @Inject constructor(
     override fun getCycles(userId: String): Flow<List<Cycle>> {
         return flowOf(emptyList()) // TODO: Implementar com Realm Flow
     }
+
+    override suspend fun getAllCycles(userId: String): List<Cycle> =
+        cycleDao.getCycles(userId).map { it.toDomain() }
 
     override suspend fun getCycle(cycleId: String): Cycle? {
         val realmCycle = cycleDao.getCycle(cycleId) ?: return null
@@ -49,6 +57,28 @@ class CycleRepositoryImpl @Inject constructor(
         val realmCycles = cycleDao.getCyclesNeedingSync(userId)
         return realmCycles.map { it.toDomain() }
     }
+
+    override suspend fun recordPeriodStart(userId: String, date: LocalDate): PeriodRegistration =
+        withContext(Dispatchers.IO) {
+            require(!date.isAfter(LocalDate.now()))
+            Realm.getDefaultInstance().use { realm ->
+                lateinit var result: PeriodRegistration
+                realm.executeTransaction { transaction ->
+                    val cycles = transaction.where(CycleRealm::class.java)
+                        .equalTo("userId", userId)
+                        .equalTo("deletedAt", 0L)
+                        .equalTo("isPredicted", false)
+                        .findAll()
+                        .map { it.toDomain() }
+                    val plan = planPeriodRegistration(userId, date, cycles)
+                    if (plan.writes.isNotEmpty()) {
+                        transaction.insertOrUpdate(plan.writes.map { it.toRealm() })
+                    }
+                    result = plan.result
+                }
+                result
+            }
+        }
 
     override suspend fun upsertCycle(cycle: Cycle) {
         val realmCycle = cycle.toRealm()

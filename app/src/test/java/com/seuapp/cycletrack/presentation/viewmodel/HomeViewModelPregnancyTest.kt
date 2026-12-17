@@ -4,6 +4,7 @@ import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.model.Pregnancy
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.PregnancyRepository
+import com.seuapp.cycletrack.reminders.CycleReminderManager
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -54,7 +55,7 @@ class HomeViewModelPregnancyTest {
     }
 
     private fun TestScope.createViewModel() {
-        viewModel = HomeViewModel(cycleRepository, pregnancyRepository, userSession)
+        viewModel = HomeViewModel(cycleRepository, pregnancyRepository, userSession, mockk<CycleReminderManager>(relaxed = true))
         advanceUntilIdle()
     }
 

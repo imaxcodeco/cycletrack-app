@@ -3,15 +3,14 @@ package com.seuapp.cycletrack.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seuapp.cycletrack.data.session.UserSession
-import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.model.Symptom
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
+import com.seuapp.cycletrack.domain.usecase.PeriodRegistration
 import com.seuapp.cycletrack.reminders.CycleReminderManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -40,7 +39,7 @@ class SymptomViewModel @Inject constructor(
     val error = _error.asStateFlow()
 
     /** Mensagem de feedback após registrar menstruação, consumida pela UI (snackbar). */
-    private val _periodLogMessage = MutableStateFlow<String?>(null)
+    private val _periodLogMessage = MutableStateFlow<PeriodRegistration?>(null)
     val periodLogMessage = _periodLogMessage.asStateFlow()
 
     fun consumePeriodLogMessage() {
@@ -225,86 +224,15 @@ class SymptomViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Registra o início de uma menstruação na data informada, criando ou avançando o ciclo.
-     *
-     * Regras:
-     * - Sem nenhum ciclo ainda: cria o primeiro ciclo começando em [date].
-     * - [date] à frente do ciclo atual (>= [MIN_NEW_CYCLE_GAP] dias): é uma nova menstruação.
-     *   Fecha o ciclo anterior gravando sua duração REAL observada (dias entre os dois inícios)
-     *   e cria um novo ciclo em [date], estimando o comprimento pela média dos ciclos recentes.
-     *   É isso que faz a previsão melhorar a cada ciclo registrado.
-     * - [date] dentro de [MIN_NEW_CYCLE_GAP] dias do início atual: considerado o mesmo período
-     *   (evita criar ciclos duplicados por marcar o fluxo em dias seguidos). Não faz nada.
-     * - [date] antes do ciclo atual: registra um ciclo passado (backfill de histórico), com a
-     *   duração igual ao intervalo até o próximo início conhecido.
-     */
     fun logPeriodStart(date: LocalDate) {
         viewModelScope.launch {
             try {
                 _isLoading.value = true
-                val userId = userSession.currentUserId()
-                val recent = cycleRepository.getRecentCycles(userId, CYCLES_FOR_AVERAGE)
-                val latest = recent.firstOrNull()
-                val avgPeriod = recent.map { it.periodLength }
-                    .ifEmpty { listOf(DEFAULT_PERIOD_LENGTH) }
-                    .average().toInt().coerceIn(1, 15)
-
-                when {
-                    latest == null -> {
-                        cycleRepository.upsertCycle(
-                            Cycle.createManual(userId, date, avgPeriod)
-                        )
-                        _periodLogMessage.value = "Menstruação registrada."
-                    }
-
-                    date == latest.startDate -> {
-                        _periodLogMessage.value = "Esta menstruação já estava registrada neste dia."
-                    }
-
-                    date.isAfter(latest.startDate) -> {
-                        val gap = ChronoUnit.DAYS.between(latest.startDate, date).toInt()
-                        if (gap < MIN_NEW_CYCLE_GAP) {
-                            _periodLogMessage.value =
-                                "Este dia faz parte da menstruação atual."
-                        } else {
-                            // Fecha o ciclo anterior com a duração real observada.
-                            cycleRepository.upsertCycle(latest.copy(cycleLength = gap))
-                            // Estima o novo ciclo pela média dos ciclos recentes já observados.
-                            val estimatedLength = recent.map { it.cycleLength }
-                                .plus(gap)
-                                .average().toInt().coerceIn(15, 90)
-                            cycleRepository.upsertCycle(
-                                Cycle.createManual(
-                                    userId = userId,
-                                    startDate = date,
-                                    periodLength = avgPeriod,
-                                    previousCycleLength = estimatedLength
-                                )
-                            )
-                            _periodLogMessage.value = "Nova menstruação registrada."
-                        }
-                    }
-
-                    else -> {
-                        // date antes do ciclo atual: ciclo passado (backfill).
-                        val lengthToNext =
-                            ChronoUnit.DAYS.between(date, latest.startDate).toInt().coerceIn(15, 90)
-                        cycleRepository.upsertCycle(
-                            Cycle.createManual(
-                                userId = userId,
-                                startDate = date,
-                                periodLength = avgPeriod,
-                                previousCycleLength = lengthToNext
-                            )
-                        )
-                        _periodLogMessage.value = "Ciclo anterior registrado."
-                    }
+                val result = cycleRepository.recordPeriodStart(userSession.currentUserId(), date)
+                _periodLogMessage.value = result
+                if (result != PeriodRegistration.ALREADY_RECORDED && result != PeriodRegistration.SAME_PERIOD) {
+                    reminderManager.rescheduleCycleReminders()
                 }
-                // O ciclo mudou: reagenda os lembretes de menstruação/ovulação com as
-                // novas datas previstas (se estiverem ativados).
-                val newLatest = cycleRepository.getRecentCycles(userId, 1).firstOrNull()
-                reminderManager.rescheduleCycleReminders(newLatest)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -314,21 +242,5 @@ class SymptomViewModel @Inject constructor(
                 _isLoading.value = false
             }
         }
-    }
-
-    companion object {
-        /** Ciclos recentes usados para estimar a duração do próximo. */
-        private const val CYCLES_FOR_AVERAGE = 6
-
-        /** Duração de menstruação padrão quando não há histórico. */
-        private const val DEFAULT_PERIOD_LENGTH = 5
-
-        /**
-         * Intervalo mínimo (dias) entre dois inícios para contar como ciclos distintos.
-         * Abaixo disso, trata-se do mesmo período — evita ciclos duplicados por marcar o
-         * fluxo em dias consecutivos. Ciclos clínicos normais têm >= 21 dias; 10 é um guarda
-         * conservador que ainda permite ciclos curtos reais.
-         */
-        private const val MIN_NEW_CYCLE_GAP = 10
     }
 }

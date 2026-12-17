@@ -1,4 +1,8 @@
 <resources>
+    <string name="logging_period_saved">Menstruação registrada.</string>
+    <string name="logging_period_history_saved">Menstruação anterior registrada.</string>
+    <string name="logging_period_already_saved">Já existe uma menstruação registrada nesta data.</string>
+    <string name="logging_period_same">Esta data está próxima de uma menstruação registrada.</string>
     <string name="logging_load_error">Não foi possível carregar os registros desta data.</string>
     <string name="logging_save_error">Não foi possível salvar a alteração. Tente repetir a ação.</string>
     <string name="calendar_history_error">Não foi possível carregar o histórico do calendário.</string>
@@ -248,27 +252,27 @@
 
     <!-- Parceiro -->
     <string name="partner_title">CycleTrack a Dois</string>
-    <string name="partner_landing_subtitle">Compartilhe a jornada com seu parceiro</string>
-    <string name="partner_landing_bullet_1">Seus dados de ciclo ficam visíveis para seu parceiro.</string>
-    <string name="partner_landing_bullet_2">Vocês dois recebem orientações sobre os melhores dias.</string>
-    <string name="partner_landing_bullet_3">Ele recebe informações sobre fertilidade e como pode ajudar.</string>
-    <string name="partner_what_they_see_title">O que seu parceiro pode ver</string>
+    <string name="partner_landing_subtitle">Prévia local do modo Parceiro</string>
+    <string name="partner_landing_bullet_1">Veja como as datas do ciclo poderiam aparecer para outra pessoa.</string>
+    <string name="partner_landing_bullet_2">A prévia fica neste aparelho.</string>
+    <string name="partner_landing_bullet_3">Use um nome para experimentar a demonstração.</string>
+    <string name="partner_what_they_see_title">Exemplo da tela do parceiro</string>
     <string name="partner_preview_cycle_day">Dia do ciclo</string>
     <string name="partner_preview_possible_symptoms">Possíveis sintomas</string>
     <string name="partner_preview_possible_symptoms_example">Cólicas, fadiga</string>
-    <string name="partner_preview_pregnancy_chance">Chance de engravidar</string>
-    <string name="partner_preview_pregnancy_chance_high">Alta</string>
-    <string name="partner_link_account">Vincular conta</string>
-    <string name="partner_invite_title">Convidar parceiro</string>
-    <string name="partner_invite_share_code">Compartilhe este código</string>
-    <string name="partner_invite_waiting">Aguardando seu parceiro aceitar o convite...</string>
-    <string name="partner_invite_simulation_notice">Simulação de teste: como este ambiente não tem um segundo aparelho, digite um nome e confirme abaixo para simular o parceiro aceitando o convite.</string>
+    <string name="partner_preview_pregnancy_chance">Exemplo de informação do ciclo</string>
+    <string name="partner_preview_pregnancy_chance_high">Exemplo</string>
+    <string name="partner_link_account">Iniciar prévia</string>
+    <string name="partner_invite_title">Prévia de convite</string>
+    <string name="partner_invite_share_code">Código da demonstração</string>
+    <string name="partner_invite_waiting">Simule o aceite abaixo.</string>
+    <string name="partner_invite_simulation_notice">A demonstração fica neste aparelho. Digite um nome para ver como seria um convite aceito.</string>
     <string name="partner_invite_name_label">Nome do parceiro (simulação)</string>
     <string name="partner_invite_simulate_accept">Simular aceite do convite</string>
-    <string name="partner_invite_cancel">Cancelar convite</string>
-    <string name="partner_connected_with">Vinculado com %1$s</string>
-    <string name="partner_connected_sees_now">O que seu parceiro vê agora</string>
-    <string name="partner_disconnect">Desvincular parceiro</string>
+    <string name="partner_invite_cancel">Cancelar prévia</string>
+    <string name="partner_connected_with">Prévia com %1$s</string>
+    <string name="partner_connected_sees_now">Prévia local das informações do ciclo</string>
+    <string name="partner_disconnect">Encerrar prévia</string>
 
     <!-- Autenticação -->
     <string name="auth_welcome">Bem-vindo!</string>
@@ -311,8 +315,8 @@
     <string name="profile_reports_subtitle">Gere um PDF para levar ao ginecologista</string>
     <string name="profile_account_section">Conta e dados</string>
     <string name="profile_cycle_settings_subtitle">Duração média do ciclo e da menstruação</string>
-    <string name="profile_share_partner_title">Compartilhar com parceiro</string>
-    <string name="profile_share_partner_subtitle">Convites e permissões</string>
+    <string name="profile_share_partner_title">Prévia do modo Parceiro</string>
+    <string name="profile_share_partner_subtitle">Experimente neste aparelho</string>
     <string name="profile_export_data_title">Exportar meus dados</string>
     <string name="profile_export_data_subtitle">Arquivo JSON com seus ciclos e registros</string>
     <string name="profile_sign_out_title">Sair da conta</string>

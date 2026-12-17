@@ -68,6 +68,7 @@ import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEventType
 import com.seuapp.cycletrack.presentation.viewmodel.ClinicalProfileViewModel
 import com.seuapp.cycletrack.presentation.viewmodel.ContraceptiveViewModel
+import com.seuapp.cycletrack.domain.usecase.PeriodRegistration
 import com.seuapp.cycletrack.presentation.viewmodel.LoggingFailure
 import com.seuapp.cycletrack.presentation.viewmodel.SymptomViewModel
 import com.seuapp.cycletrack.util.AppLanguage
@@ -311,9 +312,17 @@ fun LoggingScreen(
         if (result == SnackbarResult.ActionPerformed) viewModel.loadSymptoms(selectedDate)
     }
 
+    val periodMessageResource = when (periodLogMessage) {
+        PeriodRegistration.FIRST, PeriodRegistration.NEW -> R.string.logging_period_saved
+        PeriodRegistration.HISTORICAL -> R.string.logging_period_history_saved
+        PeriodRegistration.ALREADY_RECORDED -> R.string.logging_period_already_saved
+        PeriodRegistration.SAME_PERIOD -> R.string.logging_period_same
+        null -> null
+    }
+    val periodMessage = periodMessageResource?.let { stringResource(it) }
     LaunchedEffect(periodLogMessage) {
-        periodLogMessage?.let {
-            snackbarHostState.showSnackbar(it)
+        if (periodMessage != null) {
+            snackbarHostState.showSnackbar(periodMessage)
             viewModel.consumePeriodLogMessage()
         }
     }

@@ -1,4 +1,8 @@
 <resources>
+    <string name="logging_period_saved">Period recorded.</string>
+    <string name="logging_period_history_saved">Past period recorded.</string>
+    <string name="logging_period_already_saved">A period already starts on this date.</string>
+    <string name="logging_period_same">This date is close to a recorded period.</string>
     <string name="logging_load_error">Could not load the records for this date.</string>
     <string name="logging_save_error">Could not save the change. Try the action again.</string>
     <string name="calendar_history_error">We could not load your calendar history.</string>
@@ -248,27 +252,27 @@
 
     <!-- Partner -->
     <string name="partner_title">CycleTrack Together</string>
-    <string name="partner_landing_subtitle">Share the journey with your partner</string>
-    <string name="partner_landing_bullet_1">Your cycle data becomes visible to your partner.</string>
-    <string name="partner_landing_bullet_2">You both get guidance about the best days.</string>
-    <string name="partner_landing_bullet_3">They get information about fertility and how to help.</string>
-    <string name="partner_what_they_see_title">What your partner can see</string>
+    <string name="partner_landing_subtitle">Local preview of the partner mode</string>
+    <string name="partner_landing_bullet_1">Explore how cycle dates could appear in a partner view.</string>
+    <string name="partner_landing_bullet_2">The preview stays on this device.</string>
+    <string name="partner_landing_bullet_3">Use a name to try the demo.</string>
+    <string name="partner_what_they_see_title">Example partner view</string>
     <string name="partner_preview_cycle_day">Cycle day</string>
     <string name="partner_preview_possible_symptoms">Possible symptoms</string>
     <string name="partner_preview_possible_symptoms_example">Cramps, fatigue</string>
-    <string name="partner_preview_pregnancy_chance">Chance of getting pregnant</string>
-    <string name="partner_preview_pregnancy_chance_high">High</string>
-    <string name="partner_link_account">Link account</string>
-    <string name="partner_invite_title">Invite partner</string>
-    <string name="partner_invite_share_code">Share this code</string>
-    <string name="partner_invite_waiting">Waiting for your partner to accept the invite...</string>
-    <string name="partner_invite_simulation_notice">Test simulation: since this environment doesn\'t have a second device, type a name and confirm below to simulate the partner accepting the invite.</string>
+    <string name="partner_preview_pregnancy_chance">Estimated cycle information</string>
+    <string name="partner_preview_pregnancy_chance_high">Sample</string>
+    <string name="partner_link_account">Start preview</string>
+    <string name="partner_invite_title">Invitation preview</string>
+    <string name="partner_invite_share_code">Demo code</string>
+    <string name="partner_invite_waiting">Simulate accepting the invitation below.</string>
+    <string name="partner_invite_simulation_notice">This demo stays on this device. Enter a name to preview how an accepted invitation would look.</string>
     <string name="partner_invite_name_label">Partner name (simulation)</string>
     <string name="partner_invite_simulate_accept">Simulate invite acceptance</string>
-    <string name="partner_invite_cancel">Cancel invite</string>
-    <string name="partner_connected_with">Connected with %1$s</string>
-    <string name="partner_connected_sees_now">What your partner sees now</string>
-    <string name="partner_disconnect">Disconnect partner</string>
+    <string name="partner_invite_cancel">Cancel preview</string>
+    <string name="partner_connected_with">Preview with %1$s</string>
+    <string name="partner_connected_sees_now">Local preview of your cycle information</string>
+    <string name="partner_disconnect">End preview</string>
 
     <!-- Auth -->
     <string name="auth_welcome">Welcome!</string>
@@ -311,8 +315,8 @@
     <string name="profile_reports_subtitle">Generate a PDF to bring to your gynecologist</string>
     <string name="profile_account_section">Account and data</string>
     <string name="profile_cycle_settings_subtitle">Average cycle and period length</string>
-    <string name="profile_share_partner_title">Share with partner</string>
-    <string name="profile_share_partner_subtitle">Invites and permissions</string>
+    <string name="profile_share_partner_title">Partner mode preview</string>
+    <string name="profile_share_partner_subtitle">Try it on this device</string>
     <string name="profile_export_data_title">Export my data</string>
     <string name="profile_export_data_subtitle">JSON file with your cycles and records</string>
     <string name="profile_sign_out_title">Sign out</string>

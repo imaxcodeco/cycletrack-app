@@ -10,19 +10,14 @@ import javax.inject.Inject
 class CycleDao @Inject constructor() {
 
     suspend fun getCycles(userId: String): List<CycleRealm> = withContext(Dispatchers.IO) {
-        try {
-            Realm.getDefaultInstance().use { r ->
-                r.refresh()
-                r.where(CycleRealm::class.java)
-                    .equalTo("userId", userId)
-                    .equalTo("deletedAt", 0L)
-                    .sort("startDate", io.realm.Sort.DESCENDING)
-                    .findAll()
-                    .let { r.copyFromRealm(it) }
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Falha ao listar os ciclos")
-            emptyList()
+        Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            val cycles = realm.where(CycleRealm::class.java)
+                .equalTo("userId", userId)
+                .equalTo("deletedAt", 0L)
+                .sort("startDate", io.realm.Sort.DESCENDING)
+                .findAll()
+            realm.copyFromRealm(cycles)
         }
     }
 
