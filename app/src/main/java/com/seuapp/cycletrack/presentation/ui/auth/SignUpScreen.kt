@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.seuapp.cycletrack.R
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -24,6 +25,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -138,11 +140,18 @@ fun SignUpScreen(
 
         if (localError != null || errorMessage != null) {
             Spacer(Modifier.height(CycleTrackDimens.spacingMd))
-            Text(
-                text = localError ?: errorMessage.orEmpty(),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = localError ?: errorMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(CycleTrackDimens.spacingSm),
+                )
+            }
         }
 
         Spacer(Modifier.height(CycleTrackDimens.spacingMd))
