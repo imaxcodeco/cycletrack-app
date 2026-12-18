@@ -2,6 +2,7 @@
 
 package com.seuapp.cycletrack.presentation.ui.calendar
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -79,6 +80,7 @@ internal enum class DayKind { NONE, PERIOD, FERTILE, OVULATION, PREDICTED, TODAY
  * de detalhe ao tocar num dia.
  */
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun CalendarScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     onLogDate: ((LocalDate) -> Unit)? = null,
@@ -135,8 +137,11 @@ fun CalendarScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingLg)
     ) {
-        item {
+        stickyHeader {
             Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background),
                 shape = RoundedCornerShape(CycleTrackDimens.radiusMd),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
@@ -151,10 +156,16 @@ fun CalendarScreen(
                         Text(stringResource(R.string.calendar_legend_title), style = MaterialTheme.typography.labelLarge)
                     }
                     Spacer(Modifier.height(CycleTrackDimens.spacingSm))
-                    LegendRow(colors.phaseMenstrual, stringResource(R.string.calendar_legend_period))
-                    LegendRow(colors.success, stringResource(R.string.calendar_legend_fertile_window))
-                    LegendRow(colors.phaseOvulation, stringResource(R.string.calendar_legend_ovulation))
-                    LegendRow(colors.phaseMenstrual.copy(alpha = 0.35f), stringResource(R.string.calendar_legend_predicted_period))
+                    Row(horizontalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingMd)) {
+                        Column(Modifier.weight(1f)) {
+                            LegendRow(colors.phaseMenstrual, stringResource(R.string.calendar_legend_period))
+                            LegendRow(colors.success, stringResource(R.string.calendar_legend_fertile_window))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            LegendRow(colors.phaseOvulation, stringResource(R.string.calendar_legend_ovulation))
+                            LegendRow(colors.phaseMenstrual.copy(alpha = 0.35f), stringResource(R.string.calendar_legend_predicted_period))
+                        }
+                    }
                     if (history == null) {
                         Spacer(Modifier.height(CycleTrackDimens.spacingSm))
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -327,6 +338,7 @@ private fun DayCell(
     val colors = CycleTrackColors()
     val locale = AppLanguage.current(LocalContext.current)
     val dateLabel = LocalizedDates.formatLongWithYear(date, locale)
+    val kindDescription = dayKindDescription(kind)
     val fill = when (kind) {
         DayKind.PERIOD -> colors.phaseMenstrual
         DayKind.FERTILE -> colors.success
@@ -347,23 +359,23 @@ private fun DayCell(
                 .background(fill, CircleShape)
                 .then(
                     if (today) {
-                        Modifier.border(2.dp, colors.primary, CircleShape)
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                     } else {
                         Modifier
                     }
                 )
                 .clickable { onClick() }
-                .semantics { contentDescription = dateLabel },
+                .semantics { contentDescription = "$dateLabel. $kindDescription" },
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "${date.dayOfMonth}",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (today) FontWeight.Bold else FontWeight.Normal,
-                color = if (kind == DayKind.NONE) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    Color.White
+                color = when (kind) {
+                    DayKind.PERIOD -> Color.White
+                    DayKind.FERTILE, DayKind.OVULATION -> Color.Black
+                    DayKind.NONE, DayKind.TODAY, DayKind.PREDICTED -> MaterialTheme.colorScheme.onSurface
                 }
             )
         }
@@ -374,7 +386,7 @@ private fun DayCell(
 private fun LegendRow(color: Color, label: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(vertical = 3.dp)
+        modifier = Modifier.padding(vertical = 1.dp)
     ) {
         Box(
             modifier = Modifier
@@ -387,7 +399,11 @@ private fun LegendRow(color: Color, label: String) {
 }
 
 @Composable
-private fun describeDay(date: LocalDate, cycleDays: Map<LocalDate, DayKind>): String = when (cycleDays[date]) {
+private fun describeDay(date: LocalDate, cycleDays: Map<LocalDate, DayKind>): String =
+    dayKindDescription(cycleDays[date] ?: DayKind.NONE)
+
+@Composable
+private fun dayKindDescription(kind: DayKind): String = when (kind) {
     DayKind.PERIOD -> stringResource(R.string.calendar_day_period)
     DayKind.FERTILE -> stringResource(R.string.calendar_day_fertile)
     DayKind.OVULATION -> stringResource(R.string.calendar_day_ovulation)
