@@ -19,23 +19,34 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.seuapp.cycletrack.presentation.ui.logging.LoggingSection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.seuapp.cycletrack.R
@@ -44,6 +55,7 @@ import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.util.AppLanguage
 import com.seuapp.cycletrack.util.LocalizedDates
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.TextStyle
 
@@ -89,51 +101,91 @@ fun WeeklyDateStrip(today: LocalDate, cycle: Cycle?, selected: LocalDate, onSele
     val weekDays = classifyWeek(today, cycle)
     val startOfWeek = today.minusDays((today.dayOfWeek.value % 7).toLong())
     val days = (0..6).map { startOfWeek.plusDays(it.toLong()) }
+    val tooltipState = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
 
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        days.forEach { date ->
-            val isToday = date == today
-            val kind = weekDays[date] ?: HomeDayKind.NONE
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = date.dayOfWeek.getDisplayName(TextStyle.NARROW, javaLocale).uppercase(javaLocale),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            days.forEach { date ->
+                val isToday = date == today
+                val kind = weekDays[date] ?: HomeDayKind.NONE
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = date.dayOfWeek.getDisplayName(TextStyle.NARROW, javaLocale).uppercase(javaLocale),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (isToday) {
+                        Text(
+                            text = stringResource(R.string.home_today_label),
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.primary
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    val fill = when (kind) {
+                        HomeDayKind.PERIOD -> colors.phaseMenstrual
+                        HomeDayKind.FERTILE -> colors.success
+                        HomeDayKind.OVULATION -> colors.phaseOvulation
+                        HomeDayKind.PREDICTED -> colors.phaseMenstrual.copy(alpha = 0.3f)
+                        HomeDayKind.NONE -> Color.Transparent
+                    }
+                    val textColor = when (kind) {
+                        HomeDayKind.PERIOD -> Color.White
+                        HomeDayKind.FERTILE, HomeDayKind.OVULATION -> Color.Black
+                        HomeDayKind.NONE, HomeDayKind.PREDICTED -> MaterialTheme.colorScheme.onSurface
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable { onSelect(date) }
+                            .background(fill, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "${date.dayOfMonth}",
+                            fontSize = 14.sp,
+                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                            color = textColor
+                        )
+                    }
+                }
+            }
+        }
+
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+            tooltip = {
+                PlainTooltip {
+                    val legendItems = listOf(
+                        colors.phaseMenstrual to stringResource(R.string.calendar_legend_period),
+                        colors.success to stringResource(R.string.calendar_legend_fertile_window),
+                        colors.phaseOvulation to stringResource(R.string.calendar_legend_ovulation),
+                        colors.phaseMenstrual.copy(alpha = 0.3f)
+                            .compositeOver(MaterialTheme.colorScheme.background) to
+                            stringResource(R.string.calendar_legend_predicted_period)
+                    )
+                    Text(buildAnnotatedString {
+                        legendItems.forEachIndexed { index, (color, label) ->
+                            if (index > 0) append('\n')
+                            withStyle(SpanStyle(color = color)) { append("● ") }
+                            append(label)
+                        }
+                    })
+                }
+            },
+            state = tooltipState,
+            modifier = Modifier.align(Alignment.End),
+            focusable = true
+        ) {
+            IconButton(onClick = { scope.launch { tooltipState.show() } }) {
+                Icon(
+                    Icons.Filled.Info,
+                    contentDescription = stringResource(R.string.calendar_legend_title),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(CycleTrackDimens.iconXs)
                 )
-                if (isToday) {
-                    Text(
-                        text = stringResource(R.string.home_today_label),
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.primary
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                val fill = when (kind) {
-                    HomeDayKind.PERIOD -> colors.phaseMenstrual
-                    HomeDayKind.OVULATION -> colors.phaseOvulation
-                    HomeDayKind.PREDICTED -> colors.phaseMenstrual.copy(alpha = 0.3f)
-                    else -> Color.Transparent
-                }
-                val textColor = when {
-                    kind == HomeDayKind.FERTILE -> colors.success
-                    kind == HomeDayKind.NONE -> MaterialTheme.colorScheme.onSurface
-                    else -> Color.White
-                }
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clickable { onSelect(date) }
-                        .background(fill, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "${date.dayOfMonth}",
-                        fontSize = 14.sp,
-                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                        color = textColor
-                    )
-                }
             }
         }
     }
