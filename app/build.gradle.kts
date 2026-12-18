@@ -127,7 +127,9 @@ dependencies {
 
     // ============ Compose BOM ============
     val compose_bom_version = "2024.04.01"
-    implementation(platform("androidx.compose:compose-bom:$compose_bom_version"))
+    val composeBom = platform("androidx.compose:compose-bom:$compose_bom_version")
+    implementation(composeBom)
+    androidTestImplementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -293,7 +295,7 @@ dependencies {
     androidTestImplementation("androidx.test:rules:1.6.0")
     androidTestImplementation("androidx.test:runner:1.6.0")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    androidTestImplementation("androidx.compose.ui:ui-test-manifest")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-tooling-preview")
 

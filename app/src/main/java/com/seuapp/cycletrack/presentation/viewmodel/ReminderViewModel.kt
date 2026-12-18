@@ -2,8 +2,6 @@ package com.seuapp.cycletrack.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.seuapp.cycletrack.data.session.UserSession
-import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.reminders.CycleReminderManager
 import com.seuapp.cycletrack.reminders.ReminderType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,8 +19,6 @@ data class ReminderUiState(
 @HiltViewModel
 class ReminderViewModel @Inject constructor(
     private val reminderManager: CycleReminderManager,
-    private val cycleRepository: CycleRepository,
-    private val userSession: UserSession,
 ) : ViewModel() {
 
     private val _states = MutableStateFlow(loadStates())
@@ -53,11 +49,7 @@ class ReminderViewModel @Inject constructor(
             try {
                 when (type) {
                     ReminderType.DAILY_TIP -> reminderManager.rescheduleDailyTip()
-                    ReminderType.PERIOD, ReminderType.OVULATION -> {
-                        val latest = cycleRepository.getRecentCycles(userSession.currentUserId(), 1)
-                            .firstOrNull()
-                        reminderManager.rescheduleCycleReminders(latest)
-                    }
+                    ReminderType.PERIOD, ReminderType.OVULATION -> reminderManager.rescheduleCycleReminders()
                     // Lembretes de método contraceptivo não aparecem na tela genérica de
                     // Lembretes (ver RemindersScreen) — são reagendados por
                     // ContraceptiveReminderManager a partir do método ativo, não por horário fixo.

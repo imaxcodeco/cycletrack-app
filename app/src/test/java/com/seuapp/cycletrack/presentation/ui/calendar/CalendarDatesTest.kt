@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.presentation.ui.calendar
 
 import com.seuapp.cycletrack.domain.model.Cycle
+import com.seuapp.cycletrack.domain.usecase.FertileWindow
 import com.seuapp.cycletrack.presentation.ui.home.HomeDayKind
 import com.seuapp.cycletrack.presentation.ui.home.classifyWeek
 import org.junit.Assert.assertEquals
@@ -49,4 +50,35 @@ class CalendarDatesTest {
         val days = classifyWeek(nextStart, cycle)
         assertEquals(setOf(nextStart), days.filterValues { it == HomeDayKind.PREDICTED }.keys)
     }
+    @Test
+    fun calendarShowsOlderCyclesAndUsesTheCurrentForecast() {
+        val today = LocalDate.of(2026, 12, 15)
+        val past = Cycle.createManual("user", today.minusMonths(10), 5)
+        val latest = Cycle.createManual("user", today.minusDays(5), 5)
+        val ovulation = today.plusDays(12)
+
+        val days = buildCycleDays(
+            listOf(latest, past), latest,
+            FertileWindow(ovulation.minusDays(5), ovulation), ovulation, today,
+        )
+
+        assertEquals(DayKind.PERIOD, days[past.startDate.plusDays(4)])
+        assertEquals(DayKind.FERTILE, days[ovulation.minusDays(5)])
+        assertEquals(DayKind.OVULATION, days[ovulation])
+        assertEquals(DayKind.PREDICTED, days[latest.nextPeriodRange().start])
+        assertEquals(DayKind.FERTILE, days[latest.ovulationDate])
+    }
+
+    @Test
+    fun calendarRetainsRecordedPeriodsWhenForecastIsUnavailable() {
+        val today = LocalDate.of(2026, 12, 15)
+        val cycle = Cycle.createManual("user", today.minusDays(5), 5)
+
+        val days = buildCycleDays(listOf(cycle), null, null, null, today)
+
+        assertEquals(DayKind.PERIOD, days[cycle.startDate])
+        assertEquals(null, days[cycle.ovulationDate])
+        assertEquals(null, days[cycle.nextPeriodRange().start])
+    }
+
 }

@@ -9,6 +9,10 @@ import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.PregnancyRepository
 import com.seuapp.cycletrack.domain.usecase.CyclePhase
 import com.seuapp.cycletrack.domain.usecase.FertileWindow
+import com.seuapp.cycletrack.domain.usecase.FORECAST_HISTORY_SIZE
+import com.seuapp.cycletrack.domain.usecase.forecastCycle
+import com.seuapp.cycletrack.domain.usecase.withForecastLength
+import com.seuapp.cycletrack.reminders.CycleReminderManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,7 +25,8 @@ import timber.log.Timber
 class HomeViewModel @Inject constructor(
     private val cycleRepository: CycleRepository,
     private val pregnancyRepository: PregnancyRepository,
-    private val userSession: UserSession
+    private val userSession: UserSession,
+    private val reminderManager: CycleReminderManager,
 ) : ViewModel() {
 
     private val _activePregnancy = MutableStateFlow<Pregnancy?>(null)
@@ -65,11 +70,6 @@ class HomeViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
 
-    companion object {
-        /** Quantos ciclos recentes entram na média usada para prever o próximo período/ovulação. */
-        private const val CYCLES_FOR_AVERAGE = 6
-    }
-
     init {
         loadCurrentCycle()
     }
@@ -90,19 +90,15 @@ class HomeViewModel @Inject constructor(
                 }
 
                 val recentCycles = try {
-                    cycleRepository.getRecentCycles(userId, CYCLES_FOR_AVERAGE)
+                    cycleRepository.getRecentCycles(userId, FORECAST_HISTORY_SIZE)
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to load recent cycles")
                     emptyList()
                 }
 
                 _recentCycles.value = recentCycles
-                if (recentCycles.isEmpty()) {
-                    // Sem dados reais: não inventamos um ciclo. A UI mostra o empty state.
-                    clearCycleState()
-                } else {
-                    applyCycle(recentCycles)
-                }
+                val forecast = forecastCycle(recentCycles)
+                if (forecast == null) clearCycleState() else applyCycle(forecast)
 
                 _cycleCount.value = try {
                     cycleRepository.getCycleCount(userId)
@@ -132,6 +128,9 @@ class HomeViewModel @Inject constructor(
         _fertileWindow.value = null
     }
 
+    suspend fun readCalendarHistory(from: LocalDate, through: LocalDate): List<Cycle> =
+        cycleRepository.getCyclesInRange(userSession.currentUserId(), from.toEpochDay(), through.toEpochDay())
+
     fun refreshCurrentCycle() {
         loadCurrentCycle()
     }
@@ -141,6 +140,7 @@ class HomeViewModel @Inject constructor(
             try {
                 _isLoading.value = true
                 cycleRepository.upsertCycle(cycle)
+                reminderManager.rescheduleCycleReminders()
                 Timber.d("Cycle added: ${cycle.id}")
                 loadCurrentCycle()
             } catch (e: Exception) {
@@ -158,51 +158,30 @@ class HomeViewModel @Inject constructor(
      */
     fun updateCycleSettings(cycleLength: Int, periodLength: Int) {
         val cycle = _currentCycle.value ?: return
-        val recalculated = Cycle.createManual(
-            userId = cycle.userId,
-            startDate = cycle.startDate,
+        val recalculated = cycle.withForecastLength(cycleLength).copy(
             periodLength = periodLength,
-            previousCycleLength = cycleLength
-        ).copy(id = cycle.id)
+            endDate = cycle.startDate.plusDays(periodLength.toLong() - 1),
+            updatedAt = System.currentTimeMillis(),
+        )
         addCycle(recalculated)
     }
 
-    /**
-     * Usa a média dos últimos ciclos registrados (não só o mais recente) para prever o
-     * próximo período, ovulação e janela fértil. Isso evita que um único ciclo atípico
-     * distorça a previsão e faz a precisão melhorar conforme mais ciclos são registrados
-     * (Flo é criticado por previsões que "não atualizam" com novos dados).
-     */
-    private fun applyCycle(cycles: List<Cycle>) {
-        val latest = cycles.first()
-        val avgCycleLength = cycles.map { it.cycleLength }.average().toInt().coerceIn(15, 90)
-        val avgPeriodLength = cycles.map { it.periodLength }.average().toInt().coerceIn(1, 15)
-        val lutealPhase = latest.lutealPhaseLength.takeIf { it in 7..21 } ?: 14
+    private fun applyCycle(cycle: Cycle) {
+        val ovulation = checkNotNull(cycle.ovulationDate)
+        val dayOfCycle = (LocalDate.now().toEpochDay() - cycle.startDate.toEpochDay() + 1)
+            .toInt().coerceAtLeast(1)
+        val ovulationCycleDay = (ovulation.toEpochDay() - cycle.startDate.toEpochDay() + 1).toInt()
 
-        val startDate = latest.startDate
-        val today = LocalDate.now()
-        val dayOfCycle = ((today.toEpochDay() - startDate.toEpochDay()).toInt() + 1).coerceAtLeast(1)
-
-        // Dia do ciclo em que ocorre a ovulação (dia 1 = início da menstruação), padrão
-        // clínico ACOG/ASRM: cycleLength - lutealPhase. startDate já É o dia 1, daí o -1.
-        val ovulationCycleDay = (avgCycleLength - lutealPhase).coerceAtLeast(1)
-        val ovulationDate = startDate.plusDays((ovulationCycleDay - 1).toLong())
-
-        _currentCycle.value = latest.copy(cycleLength = avgCycleLength, periodLength = avgPeriodLength)
+        _currentCycle.value = cycle
         _dayOfCycle.value = dayOfCycle
         _cyclePhase.value = when {
-            dayOfCycle <= avgPeriodLength -> CyclePhase.MENSTRUAL
+            dayOfCycle <= cycle.periodLength -> CyclePhase.MENSTRUAL
             dayOfCycle < ovulationCycleDay - 1 -> CyclePhase.FOLLICULAR
             dayOfCycle <= ovulationCycleDay -> CyclePhase.OVULATION
             else -> CyclePhase.LUTEAL
         }
-        _nextPeriod.value = startDate.plusDays(avgCycleLength.toLong())
-        _ovulationDate.value = ovulationDate
-        // Janela fértil = 6 dias terminando no dia da ovulação (ASRM, "Optimizing natural
-        // fertility: a committee opinion"): 5 dias antes + o próprio dia da ovulação.
-        _fertileWindow.value = FertileWindow(
-            ovulationDate.minusDays(5),
-            ovulationDate
-        )
+        _nextPeriod.value = cycle.nextPeriodRange().start
+        _ovulationDate.value = ovulation
+        _fertileWindow.value = FertileWindow(checkNotNull(cycle.fertileWindowStart), ovulation)
     }
 }

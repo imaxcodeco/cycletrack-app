@@ -39,13 +39,15 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun OnboardingScreen(
-    onFinish: () -> Unit,
+    onFinish: (registerCurrentContraceptive: Boolean) -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(0) }
     var answers by remember { mutableStateOf(OnboardingAnswers()) }
     var goal by remember { mutableStateOf("") }
+    var isSaving by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     val steps = remember(goal) { introSteps(context) + trackSteps(goal, context) + closingSteps(context) }
@@ -53,12 +55,22 @@ fun OnboardingScreen(
     val current = steps[step.coerceIn(0, totalSteps - 1)]
 
     fun goNext() {
+        if (isSaving) return
         if (step < totalSteps - 1) {
             step++
         } else {
+            isSaving = true
+            saveFailed = false
             coroutineScope.launch {
-                viewModel.finishOnboarding(answers)
-                onFinish()
+                try {
+                    if (viewModel.finishOnboarding(answers)) {
+                        onFinish(answers.contraceptiveKey == "usando")
+                    } else {
+                        saveFailed = true
+                    }
+                } finally {
+                    isSaving = false
+                }
             }
         }
     }
@@ -75,7 +87,13 @@ fun OnboardingScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (step > 0) {
-                IconButton(onClick = { step-- }) {
+                IconButton(
+                    enabled = !isSaving,
+                    onClick = {
+                        saveFailed = false
+                        step--
+                    },
+                ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.cd_back),
@@ -89,9 +107,23 @@ fun OnboardingScreen(
             Text(text = "${step + 1}/$totalSteps", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
+        if (isSaving) {
+            Text(
+                stringResource(R.string.onboarding_saving),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+        }
+        if (saveFailed) {
+            Text(
+                stringResource(R.string.onboarding_save_error),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
         Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (current) {
-                is OnboardingStep.Illustration -> FullIllustrationScreen(current) { goNext() }
+                is OnboardingStep.Illustration -> FullIllustrationScreen(current, enabled = !isSaving) { goNext() }
 
                 is OnboardingStep.SingleChoice -> SingleChoiceScreen(current) { option ->
                     if (current.resultKey == "goal") goal = option.key

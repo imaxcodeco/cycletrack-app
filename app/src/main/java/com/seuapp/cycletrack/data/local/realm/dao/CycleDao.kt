@@ -10,19 +10,14 @@ import javax.inject.Inject
 class CycleDao @Inject constructor() {
 
     suspend fun getCycles(userId: String): List<CycleRealm> = withContext(Dispatchers.IO) {
-        try {
-            Realm.getDefaultInstance().use { r ->
-                r.refresh()
-                r.where(CycleRealm::class.java)
-                    .equalTo("userId", userId)
-                    .equalTo("deletedAt", 0L)
-                    .sort("startDate", io.realm.Sort.DESCENDING)
-                    .findAll()
-                    .let { r.copyFromRealm(it) }
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Falha ao listar os ciclos")
-            emptyList()
+        Realm.getDefaultInstance().use { realm ->
+            realm.refresh()
+            val cycles = realm.where(CycleRealm::class.java)
+                .equalTo("userId", userId)
+                .equalTo("deletedAt", 0L)
+                .sort("startDate", io.realm.Sort.DESCENDING)
+                .findAll()
+            realm.copyFromRealm(cycles)
         }
     }
 
@@ -59,9 +54,27 @@ class CycleDao @Inject constructor() {
         }
     }
 
-    suspend fun getCyclesInRange(userId: String, startDate: Long, endDate: Long): List<CycleRealm> {
-        return emptyList()
-    }
+    suspend fun getCyclesInRange(userId: String, startDate: Long, endDate: Long): List<CycleRealm> =
+        withContext(Dispatchers.IO) {
+            Realm.getDefaultInstance().use { realm ->
+                realm.refresh()
+                val cycles = realm.where(CycleRealm::class.java)
+                    .equalTo("userId", userId)
+                    .equalTo("deletedAt", 0L)
+                    .equalTo("isPredicted", false)
+                    .lessThanOrEqualTo("startDate", endDate)
+                    .beginGroup()
+                    .greaterThanOrEqualTo("startDate", startDate)
+                    .or()
+                    .greaterThanOrEqualTo("endDate", startDate)
+                    .or()
+                    .greaterThanOrEqualTo("fertileWindowEnd", startDate)
+                    .endGroup()
+                    .sort("startDate", io.realm.Sort.DESCENDING)
+                    .findAll()
+                realm.copyFromRealm(cycles)
+            }
+        }
 
     /** Últimos [limit] ciclos (mais recente primeiro), usados para calcular médias de previsão. */
     suspend fun getRecentCycles(userId: String, limit: Int): List<CycleRealm> = withContext(Dispatchers.IO) {
@@ -97,6 +110,7 @@ class CycleDao @Inject constructor() {
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar o ciclo")
+            throw e
         }
     }
 

@@ -24,11 +24,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,6 +55,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.model.Cycle
+import com.seuapp.cycletrack.domain.usecase.FertileWindow
 import com.seuapp.cycletrack.presentation.viewmodel.HomeViewModel
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
@@ -60,40 +66,62 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 
 private const val MONTHS_BACK = 12
 private const val MONTHS_FORWARD = 12
 
-private enum class DayKind { NONE, PERIOD, FERTILE, OVULATION, PREDICTED, TODAY }
+internal enum class DayKind { NONE, PERIOD, FERTILE, OVULATION, PREDICTED, TODAY }
 
 /**
  * Calendario com scroll continuo entre meses (estilo Flo) e bottom sheet
  * de detalhe ao tocar num dia.
  */
 @Composable
-fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun CalendarScreen(
+    viewModel: HomeViewModel = hiltViewModel(),
+    onLogDate: ((LocalDate) -> Unit)? = null,
+) {
     val colors = CycleTrackColors()
     val context = LocalContext.current
     val locale = AppLanguage.current(context)
     val javaLocale = AppLanguage.javaLocale(context)
     val currentCycle by viewModel.currentCycle.collectAsStateWithLifecycle()
-    val recentCycles by viewModel.recentCycles.collectAsStateWithLifecycle()
-
+    val fertileWindow by viewModel.fertileWindow.collectAsStateWithLifecycle()
+    val ovulationDate by viewModel.ovulationDate.collectAsStateWithLifecycle()
+    val activePregnancy by viewModel.activePregnancy.collectAsStateWithLifecycle()
+    val isInitialized by viewModel.isInitialized.collectAsStateWithLifecycle()
     val today = LocalDate.now()
-    val cycleDays = remember(recentCycles, currentCycle) {
-        buildCycleDays(recentCycles, currentCycle, today)
+    val month = YearMonth.from(today)
+    val months = remember(month) { (-MONTHS_BACK..MONTHS_FORWARD).map { month.plusMonths(it.toLong()) } }
+    var history by remember(month) { mutableStateOf<Result<List<Cycle>>?>(null) }
+    var attempt by remember { mutableStateOf(0) }
+    val cycles = history?.getOrNull().orEmpty()
+    val forecast = currentCycle.takeIf { isInitialized && activePregnancy == null }
+    val cycleDays = remember(cycles, forecast, fertileWindow, ovulationDate, today) {
+        buildCycleDays(
+            cycles = cycles,
+            currentCycle = forecast,
+            fertileWindow = fertileWindow.takeIf { forecast != null },
+            ovulationDate = ovulationDate.takeIf { forecast != null },
+            today = today,
+        )
     }
-
-    val months = remember { (-MONTHS_BACK..MONTHS_FORWARD).map { YearMonth.from(today).plusMonths(it.toLong()) } }
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = MONTHS_BACK + 1)
     var sheetDate by remember { mutableStateOf<LocalDate?>(null) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(month, attempt) {
+        history = null
         viewModel.refreshCurrentCycle()
-    }
-
-    LaunchedEffect(Unit) {
-        listState.scrollToItem(MONTHS_BACK)
+        history = try {
+            Result.success(viewModel.readCalendarHistory(months.first().atDay(1), months.last().atEndOfMonth()))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to read calendar history")
+            Result.failure(e)
+        }
     }
 
     LazyColumn(
@@ -127,6 +155,14 @@ fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     LegendRow(colors.success, stringResource(R.string.calendar_legend_fertile_window))
                     LegendRow(colors.phaseOvulation, stringResource(R.string.calendar_legend_ovulation))
                     LegendRow(colors.phaseMenstrual.copy(alpha = 0.35f), stringResource(R.string.calendar_legend_predicted_period))
+                    if (history == null) {
+                        Spacer(Modifier.height(CycleTrackDimens.spacingSm))
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    if (history?.isFailure == true) {
+                        Text(stringResource(R.string.calendar_history_error), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.storage_try_again)) }
+                    }
                 }
             }
         }
@@ -148,7 +184,18 @@ fun CalendarScreen(viewModel: HomeViewModel = hiltViewModel()) {
             onDismissRequest = { sheetDate = null },
             sheetState = sheetState
         ) {
-            DayDetailContent(date = date, currentCycle = currentCycle, cycleDays = cycleDays, locale = locale)
+            DayDetailContent(
+                date = date,
+                currentCycle = cycles.firstOrNull { !it.startDate.isAfter(date) },
+                cycleDays = cycleDays,
+                locale = locale,
+                onLog = onLogDate?.takeUnless { date.isAfter(today) }?.let { logDate ->
+                    {
+                        sheetDate = null
+                        logDate(date)
+                    }
+                },
+            )
         }
     }
 }
@@ -225,7 +272,13 @@ private fun MonthSection(
 }
 
 @Composable
-private fun DayDetailContent(date: LocalDate, currentCycle: Cycle?, cycleDays: Map<LocalDate, DayKind>, locale: AppLocale) {
+private fun DayDetailContent(
+    date: LocalDate,
+    currentCycle: Cycle?,
+    cycleDays: Map<LocalDate, DayKind>,
+    locale: AppLocale,
+    onLog: (() -> Unit)?,
+) {
     val cycleDay = currentCycle?.let { cycle ->
         (date.toEpochDay() - cycle.startDate.toEpochDay()).toInt() + 1
     }
@@ -253,6 +306,12 @@ private fun DayDetailContent(date: LocalDate, currentCycle: Cycle?, cycleDays: M
             text = describeDay(date, cycleDays),
             style = MaterialTheme.typography.bodyLarge
         )
+        if (onLog != null) {
+            Spacer(Modifier.height(CycleTrackDimens.spacingSm))
+            Button(onClick = onLog, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.calendar_log_date))
+            }
+        }
         Spacer(Modifier.height(CycleTrackDimens.spacingLg))
     }
 }
@@ -266,6 +325,8 @@ private fun DayCell(
     modifier: Modifier = Modifier
 ) {
     val colors = CycleTrackColors()
+    val locale = AppLanguage.current(LocalContext.current)
+    val dateLabel = LocalizedDates.formatLongWithYear(date, locale)
     val fill = when (kind) {
         DayKind.PERIOD -> colors.phaseMenstrual
         DayKind.FERTILE -> colors.success
@@ -291,7 +352,8 @@ private fun DayCell(
                         Modifier
                     }
                 )
-                .clickable { onClick() },
+                .clickable { onClick() }
+                .semantics { contentDescription = dateLabel },
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -333,10 +395,12 @@ private fun describeDay(date: LocalDate, cycleDays: Map<LocalDate, DayKind>): St
     else -> stringResource(R.string.calendar_day_none)
 }
 
-private fun buildCycleDays(
+internal fun buildCycleDays(
     cycles: List<Cycle>,
     currentCycle: Cycle?,
-    today: LocalDate
+    fertileWindow: FertileWindow?,
+    ovulationDate: LocalDate?,
+    today: LocalDate,
 ): Map<LocalDate, DayKind> {
     val result = mutableMapOf<LocalDate, DayKind>()
     // Dias de menstruação de todos os ciclos registrados (histórico completo).
@@ -353,14 +417,24 @@ private fun buildCycleDays(
         if (fertileStart != null && fertileEnd != null) {
             var date: LocalDate = fertileStart
             while (!date.isAfter(fertileEnd)) {
-                if (result[date] == null) result[date] = DayKind.FERTILE
+                if (date.isBefore(today) && result[date] == null) result[date] = DayKind.FERTILE
                 date = date.plusDays(1L)
             }
         }
         val ovulation = cycle.ovulationDate
-        if (ovulation != null && result[ovulation] != DayKind.PERIOD) {
+        if (ovulation != null && ovulation.isBefore(today) && result[ovulation] != DayKind.PERIOD) {
             result[ovulation] = DayKind.OVULATION
         }
+    }
+    fertileWindow?.let { window ->
+        var date = maxOf(window.start, today)
+        while (!date.isAfter(window.end)) {
+            if (result[date] == null) result[date] = DayKind.FERTILE
+            date = date.plusDays(1)
+        }
+    }
+    if (ovulationDate != null && !ovulationDate.isBefore(today) && result[ovulationDate] != DayKind.PERIOD) {
+        result[ovulationDate] = DayKind.OVULATION
     }
     currentCycle?.nextPeriodRange()?.let { range ->
         var predicted = range.start

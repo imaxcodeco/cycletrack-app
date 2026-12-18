@@ -8,6 +8,8 @@ import com.seuapp.cycletrack.domain.model.AuthState
 import com.seuapp.cycletrack.domain.model.User
 import com.seuapp.cycletrack.domain.usecase.DeleteAllUserDataUseCase
 import com.seuapp.cycletrack.domain.usecase.impl.AccountDeletionRequiresReauthException
+import com.seuapp.cycletrack.domain.usecase.impl.AccountDeletionException
+import com.seuapp.cycletrack.domain.usecase.impl.LocalDataDeletionException
 import com.seuapp.cycletrack.domain.usecase.GetCurrentUserUseCase
 import com.seuapp.cycletrack.domain.usecase.SignInUseCase
 import com.seuapp.cycletrack.domain.usecase.SignInRequest
@@ -153,18 +155,19 @@ class AuthViewModel @Inject constructor(
      * Realm local, e a conta de autenticação é excluída. Só deve ser chamada após
      * confirmação explícita da usuária na UI — ver [DeleteAllUserDataUseCase].
      */
-    fun deleteAllMyData(onComplete: (success: Boolean) -> Unit) {
+    fun deleteAllMyData(onLeaveProfile: () -> Unit) {
+        if (_isDeletingAllData.value) return
+        _isDeletingAllData.value = true
+        _deleteAllDataError.value = null
+
         viewModelScope.launch {
             try {
-                _isDeletingAllData.value = true
-                _deleteAllDataError.value = null
-
                 val result = deleteAllUserDataUseCase()
 
                 result.onSuccess {
                     _authState.value = AuthState.Unauthenticated
                     Timber.d("Exclusão de todos os dados concluída")
-                    onComplete(true)
+                    onLeaveProfile()
                 }.onFailure { e ->
                     if (e is AccountDeletionRequiresReauthException) {
                         // Os dados clínicos já foram excluídos — só a conta de autenticação
@@ -174,17 +177,21 @@ class AuthViewModel @Inject constructor(
                         // tentativa, a sessão estará "recente" e a exclusão da conta deve
                         // funcionar. Reportamos como falha (não dados perdidos sem aviso,
                         // mas a conta ainda existe e precisa ser excluída de novo depois).
-                        signOutUseCase()
-                        _authState.value = AuthState.Unauthenticated
-                        _deleteAllDataError.value =
-                            context.getString(R.string.profile_delete_data_reauth_required)
-                        Timber.w(e, "Dados excluídos, mas a conta exigiu reautenticação")
-                        onComplete(true)
+                        val message = context.getString(R.string.profile_delete_data_reauth_required)
+                        if (signOutUseCase().isSuccess) {
+                            _signInError.value = message
+                            _authState.value = AuthState.Unauthenticated
+                            onLeaveProfile()
+                        } else {
+                            _deleteAllDataError.value = message
+                        }
                     } else {
-                        _deleteAllDataError.value = e.message
-                            ?: context.getString(R.string.profile_delete_data_error)
-                        Timber.e(e, "Erro ao excluir todos os dados")
-                        onComplete(false)
+                        val messageRes = when (e) {
+                            is LocalDataDeletionException -> R.string.profile_delete_local_data_error
+                            is AccountDeletionException -> R.string.profile_delete_account_error
+                            else -> R.string.profile_delete_data_error
+                        }
+                        _deleteAllDataError.value = context.getString(messageRes)
                     }
                 }
             } finally {

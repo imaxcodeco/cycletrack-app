@@ -7,6 +7,7 @@ import com.seuapp.cycletrack.domain.model.clinical.ClinicalCondition
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalProfile
 import com.seuapp.cycletrack.domain.model.clinical.Medication
 import com.seuapp.cycletrack.domain.repository.ClinicalRepository
+import com.seuapp.cycletrack.reminders.CycleReminderManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,7 @@ import javax.inject.Inject
 class ClinicalProfileViewModel @Inject constructor(
     private val clinicalRepository: ClinicalRepository,
     private val userSession: UserSession,
+    private val reminderManager: CycleReminderManager,
 ) : ViewModel() {
 
     private val _conditions = MutableStateFlow<Set<ClinicalCondition>>(emptySet())
@@ -102,6 +104,7 @@ class ClinicalProfileViewModel @Inject constructor(
                         irregularCycle = _irregularCycle.value,
                     ),
                 )
+                reminderManager.rescheduleCycleReminders()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar perfil clínico")
             }

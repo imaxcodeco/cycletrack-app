@@ -42,22 +42,6 @@ class UserProfileRepositoryImpl @Inject constructor(
         return userProfileDao.emailExists(email)
     }
 
-    private fun UserProfile.toRealm(): UserProfileRealm {
-        val realm = UserProfileRealm()
-        realm.id = this.id
-        realm.email = this.email
-        realm.displayName = this.displayName
-        realm.goal = this.goal
-        realm.dateOfBirth = this.dateOfBirth?.toEpochDay() ?: 0L
-        realm.averageCycleLength = this.averageCycleLength
-        realm.averagePeriodLength = this.averagePeriodLength
-        realm.lastPeriodStartDate = this.lastPeriodStartDate?.toEpochDay() ?: 0L
-        realm.heightCm = this.heightCm
-        realm.weightKg = this.weightKg
-        realm.onboardingCompleted = this.onboardingCompleted
-        return realm
-    }
-
     private fun UserProfileRealm.toDomain(): UserProfile = UserProfile(
         id = this.id,
         email = this.email,
@@ -75,4 +59,20 @@ class UserProfileRepositoryImpl @Inject constructor(
         weightKg = this.weightKg,
         onboardingCompleted = this.onboardingCompleted
     )
+}
+
+internal fun UserProfile.toRealm(): UserProfileRealm {
+    val realm = UserProfileRealm()
+    realm.id = this.id
+    realm.email = this.email
+    realm.displayName = this.displayName
+    realm.goal = this.goal
+    realm.dateOfBirth = this.dateOfBirth?.toEpochDay() ?: 0L
+    realm.averageCycleLength = this.averageCycleLength
+    realm.averagePeriodLength = this.averagePeriodLength
+    realm.lastPeriodStartDate = this.lastPeriodStartDate?.toEpochDay() ?: 0L
+    realm.heightCm = this.heightCm
+    realm.weightKg = this.weightKg
+    realm.onboardingCompleted = this.onboardingCompleted
+    return realm
 }

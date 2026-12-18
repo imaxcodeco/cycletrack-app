@@ -9,6 +9,7 @@ import com.seuapp.cycletrack.domain.repository.PartnerRepository
 import com.seuapp.cycletrack.domain.repository.PregnancyRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
 import com.seuapp.cycletrack.domain.repository.UserProfileRepository
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -41,8 +42,8 @@ class DeleteAllUserDataUseCaseImplTest {
 
     @Before
     fun setup() {
-        every { userSession.currentUserId() } returns userId
-        coEvery { authRepository.deleteAccount() } returns Result.success(Unit)
+        every { userSession.authenticatedUserId() } returns userId
+        coEvery { authRepository.deleteAccount(userId) } returns Result.success(Unit)
 
         useCase = DeleteAllUserDataUseCaseImpl(
             cycleRepository,
@@ -69,16 +70,16 @@ class DeleteAllUserDataUseCaseImplTest {
         coVerify { pregnancyRepository.hardDeleteAllForUser(userId) }
         coVerify { partnerRepository.hardDeleteAllForUser(userId) }
         coVerify { userProfileRepository.hardDeleteProfile(userId) }
-        coVerify { authRepository.deleteAccount() }
+        coVerify { authRepository.deleteAccount(userId) }
     }
 
     @Test
     fun `falha ao excluir a conta de autenticacao ainda assim ja excluiu os dados clinicos`() = runTest {
-        coEvery { authRepository.deleteAccount() } returns Result.failure(Exception("sem sessão"))
+        coEvery { authRepository.deleteAccount(userId) } returns Result.failure(Exception("sem sessão"))
 
         val result = useCase()
 
-        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.javaClass == AccountDeletionException::class.java)
         // Os dados clínicos (mais sensíveis que a conta de auth) já foram removidos antes
         // da tentativa de excluir a conta, mesmo que esta falhe.
         coVerify { cycleRepository.hardDeleteAllForUser(userId) }
@@ -89,8 +90,8 @@ class DeleteAllUserDataUseCaseImplTest {
 
     @Test
     fun `quando so a conta falha o erro e sinalizado como exigindo reautenticacao`() = runTest {
-        coEvery { authRepository.deleteAccount() } returns Result.failure(
-            Exception("FirebaseAuthRecentLoginRequiredException"),
+        coEvery { authRepository.deleteAccount(userId) } returns Result.failure(
+            mockk<FirebaseAuthRecentLoginRequiredException>(),
         )
 
         val result = useCase()
@@ -108,7 +109,8 @@ class DeleteAllUserDataUseCaseImplTest {
         assertTrue(result.isFailure)
         // O erro relevante é o da exclusão de dados, não o de autenticação — não deve
         // mascarar uma falha real de exclusão de dados como um simples pedido de re-login.
-        assertTrue(result.exceptionOrNull() !is AccountDeletionRequiresReauthException)
+        assertTrue(result.exceptionOrNull() is LocalDataDeletionException)
+        coVerify(exactly = 0) { authRepository.deleteAccount(any()) }
     }
 
     @Test
@@ -120,4 +122,27 @@ class DeleteAllUserDataUseCaseImplTest {
         assertTrue(result.isFailure)
         coVerify { cycleRepository.hardDeleteAllForUser(userId) }
     }
+    @Test
+    fun `mantem a conta disponivel para repetir a exclusao depois de uma falha parcial`() = runTest {
+        coEvery { symptomRepository.hardDeleteAllForUser(userId) } throws IllegalStateException()
+
+        assertTrue(useCase().isFailure)
+        coVerify(exactly = 0) { authRepository.deleteAccount(any()) }
+
+        coEvery { symptomRepository.hardDeleteAllForUser(userId) } returns Unit
+        assertTrue(useCase().isSuccess)
+        coVerify(exactly = 1) { authRepository.deleteAccount(userId) }
+    }
+
+    @Test
+    fun `sem sessao nao remove registros nem contas`() = runTest {
+        every { userSession.authenticatedUserId() } returns null
+
+        assertTrue(useCase().isFailure)
+        coVerify(exactly = 0) {
+            cycleRepository.hardDeleteAllForUser(any())
+            authRepository.deleteAccount(any())
+        }
+    }
+
 }

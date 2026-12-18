@@ -1,11 +1,15 @@
 package com.seuapp.cycletrack.domain.repository
 
 import com.seuapp.cycletrack.domain.model.Cycle
+import com.seuapp.cycletrack.domain.usecase.PeriodRegistration
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 interface CycleRepository {
 
     fun getCycles(userId: String): Flow<List<Cycle>>
+
+    suspend fun getAllCycles(userId: String): List<Cycle>
 
     suspend fun getCycle(cycleId: String): Cycle?
 
@@ -19,6 +23,8 @@ interface CycleRepository {
     suspend fun getPredictedCycles(userId: String): List<Cycle>
 
     suspend fun getCyclesNeedingSync(userId: String): List<Cycle>
+
+    suspend fun recordPeriodStart(userId: String, date: LocalDate): PeriodRegistration
 
     suspend fun upsertCycle(cycle: Cycle)
 

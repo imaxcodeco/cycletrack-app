@@ -108,10 +108,11 @@ class FirebaseAuthRepository @Inject constructor(
         }
     }
 
-    override suspend fun deleteAccount(): Result<Unit> {
+    override suspend fun deleteAccount(expectedUserId: String): Result<Unit> {
         return try {
             val user = firebaseAuth.currentUser
                 ?: throw Exception("Nenhum usuário autenticado")
+            check(user.uid == expectedUserId) { "A sessão mudou durante a exclusão" }
             user.delete().await()
             Timber.d("Conta deletada")
             Result.success(Unit)
