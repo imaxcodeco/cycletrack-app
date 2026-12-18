@@ -23,18 +23,17 @@ object ContraceptiveComparisonCalculator {
         methodStartDate: LocalDate,
         today: LocalDate = LocalDate.now(),
         windowDays: Int = DEFAULT_WINDOW_DAYS,
+        earliestDate: LocalDate = methodStartDate.minusDays(windowDays.toLong()),
     ): ContraceptiveComparison {
-        val beforeStart = methodStartDate.minusDays(windowDays.toLong())
-        val beforeEnd = methodStartDate.minusDays(1)
-        val duringStart = methodStartDate
+        val beforeStart = maxOf(earliestDate, methodStartDate.minusDays(windowDays.toLong()))
+        val beforeEnd = minOf(today, methodStartDate.minusDays(1))
+        val duringStart = maxOf(earliestDate, methodStartDate)
         val duringEnd = minOf(today, methodStartDate.plusDays(windowDays.toLong() - 1))
 
         val beforeSymptoms = symptoms.filter { !it.date.isBefore(beforeStart) && !it.date.isAfter(beforeEnd) }
         val duringSymptoms = symptoms.filter { !it.date.isBefore(duringStart) && !it.date.isAfter(duringEnd) }
 
-        // "Antes" fica nulo quando não há NENHUM registro no período — não inventa uma
-        // estatística vazia como se fosse um dado confiável.
-        val before = if (beforeSymptoms.isEmpty()) null else buildStats(beforeSymptoms, beforeStart, beforeEnd)
+        val before = buildStats(beforeSymptoms, beforeStart, beforeEnd)
         val during = buildStats(duringSymptoms, duringStart, duringEnd)
 
         return ContraceptiveComparison(before, during)
@@ -71,10 +70,13 @@ object ContraceptiveComparisonCalculator {
             .take(5)
 
         return ContraceptivePeriodStats(
+            startDate = start,
+            endDate = end,
             days = totalDays,
-            bleedingDays = bleedingDays,
-            spottingDays = spottingDays,
-            crampDays = crampDays,
+            observedDays = byDate.size,
+            bleedingDays = bleedingDays.takeIf { byDate.isNotEmpty() },
+            spottingDays = spottingDays.takeIf { byDate.isNotEmpty() },
+            crampDays = crampDays.takeIf { byDate.isNotEmpty() },
             averagePainScore = averagePain,
             topSymptoms = topSymptoms,
         )

@@ -10,8 +10,7 @@ class CalculateFertileWindowUseCaseImpl @Inject constructor(
 ) : CalculateFertileWindowUseCase {
     override suspend fun invoke(userId: String): FertileWindow? {
         val cycle = cycleRepository.getLatestCycle(userId) ?: return null
-        val ovulationCycleDay = cycle.cycleLength - cycle.lutealPhaseLength
-        val ovulationDate = cycle.startDate.plusDays((ovulationCycleDay - 1).toLong())
+        val ovulationDate = cycle.calculatedOvulationDate() ?: return null
         // Janela fértil = 6 dias terminando no dia da ovulação (ASRM).
         val start = ovulationDate.minusDays(5)
         val end = ovulationDate

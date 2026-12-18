@@ -243,6 +243,13 @@ internal fun ActivePregnancyCard(
                 fontWeight = FontWeight.Bold,
                 color = colors.primary,
             )
+            if (weeks > 42) {
+                Text(
+                    text = stringResource(R.string.pregnancy_week_outside_range),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(8.dp),

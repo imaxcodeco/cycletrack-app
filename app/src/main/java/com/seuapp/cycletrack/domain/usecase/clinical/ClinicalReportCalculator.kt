@@ -12,6 +12,7 @@ import com.seuapp.cycletrack.domain.model.clinical.SymptomFrequency
 import com.seuapp.cycletrack.domain.model.clinical.TimelineEntry
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEvent
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
+import com.seuapp.cycletrack.domain.usecase.contraceptive.ContraceptiveComparisonCalculator
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
@@ -25,15 +26,27 @@ import kotlin.math.roundToInt
  */
 object ClinicalReportCalculator {
 
-    fun build(input: ClinicalReportInput): ClinicalReport {
+    fun build(input: ClinicalReportInput, today: LocalDate = LocalDate.now()): ClinicalReport {
         val start = input.periodStart
         val end = input.periodEnd
 
         val symptoms = input.symptoms.filter { !it.date.isBefore(start) && !it.date.isAfter(end) }
         val byDate: Map<LocalDate, List<Symptom>> = symptoms.groupBy { it.date }
         val crisisEvents = buildCrisisEvents(byDate)
-        val cyclesSortedAsc = input.cycles.sortedBy { it.startDate }
+        val cyclesSortedAsc = input.cycles.filter { !it.isPredicted && !it.startDate.isAfter(today) }
+            .sortedBy { it.startDate }.distinctBy { it.startDate }
         val (contraceptiveMethods, contraceptiveEvents) = buildContraceptiveSection(input, start, end)
+        val comparison = contraceptiveMethods
+            .filter { (it.type.isImplant || it.type.isIud) && it.startDate in start..minOf(end, today) }
+            .maxByOrNull { it.startDate }
+            ?.let { method ->
+                ContraceptiveComparisonCalculator.build(
+                    symptoms = symptoms,
+                    methodStartDate = method.startDate,
+                    today = minOf(end, today, method.endDate ?: end),
+                    earliestDate = start,
+                )
+            }
 
         return ClinicalReport(
             periodStart = start,
@@ -48,7 +61,7 @@ object ClinicalReportCalculator {
             clinicalNotes = buildClinicalNotes(byDate, crisisEvents),
             contraceptiveMethods = contraceptiveMethods,
             contraceptiveEvents = contraceptiveEvents,
-            contraceptiveComparison = input.contraceptiveComparison,
+            contraceptiveComparison = comparison,
         )
     }
 
@@ -85,18 +98,42 @@ object ClinicalReportCalculator {
         val end = input.periodEnd
         val cyclesInPeriod = cyclesSortedAsc.filter { it.startDate in start..end }
 
-        // Durações observadas = intervalos reais entre inícios consecutivos cujo início
-        // (o ciclo anterior) cai no período. Se não houver, cai no comprimento estimado.
-        val observed = cyclesSortedAsc.zipWithNext { a, b ->
-            a.startDate to ChronoUnit.DAYS.between(a.startDate, b.startDate).toInt()
-        }.filter { (cycleStart, _) -> cycleStart in start..end }.map { it.second }
+        // Só intervalos entre dois inícios registrados dentro do período são observados.
+        val observed = cyclesInPeriod.zipWithNext { a, b ->
+            ChronoUnit.DAYS.between(a.startDate, b.startDate).toInt()
+        }
+        val estimatedAverage = cyclesInPeriod.map { it.cycleLength }.filter { it > 0 }
+            .takeIf { observed.isEmpty() && it.isNotEmpty() }?.average()?.roundToInt()
 
-        val lengths = observed.ifEmpty { cyclesInPeriod.map { it.cycleLength } }
-        val avgCycle = lengths.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
-        val minCycle = lengths.minOrNull()
-        val maxCycle = lengths.maxOrNull()
-
-        val avgFlow = averageFlowDuration(byDate, cyclesSortedAsc, cyclesInPeriod)
+        val menstrualDays = byDate.filterValues {
+            strongestFlow(it)?.let { flow -> flow in ClinicalCatalog.MENSTRUAL_FLOW } == true
+        }.keys
+        val observedFlow = mutableListOf<Int>()
+        val registeredFlow = mutableListOf<Int>()
+        for (cycle in cyclesInPeriod) {
+            val nextStart = cyclesSortedAsc.firstOrNull { it.startDate > cycle.startDate }?.startDate
+            val lastDay = minOf(end, nextStart?.minusDays(1) ?: end)
+            var date = cycle.startDate
+            while (date <= lastDay && date in menstrualDays) {
+                date = date.plusDays(1)
+            }
+            val loggedDuration = ChronoUnit.DAYS.between(cycle.startDate, date).toInt()
+            // Considera a sequência iniciada no dia 1 completa quando há um término
+            // registrado, um novo ciclo ou cobertura de toda a duração registrada.
+            val followingFlow = byDate[date]?.let { strongestFlow(it) }
+            val flowEnded = date <= lastDay &&
+                (followingFlow == ClinicalCatalog.FLOW_NONE || followingFlow == ClinicalCatalog.FLOW_SPOTTING)
+            val reachedNextCycle = date == nextStart && date <= end
+            val coveredRegisteredDuration = loggedDuration == cycle.periodLength
+            if (loggedDuration > 0 && (flowEnded || reachedNextCycle || coveredRegisteredDuration)) {
+                observedFlow.add(loggedDuration)
+            } else if (cycle.periodLength > 0 &&
+                cycle.startDate.plusDays(cycle.periodLength.toLong() - 1) <= lastDay
+            ) {
+                registeredFlow.add(cycle.periodLength)
+            }
+        }
+        val flowDurations = observedFlow + registeredFlow
 
         val painDays = byDate.count { (_, daySymptoms) ->
             maxPain(daySymptoms)?.let { it >= ClinicalCatalog.PAIN_MODERATE } == true
@@ -107,33 +144,19 @@ object ClinicalReportCalculator {
 
         return ClinicalSummary(
             cyclesAnalyzed = cyclesInPeriod.size,
-            averageCycleLength = avgCycle,
-            minCycleLength = minCycle,
-            maxCycleLength = maxCycle,
-            averageFlowDurationDays = avgFlow,
+            averageCycleLength = observed.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
+            minCycleLength = observed.minOrNull(),
+            maxCycleLength = observed.maxOrNull(),
+            averageFlowDurationDays = flowDurations.takeIf { it.isNotEmpty() }?.average(),
             daysWithModerateSeverePain = painDays,
             daysWithAnalgesic = analgesicDays,
+            observedCycleIntervals = observed.size,
+            estimatedAverageCycleLength = estimatedAverage,
+            flowCyclesObserved = observedFlow.size,
+            flowCyclesRegistered = registeredFlow.size,
+            menstrualFlowLoggedDays = menstrualDays.size,
+            unassignedMenstrualFlowDays = menstrualDays.count { cycleStartFor(it, cyclesSortedAsc) == null },
         )
-    }
-
-    private fun averageFlowDuration(
-        byDate: Map<LocalDate, List<Symptom>>,
-        cyclesSortedAsc: List<Cycle>,
-        cyclesInPeriod: List<Cycle>,
-    ): Double? {
-        // Conta dias de menstruação de fato (exclui apenas escape) agrupados por ciclo.
-        val menstrualDays = byDate.filterValues { daySymptoms ->
-            daySymptoms.any {
-                it.category == ClinicalCatalog.CAT_FLOW && it.name in ClinicalCatalog.MENSTRUAL_FLOW
-            }
-        }.keys
-
-        if (menstrualDays.isNotEmpty()) {
-            val perCycle = menstrualDays.groupBy { date -> cycleStartFor(date, cyclesSortedAsc) }
-            val counts = perCycle.values.map { it.size }
-            if (counts.isNotEmpty()) return counts.average()
-        }
-        return cyclesInPeriod.map { it.periodLength }.takeIf { it.isNotEmpty() }?.average()
     }
 
     // ---- Seção 2: matriz de sangramento e dor ----

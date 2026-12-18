@@ -19,27 +19,22 @@ object PregnancyMath {
     /** DUM estimada a partir de uma DPP informada (ex.: data por ultrassom). */
     fun lmpFromDueDate(dueDate: LocalDate): LocalDate = dueDate.minusDays(GESTATION_DAYS)
 
-    /**
-     * Semanas gestacionais completas entre [startDate] (DUM) e [today]. Limitado a 0..42 para
-     * não exibir valores sem sentido caso a data informada seja incoerente.
-     */
-    fun weeksPregnant(startDate: LocalDate, today: LocalDate): Int {
-        if (today.isBefore(startDate)) return 0
-        return ChronoUnit.WEEKS.between(startDate, today).toInt().coerceIn(0, 42)
-    }
+    private fun gestationalDays(startDate: LocalDate, today: LocalDate): Long =
+        ChronoUnit.DAYS.between(startDate, today).coerceAtLeast(0)
+
+    /** Semanas gestacionais completas desde a DUM, inclusive após a semana 42. */
+    fun weeksPregnant(startDate: LocalDate, today: LocalDate): Int =
+        (gestationalDays(startDate, today) / 7).toInt()
 
     /** Dias dentro da semana atual (0..6), para exibir "12s 3d". */
-    fun daysIntoCurrentWeek(startDate: LocalDate, today: LocalDate): Int {
-        if (today.isBefore(startDate)) return 0
-        return (ChronoUnit.DAYS.between(startDate, today) % 7).toInt().coerceIn(0, 6)
-    }
+    fun daysIntoCurrentWeek(startDate: LocalDate, today: LocalDate): Int =
+        (gestationalDays(startDate, today) % 7).toInt()
 
     /**
      * Progresso de 0f..1f ao longo das 40 semanas, para uma barra visual. Limitado a 1f.
      */
     fun progress(startDate: LocalDate, today: LocalDate): Float {
-        if (today.isBefore(startDate)) return 0f
-        val days = ChronoUnit.DAYS.between(startDate, today).toFloat()
+        val days = gestationalDays(startDate, today).toFloat()
         return (days / GESTATION_DAYS).coerceIn(0f, 1f)
     }
 }

@@ -13,6 +13,7 @@ class GetCurrentCyclePhaseUseCaseImpl @Inject constructor(
     override suspend fun invoke(userId: String): CyclePhase {
         val cycle = cycleRepository.getLatestCycle(userId) ?: return CyclePhase.UNKNOWN
         val today = LocalDate.now()
+        if (!cycle.canCalculate(today)) return CyclePhase.UNKNOWN
         val dayOfCycle = ChronoUnit.DAYS.between(cycle.startDate, today).toInt() + 1
 
         // Fase lútea é praticamente constante (~14 dias) independente do tamanho do ciclo;

@@ -9,9 +9,10 @@ import javax.inject.Inject
 class CalculateCycleDayUseCaseImpl @Inject constructor(
     private val cycleRepository: CycleRepository
 ) : CalculateCycleDayUseCase {
-    override suspend fun invoke(userId: String): Int {
-        val cycle = cycleRepository.getLatestCycle(userId) ?: return 1
+    override suspend fun invoke(userId: String): Int? {
+        val cycle = cycleRepository.getLatestCycle(userId) ?: return null
         val today = LocalDate.now()
+        if (!cycle.canCalculate(today)) return null
         return ChronoUnit.DAYS.between(cycle.startDate, today).toInt() + 1
     }
 }

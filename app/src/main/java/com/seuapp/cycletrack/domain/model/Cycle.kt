@@ -21,6 +21,12 @@ data class Cycle(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 ) {
+    fun canCalculate(today: LocalDate = LocalDate.now()): Boolean =
+        canCalculate(startDate, cycleLength, lutealPhaseLength, today)
+
+    fun calculatedOvulationDate(today: LocalDate = LocalDate.now()): LocalDate? =
+        calculateOvulationDate(startDate, cycleLength, lutealPhaseLength, today)
+
     internal fun nextPeriodRange(): ClosedRange<LocalDate> {
         val nextStart = startDate.plusDays(cycleLength.toLong())
         return nextStart..nextStart.plusDays((periodLength - 1).toLong())
@@ -32,6 +38,24 @@ data class Cycle(
         const val SOURCE_SERVER = "server"
         const val SOURCE_HEALTH_CONNECT = "health_connect"
 
+        private fun canCalculate(
+            startDate: LocalDate,
+            cycleLength: Int,
+            lutealPhaseLength: Int,
+            today: LocalDate,
+        ): Boolean = !startDate.isAfter(today) && lutealPhaseLength > 0 && cycleLength > lutealPhaseLength
+
+        private fun calculateOvulationDate(
+            startDate: LocalDate,
+            cycleLength: Int,
+            lutealPhaseLength: Int,
+            today: LocalDate,
+        ): LocalDate? {
+            if (!canCalculate(startDate, cycleLength, lutealPhaseLength, today)) return null
+            // Dia 1 = início da menstruação. Ciclo de 28 dias, fase lútea de 14 -> dia 14.
+            return startDate.plusDays((cycleLength - lutealPhaseLength - 1).toLong())
+        }
+
         fun createManual(
             userId: String,
             startDate: LocalDate,
@@ -42,14 +66,10 @@ data class Cycle(
             val endDate = startDate.plusDays((periodLength - 1).toLong())
             val cycleLength = previousCycleLength ?: 28
             val lutealPhase = 14
-            // Dia do ciclo em que ocorre a ovulação (convenção clínica, dia 1 = início da
-            // menstruação): cycleLength - lutealPhase. Ex.: ciclo de 28 dias, fase lútea de
-            // 14 dias -> ovulação no dia 14. startDate já É o dia 1, por isso -1 no plusDays.
-            val ovulationCycleDay = cycleLength - lutealPhase
-            val ovulationDate = startDate.plusDays((ovulationCycleDay - 1).toLong())
+            val ovulationDate = calculateOvulationDate(startDate, cycleLength, lutealPhase, LocalDate.now())
             // Janela fértil = 6 dias terminando no dia da ovulação (ASRM, "Optimizing natural
             // fertility: a committee opinion"): 5 dias antes + o próprio dia da ovulação.
-            val fertileStart = ovulationDate.minusDays(5L)
+            val fertileStart = ovulationDate?.minusDays(5L)
             val fertileEnd = ovulationDate
 
             return Cycle(

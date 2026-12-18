@@ -112,8 +112,7 @@ class OnboardingViewModel @Inject constructor(
         if (answers.goal == GOAL_EXPECTING && week != null) {
             try {
                 val lmp = answers.lastPeriodStart.takeIf {
-                    // weeksPregnant limita o resultado a 42 mesmo após 43 semanas completas.
-                    it.isAfter(today.minusWeeks(43)) && PregnancyMath.weeksPregnant(it, today) in 1..42
+                    PregnancyMath.weeksPregnant(it, today) in 1..42
                 } ?: today.minusWeeks(week.toLong())
                 pregnancyRepository.upsertPregnancy(
                     Pregnancy(

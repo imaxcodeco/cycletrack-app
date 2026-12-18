@@ -40,10 +40,13 @@ class PregnancyMathTest {
     }
 
     @Test
-    fun `weeksPregnant e limitado a 42 semanas`() {
+    fun `semanas e dias continuam avancando alem de 42 semanas`() {
         val start = LocalDate.of(2026, 1, 1)
-        val today = start.plusDays(400)
-        assertEquals(42, PregnancyMath.weeksPregnant(start, today))
+        val today = start.plusWeeks(44).plusDays(3)
+        assertEquals(44, PregnancyMath.weeksPregnant(start, today))
+        assertEquals(3, PregnancyMath.daysIntoCurrentWeek(start, today))
+        assertEquals(45, PregnancyMath.weeksPregnant(start, today.plusDays(4)))
+        assertEquals(0, PregnancyMath.daysIntoCurrentWeek(start, today.plusDays(4)))
     }
 
     @Test

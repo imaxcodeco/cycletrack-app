@@ -1,6 +1,8 @@
 package com.seuapp.cycletrack.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -95,5 +97,28 @@ class CycleClinicalAccuracyTest {
         assertEquals(28, cycle.cycleLength)
         assertEquals(14, cycle.lutealPhaseLength)
         assertEquals(14L, cycleDayOf(cycle.ovulationDate!!))
+    }
+
+    @Test
+    fun `ciclo com duracao menor ou igual a fase lutea nao gera previsoes`() {
+        for (length in listOf(10, 14)) {
+            val cycle = Cycle.createManual("u", start, 5, previousCycleLength = length)
+            assertFalse(cycle.canCalculate(start))
+            assertNull(cycle.calculatedOvulationDate(start))
+            assertNull(cycle.ovulationDate)
+            assertNull(cycle.fertileWindowStart)
+            assertNull(cycle.fertileWindowEnd)
+        }
+    }
+
+    @Test
+    fun `inicio futuro nao gera previsoes`() {
+        val today = LocalDate.now()
+        val cycle = Cycle.createManual("u", today.plusDays(1), 5)
+        assertFalse(cycle.canCalculate(today))
+        assertNull(cycle.calculatedOvulationDate(today))
+        assertNull(cycle.ovulationDate)
+        assertNull(cycle.fertileWindowStart)
+        assertNull(cycle.fertileWindowEnd)
     }
 }

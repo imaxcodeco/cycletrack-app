@@ -9,6 +9,7 @@ import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEventType
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodStatus
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodType
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptivePeriodStats
 import com.seuapp.cycletrack.util.LocalizedDates
 import java.time.LocalDate
 
@@ -73,23 +74,38 @@ object ClinicalReportFormatter {
         val pt = locale == AppLocale.PT
         val cycleLine = if (s.averageCycleLength != null && s.minCycleLength != null && s.maxCycleLength != null) {
             if (pt) {
-                "Média: ${s.averageCycleLength} dias | Mín: ${s.minCycleLength}d – Máx: ${s.maxCycleLength}d"
+                "Média: ${s.averageCycleLength} dias | Mín: ${s.minCycleLength}d – Máx: ${s.maxCycleLength}d (${s.observedCycleIntervals} intervalos observados)"
             } else {
-                "Average: ${s.averageCycleLength} days | Min: ${s.minCycleLength}d – Max: ${s.maxCycleLength}d"
+                "Average: ${s.averageCycleLength} days | Min: ${s.minCycleLength}d – Max: ${s.maxCycleLength}d (${s.observedCycleIntervals} observed intervals)"
             }
         } else {
-            if (pt) "Dados insuficientes" else "Insufficient data"
+            val insufficient = if (pt) "Dados insuficientes para estatística observada" else "Insufficient data for observed statistics"
+            s.estimatedAverageCycleLength?.let {
+                if (pt) "$insufficient | Estimativa média: $it dias" else "$insufficient | Average estimate: $it days"
+            } ?: insufficient
         }
         val flowLine = s.averageFlowDurationDays?.let {
             val javaLocale = LocalizedDates.javaLocale(locale)
-            if (pt) "%.1f dias".format(javaLocale, it) else "%.1f days".format(javaLocale, it)
-        } ?: if (pt) "Sem dados" else "No data"
+            if (pt) {
+                "%.1f dias".format(javaLocale, it) +
+                    " (${s.flowCyclesObserved} ciclos observados por sintomas, ${s.flowCyclesRegistered} com duração registrada)"
+            } else {
+                "%.1f days".format(javaLocale, it) +
+                    " (${s.flowCyclesObserved} cycles observed from symptoms, ${s.flowCyclesRegistered} with recorded duration)"
+            }
+        } ?: if (pt) "Sem dados de duração completa" else "No complete duration data"
+        val loggedFlowLine = if (pt) {
+            "${s.menstrualFlowLoggedDays} (${s.unassignedMenstrualFlowDays} sem ciclo identificado)"
+        } else {
+            "${s.menstrualFlowLoggedDays} (${s.unassignedMenstrualFlowDays} without an identified cycle)"
+        }
 
         return if (pt) {
             listOf(
                 "Ciclos analisados" to s.cyclesAnalyzed.toString(),
                 "Duração do ciclo" to cycleLine,
                 "Duração média do fluxo" to flowLine,
+                "Dias com fluxo menstrual anotado" to loggedFlowLine,
                 "Dias com dor moderada/intensa (≥5)" to s.daysWithModerateSeverePain.toString(),
                 "Dias com uso de analgésico" to s.daysWithAnalgesic.toString(),
             )
@@ -98,6 +114,7 @@ object ClinicalReportFormatter {
                 "Cycles analyzed" to s.cyclesAnalyzed.toString(),
                 "Cycle length" to cycleLine,
                 "Average flow duration" to flowLine,
+                "Days with logged menstrual flow" to loggedFlowLine,
                 "Days with moderate/severe pain (≥5)" to s.daysWithModerateSeverePain.toString(),
                 "Days using pain medication" to s.daysWithAnalgesic.toString(),
             )
@@ -213,8 +230,8 @@ object ClinicalReportFormatter {
     }
 
     /**
-     * Comparativo antes/durante (seção 5) como linhas (rótulo, antes, durante) — não
-     * atribui causalidade, só expõe as contagens já calculadas por
+     * Comparativo antes/durante como linhas (rótulo, antes, durante), com taxas por
+     * dia observado calculadas por
      * [com.seuapp.cycletrack.domain.usecase.contraceptive.ContraceptiveComparisonCalculator].
      */
     fun contraceptiveComparisonLines(
@@ -225,25 +242,35 @@ object ClinicalReportFormatter {
         val javaLocale = LocalizedDates.javaLocale(locale)
         val before = comparison.before
         val during = comparison.during
-        fun cell(value: Int?): String = value?.toString() ?: "—"
-        fun painCell(value: Double?): String = value?.let { "%.1f".format(javaLocale, it) } ?: "—"
+        val noData = if (pt) "Sem dados" else "No data"
+        fun periodCell(stats: ContraceptivePeriodStats): String =
+            if (stats.days == 0) noData
+            else "${formatDate(stats.startDate, locale)} – ${formatDate(stats.endDate, locale)}"
+        fun coverageCell(stats: ContraceptivePeriodStats): String =
+            "${stats.observedDays}/${stats.days}"
+        fun rateCell(value: Double?): String = value?.let { "%.1f%%".format(javaLocale, it * 100) } ?: noData
+        fun painCell(value: Double?): String = value?.let { "%.1f".format(javaLocale, it) } ?: noData
         return listOf(
-            Triple(if (pt) "Dias de sangramento" else "Bleeding days", cell(before?.bleedingDays), cell(during.bleedingDays)),
-            Triple(if (pt) "Dias de escape" else "Spotting days", cell(before?.spottingDays), cell(during.spottingDays)),
-            Triple(if (pt) "Dias com cólica" else "Cramp days", cell(before?.crampDays), cell(during.crampDays)),
+            Triple(if (pt) "Período" else "Period", periodCell(before), periodCell(during)),
+            Triple(if (pt) "Dias com registros / total de dias" else "Days with records / total days", coverageCell(before), coverageCell(during)),
+            Triple(if (pt) "Sangramento (% dos dias registrados)" else "Bleeding (% of recorded days)", rateCell(before.bleedingRate), rateCell(during.bleedingRate)),
+            Triple(if (pt) "Escape (% dos dias registrados)" else "Spotting (% of recorded days)", rateCell(before.spottingRate), rateCell(during.spottingRate)),
+            Triple(if (pt) "Cólica (% dos dias registrados)" else "Cramps (% of recorded days)", rateCell(before.crampRate), rateCell(during.crampRate)),
             Triple(
                 if (pt) "Dor média (0-10)" else "Average pain (0-10)",
-                painCell(before?.averagePainScore),
+                painCell(before.averagePainScore),
                 painCell(during.averagePainScore),
             ),
         )
     }
 
     fun contraceptiveComparisonDisclaimer(locale: AppLocale): String = if (locale == AppLocale.PT) {
-        "Comparativo baseado apenas nos registros da própria paciente, sem atribuir causalidade " +
+        "As taxas indicam dias com o sintoma registrado entre os dias com algum registro. " +
+            "Comparativo baseado apenas nos registros da própria paciente, sem atribuir causalidade " +
             "entre o método contraceptivo e os sintomas listados."
     } else {
-        "Comparison based solely on the patient's own records, without attributing causality " +
+        "Rates represent days with the symptom logged among days with any record. " +
+            "Comparison based solely on the patient's own records, without attributing causality " +
             "between the contraceptive method and the symptoms listed."
     }
 

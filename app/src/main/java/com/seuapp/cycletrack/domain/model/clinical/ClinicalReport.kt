@@ -24,7 +24,6 @@ data class ClinicalReportInput(
     /** Seção 9 (Métodos Contraceptivos) — todos os métodos/eventos do usuário. */
     val contraceptiveMethods: List<ContraceptiveMethod> = emptyList(),
     val contraceptiveEvents: List<ContraceptiveEvent> = emptyList(),
-    val contraceptiveComparison: ContraceptiveComparison? = null,
 )
 
 /** Dados das seções do relatório para geração de PDF/CSV. */
@@ -56,6 +55,16 @@ data class ClinicalSummary(
     val averageFlowDurationDays: Double?,
     val daysWithModerateSeverePain: Int,
     val daysWithAnalgesic: Int,
+    /** Número de intervalos concluídos entre inícios reais dentro do período. */
+    val observedCycleIntervals: Int,
+    /** Disponível como estimativa separada quando não há intervalos observados. */
+    val estimatedAverageCycleLength: Int?,
+    /** Ciclos cuja duração foi observada em uma sequência completa de sintomas. */
+    val flowCyclesObserved: Int,
+    /** Ciclos cuja duração registrada foi usada por falta de cobertura suficiente. */
+    val flowCyclesRegistered: Int,
+    val menstrualFlowLoggedDays: Int,
+    val unassignedMenstrualFlowDays: Int,
 )
 
 /** Seção 2 (uma linha por dia relevante). */

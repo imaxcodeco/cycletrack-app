@@ -1,10 +1,11 @@
 package com.seuapp.cycletrack.domain.usecase.contraceptive
 
+import com.seuapp.cycletrack.domain.model.AppLocale
 import com.seuapp.cycletrack.domain.model.Symptom
 import com.seuapp.cycletrack.domain.model.clinical.ClinicalCatalog
+import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalReportFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertNotNull
 import org.junit.Test
 import java.time.LocalDate
 
@@ -31,6 +32,7 @@ class ContraceptiveComparisonCalculatorTest {
         val symptoms = listOf(
             // Antes (fevereiro)
             symptom(LocalDate.of(2026, 2, 10), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_HEAVY),
+            symptom(LocalDate.of(2026, 2, 10), ClinicalCatalog.CAT_NOTE, "Nota"),
             symptom(LocalDate.of(2026, 2, 11), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_SPOTTING),
             symptom(LocalDate.of(2026, 2, 12), ClinicalCatalog.CAT_PAIN, value = 8.0),
             // Durante (a partir de 1/3)
@@ -44,20 +46,31 @@ class ContraceptiveComparisonCalculatorTest {
             today = LocalDate.of(2026, 3, 10),
         )
 
-        assertNotNull(result.before)
         // BLEEDING_FLOW inclui FLOW_SPOTTING, então os 2 dias (heavy + spotting) contam como
         // sangramento; spottingDays conta separadamente só o dia de escape.
-        assertEquals(2, result.before!!.bleedingDays)
-        assertEquals(1, result.before!!.spottingDays)
-        assertEquals(8.0, result.before!!.averagePainScore!!, 0.001)
+        assertEquals(2, result.before.bleedingDays)
+        assertEquals(1, result.before.spottingDays)
+        assertEquals(8.0, result.before.averagePainScore!!, 0.001)
+        assertEquals(3, result.before.observedDays)
+        assertEquals(90, result.before.days)
+        assertEquals(2.0 / 3, result.before.bleedingRate!!, 0.001)
+        assertEquals(1.0 / 3, result.before.spottingRate!!, 0.001)
+        assertEquals(1.0 / 3, result.before.crampRate!!, 0.001)
 
         assertEquals(1, result.during.bleedingDays)
         assertEquals(0, result.during.spottingDays)
         assertEquals(2.0, result.during.averagePainScore!!, 0.001)
+        assertEquals(2, result.during.observedDays)
+        assertEquals(10, result.during.days)
+        assertEquals(0.5, result.during.bleedingRate!!, 0.001)
+        assertEquals(0.0, result.during.crampRate!!, 0.001)
+        val lines = ClinicalReportFormatter.contraceptiveComparisonLines(result, AppLocale.PT)
+        assertEquals(Triple("Dias com registros / total de dias", "3/90", "2/10"), lines[1])
+        assertEquals(Triple("Sangramento (% dos dias registrados)", "66,7%", "50,0%"), lines[2])
     }
 
     @Test
-    fun `before fica nulo quando nao ha nenhum registro antes do metodo`() {
+    fun `before indica ausencia de dados quando nao ha nenhum registro antes do metodo`() {
         val symptoms = listOf(
             symptom(LocalDate.of(2026, 3, 5), ClinicalCatalog.CAT_FLOW, ClinicalCatalog.FLOW_LIGHT),
         )
@@ -68,7 +81,12 @@ class ContraceptiveComparisonCalculatorTest {
             today = LocalDate.of(2026, 3, 10),
         )
 
-        assertNull(result.before)
+        assertEquals(0, result.before.observedDays)
+        assertEquals(90, result.before.days)
+        assertNull(result.before.bleedingDays)
+        assertNull(result.before.bleedingRate)
+        assertNull(result.before.spottingRate)
+        assertNull(result.before.crampRate)
         assertEquals(1, result.during.bleedingDays)
     }
 
@@ -88,8 +106,15 @@ class ContraceptiveComparisonCalculatorTest {
             windowDays = 30,
         )
 
-        assertNotNull(result.before)
-        assertEquals(1, result.before!!.bleedingDays)
+        assertEquals(1, result.before.bleedingDays)
+        assertEquals(0, result.during.observedDays)
+        assertNull(result.during.bleedingDays)
+        assertNull(result.during.bleedingRate)
+        assertNull(result.during.spottingRate)
+        assertNull(result.during.crampRate)
+        assertNull(result.during.averagePainScore)
+        val lines = ClinicalReportFormatter.contraceptiveComparisonLines(result, AppLocale.EN)
+        assertEquals(Triple("Bleeding (% of recorded days)", "100.0%", "No data"), lines[2])
     }
 
     @Test
