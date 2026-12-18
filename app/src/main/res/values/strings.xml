@@ -526,6 +526,7 @@
     <string name="pregnancy_due_date_hint">The due date is just an estimate. Edit it if you have one from an ultrasound.</string>
     <string name="pregnancy_form_save">Save</string>
     <string name="pregnancy_week_label">Week %1$d, day %2$d</string>
+    <string name="pregnancy_week_outside_range">Beyond 42 weeks. Check the recorded start date.</string>
     <string name="pregnancy_due_date_value">Due date: %1$s</string>
     <string name="pregnancy_edit_dates">Edit dates</string>
     <string name="pregnancy_end_button">End pregnancy</string>

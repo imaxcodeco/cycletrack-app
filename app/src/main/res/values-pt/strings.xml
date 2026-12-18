@@ -526,6 +526,7 @@
     <string name="pregnancy_due_date_hint">A data provável do parto é só uma estimativa. Edite se tiver uma data de ultrassom.</string>
     <string name="pregnancy_form_save">Salvar</string>
     <string name="pregnancy_week_label">Semana %1$d, dia %2$d</string>
+    <string name="pregnancy_week_outside_range">Acima de 42 semanas. Confira a data de início registrada.</string>
     <string name="pregnancy_due_date_value">Data provável do parto: %1$s</string>
     <string name="pregnancy_edit_dates">Editar datas</string>
     <string name="pregnancy_end_button">Encerrar gravidez</string>

@@ -7,7 +7,6 @@ import com.seuapp.cycletrack.domain.repository.ClinicalRepository
 import com.seuapp.cycletrack.domain.repository.ContraceptiveRepository
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
-import com.seuapp.cycletrack.domain.usecase.contraceptive.ContraceptiveComparisonCalculator
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,11 +32,6 @@ class ClinicalReportService @Inject constructor(
         val symptoms = symptomRepository.getAllSymptoms(userId)
         val contraceptiveMethods = contraceptiveRepository.getMethods(userId)
         val contraceptiveEvents = contraceptiveRepository.getEvents(userId)
-        val activeContraceptiveMethod = contraceptiveMethods.firstOrNull { it.isActive }
-        val contraceptiveComparison = activeContraceptiveMethod
-            ?.takeIf { it.type.isImplant || it.type.isIud }
-            ?.let { method -> ContraceptiveComparisonCalculator.build(symptoms, method.startDate) }
-
         return ClinicalReportCalculator.build(
             ClinicalReportInput(
                 periodStart = periodStart,
@@ -49,7 +43,6 @@ class ClinicalReportService @Inject constructor(
                 symptoms = symptoms,
                 contraceptiveMethods = contraceptiveMethods,
                 contraceptiveEvents = contraceptiveEvents,
-                contraceptiveComparison = contraceptiveComparison,
             ),
         )
     }

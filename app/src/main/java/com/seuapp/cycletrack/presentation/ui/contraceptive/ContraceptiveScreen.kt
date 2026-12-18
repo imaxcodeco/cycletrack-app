@@ -61,9 +61,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seuapp.cycletrack.R
 import com.seuapp.cycletrack.domain.model.AppLocale
+import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveComparison
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEventType
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
-import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptivePeriodStats
+import com.seuapp.cycletrack.domain.usecase.clinical.ClinicalReportFormatter
 import com.seuapp.cycletrack.presentation.ui.logging.LoggingSection
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
@@ -138,7 +139,7 @@ fun ContraceptiveScreen(
                     )
                 }
                 comparison?.let { cmp ->
-                    item { ComparisonCard(cmp.before, cmp.during) }
+                    item { ComparisonCard(cmp, locale) }
                 }
 
                 val history = methods.filterNot { it.id == active.id }
@@ -296,7 +297,7 @@ private fun QuickActionsRow(onLogSymptoms: () -> Unit, onLogBleeding: () -> Unit
 }
 
 @Composable
-private fun ComparisonCard(before: ContraceptivePeriodStats?, during: ContraceptivePeriodStats) {
+private fun ComparisonCard(comparison: ContraceptiveComparison, locale: AppLocale) {
     Card(
         shape = RoundedCornerShape(CycleTrackDimens.radiusLg),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -305,6 +306,7 @@ private fun ComparisonCard(before: ContraceptivePeriodStats?, during: Contracept
             Text(stringResource(R.string.contraceptive_comparison_title), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(CycleTrackDimens.spacingSm))
             Row(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.weight(2f))
                 Text(
                     stringResource(R.string.contraceptive_comparison_before),
                     Modifier.weight(1f),
@@ -318,24 +320,12 @@ private fun ComparisonCard(before: ContraceptivePeriodStats?, during: Contracept
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (before == null) {
-                Text(
-                    stringResource(R.string.contraceptive_comparison_no_before_data),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            ClinicalReportFormatter.contraceptiveComparisonLines(comparison, locale).forEach { (label, before, during) ->
+                ComparisonRow(label, before, during)
             }
-            ComparisonRow(stringResource(R.string.contraceptive_comparison_bleeding_days), before?.bleedingDays, during.bleedingDays)
-            ComparisonRow(stringResource(R.string.contraceptive_comparison_spotting_days), before?.spottingDays, during.spottingDays)
-            ComparisonRow(stringResource(R.string.contraceptive_comparison_cramp_days), before?.crampDays, during.crampDays)
-            ComparisonRow(
-                stringResource(R.string.contraceptive_comparison_avg_pain),
-                before?.averagePainScore?.let { "%.1f".format(it) },
-                during.averagePainScore?.let { "%.1f".format(it) },
-            )
             Spacer(Modifier.height(CycleTrackDimens.spacingXs))
             Text(
-                stringResource(R.string.contraceptive_comparison_disclaimer),
+                ClinicalReportFormatter.contraceptiveComparisonDisclaimer(locale),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -344,11 +334,11 @@ private fun ComparisonCard(before: ContraceptivePeriodStats?, during: Contracept
 }
 
 @Composable
-private fun ComparisonRow(label: String, beforeValue: Any?, duringValue: Any?) {
+private fun ComparisonRow(label: String, beforeValue: String, duringValue: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(2f))
-        Text((beforeValue ?: "—").toString(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        Text((duringValue ?: "—").toString(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Text(beforeValue, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Text(duringValue, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
     }
 }
 
