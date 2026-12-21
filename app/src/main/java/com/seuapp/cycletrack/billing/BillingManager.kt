@@ -4,7 +4,13 @@ import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -70,6 +76,18 @@ class BillingManager @Inject constructor(
 
     private var productDetails: ProductDetails? = null
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var observingLifecycle = false
+    private var queryGeneration = 0L
+    private var retryDelayMillis = INITIAL_RETRY_DELAY_MILLIS
+    private var retryScheduled = false
+    private val acknowledgingTokens = mutableSetOf<String>()
+
+    private val retryReconciliation = Runnable {
+        retryScheduled = false
+        start()
+    }
+
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
         .enablePendingPurchases(
@@ -79,27 +97,62 @@ class BillingManager @Inject constructor(
         )
         .build()
 
-    /** Conecta ao Google Play e atualiza produto + entitlement. Idempotente. */
+    /** B01: reconcilia também ao voltar ao foreground, inclusive após falhas de rede. */
     fun start() {
+        if (!observingLifecycle) {
+            observingLifecycle = true
+            val lifecycle = ProcessLifecycleOwner.get().lifecycle
+            lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) {
+                    queryPurchases()
+                }
+            })
+            // O registro em foreground já dispara onStart imediatamente.
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        }
         if (billingClient.isReady) {
             queryProduct()
             queryPurchases()
             return
         }
-        billingClient.startConnection(object : BillingClientStateListener {
-            override fun onBillingSetupFinished(result: BillingResult) {
-                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                    queryProduct()
-                    queryPurchases()
-                } else {
-                    Timber.w("Billing setup falhou: ${result.debugMessage}")
-                }
-            }
+        if (billingClient.connectionState == BillingClient.ConnectionState.CONNECTING) return
+        billingClient.startConnection(connectionListener)
+    }
 
-            override fun onBillingServiceDisconnected() {
-                Timber.w("Billing desconectado")
+    private val connectionListener = object : BillingClientStateListener {
+        override fun onBillingSetupFinished(result: BillingResult) {
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                queryProduct()
+                queryPurchases()
+            } else {
+                Timber.w("Billing setup falhou: ${result.debugMessage}")
+                if (isRetryable(result.responseCode)) scheduleReconciliationRetry()
             }
-        })
+        }
+
+        override fun onBillingServiceDisconnected() {
+            Timber.w("Billing desconectado")
+            // B01/B04: uma resposta anterior à desconexão pode estar desatualizada.
+            queryGeneration++
+            scheduleReconciliationRetry()
+        }
+    }
+
+    /** B01: recupera falhas transitórias sem acumular reconexões nem sobrecarregar o Play. */
+    private fun scheduleReconciliationRetry() {
+        if (retryScheduled) return
+        retryScheduled = true
+        handler.postDelayed(retryReconciliation, retryDelayMillis)
+        retryDelayMillis = minOf(retryDelayMillis * 2, MAX_RETRY_DELAY_MILLIS)
+    }
+
+    private fun isRetryable(responseCode: Int): Boolean = when (responseCode) {
+        BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+        BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
+        BillingClient.BillingResponseCode.NETWORK_ERROR,
+        BillingClient.BillingResponseCode.ERROR,
+        -> true
+        else -> false
     }
 
     private fun queryProduct() {
@@ -130,14 +183,26 @@ class BillingManager @Inject constructor(
         }
     }
 
-    /** Restaura/atualiza o entitlement a partir das assinaturas ativas. */
+    /** B01/B04: só a consulta completa mais recente pode restaurar ou revogar o Pro. */
     fun queryPurchases() {
+        val generation = ++queryGeneration
+        if (!billingClient.isReady) {
+            start()
+            return
+        }
         val params = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.SUBS)
             .build()
         billingClient.queryPurchasesAsync(params) { result, purchases ->
+            if (generation != queryGeneration) return@queryPurchasesAsync
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                handler.removeCallbacks(retryReconciliation)
+                retryScheduled = false
+                retryDelayMillis = INITIAL_RETRY_DELAY_MILLIS
                 updateEntitlement(purchases)
+            } else {
+                Timber.w("queryPurchases falhou: ${result.debugMessage}")
+                if (isRetryable(result.responseCode)) scheduleReconciliationRetry()
             }
         }
     }
@@ -167,9 +232,10 @@ class BillingManager @Inject constructor(
         }
     }
 
+    /** B04: o callback pode conter só parte das compras da usuária. */
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
-        if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
-            updateEntitlement(purchases)
+        if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+            queryPurchases()
         } else if (result.responseCode != BillingClient.BillingResponseCode.USER_CANCELED) {
             Timber.w("onPurchasesUpdated não-OK: ${result.responseCode} ${result.debugMessage}")
             handleNonOkResponse(result.responseCode)
@@ -280,13 +346,32 @@ class BillingManager @Inject constructor(
         }
     }
 
+    /** B01: uma falha no reconhecimento não deve provocar o reembolso de uma compra válida. */
     private fun acknowledge(purchase: Purchase) {
+        if (!acknowledgingTokens.add(purchase.purchaseToken)) return
         val params = AcknowledgePurchaseParams.newBuilder()
             .setPurchaseToken(purchase.purchaseToken)
             .build()
+        acknowledge(params, purchase.purchaseToken, attempt = 1)
+    }
+
+    /** B01: limita tentativas por token, permitindo nova rodada após uma reconciliação. */
+    private fun acknowledge(params: AcknowledgePurchaseParams, token: String, attempt: Int) {
         billingClient.acknowledgePurchase(params) { result ->
-            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-                Timber.w("Acknowledge falhou: ${result.debugMessage}")
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                acknowledgingTokens.remove(token)
+                return@acknowledgePurchase
+            }
+            Timber.w("Acknowledge falhou (tentativa $attempt): ${result.debugMessage}")
+            if (!billingClient.isReady) {
+                scheduleReconciliationRetry()
+            }
+            if (isRetryable(result.responseCode) && attempt < MAX_ACKNOWLEDGE_ATTEMPTS) {
+                handler.postDelayed({
+                    acknowledge(params, token, attempt + 1)
+                }, INITIAL_RETRY_DELAY_MILLIS * attempt)
+            } else {
+                acknowledgingTokens.remove(token)
             }
         }
     }
@@ -297,6 +382,10 @@ class BillingManager @Inject constructor(
     }
 
     companion object {
+        private const val INITIAL_RETRY_DELAY_MILLIS = 2_000L
+        private const val MAX_RETRY_DELAY_MILLIS = 60_000L
+        private const val MAX_ACKNOWLEDGE_ATTEMPTS = 3
+
         /** Deve existir uma assinatura com este Product ID no Play Console. */
         const val PRODUCT_ID = "cycletrack_pro"
 
