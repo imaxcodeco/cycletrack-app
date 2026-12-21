@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seuapp.cycletrack.R
+import com.seuapp.cycletrack.billing.BillingManager
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackColors
 import com.seuapp.cycletrack.presentation.ui.theme.CycleTrackDimens
 import com.seuapp.cycletrack.presentation.viewmodel.SubscriptionViewModel
@@ -58,6 +59,7 @@ fun SubscriptionScreen(
     val context = LocalContext.current
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val priceText by viewModel.priceText.collectAsStateWithLifecycle()
+    val purchaseEvent by viewModel.purchaseEvent.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = Modifier
@@ -138,7 +140,10 @@ fun SubscriptionScreen(
         } else {
             item {
                 Button(
-                    onClick = { (context as? android.app.Activity)?.let { viewModel.subscribe(it) } },
+                    onClick = {
+                        viewModel.consumePurchaseEvent()
+                        (context as? android.app.Activity)?.let { viewModel.subscribe(it) }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -148,6 +153,25 @@ fun SubscriptionScreen(
                         text = priceText?.let { stringResource(R.string.subscription_subscribe_for, it) }
                             ?: stringResource(R.string.subscription_subscribe),
                         fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            // Achado B05 da auditoria: estados intermediários/erro de compra agora são
+            // visíveis em vez de descartados silenciosamente.
+            purchaseEvent?.let { event ->
+                item {
+                    Text(
+                        text = stringResource(
+                            when (event) {
+                                BillingManager.PurchaseEvent.ALREADY_OWNED -> R.string.subscription_already_owned
+                                BillingManager.PurchaseEvent.PENDING -> R.string.subscription_pending
+                                BillingManager.PurchaseEvent.SERVICE_UNAVAILABLE -> R.string.subscription_service_unavailable
+                                BillingManager.PurchaseEvent.ERROR -> R.string.subscription_purchase_error
+                            },
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }

@@ -195,6 +195,10 @@
     <string name="subscription_subscribe_for">Subscribe for %1$s</string>
     <string name="subscription_subscribe">Subscribe to Pro</string>
     <string name="subscription_billing_notice">Billed through Google Play, auto-renews. Cancel anytime in Play Store subscriptions.</string>
+    <string name="subscription_already_owned">You already own this subscription. Syncing your Pro status…</string>
+    <string name="subscription_pending">Your payment is still being confirmed. Pro will unlock automatically once it clears.</string>
+    <string name="subscription_service_unavailable">Google Play Billing is unavailable right now. Please try again in a moment.</string>
+    <string name="subscription_purchase_error">Something went wrong with the purchase. Please try again.</string>
     <string name="subscription_debug_unlock">Unlock (debug, no purchase)</string>
 
     <!-- Clinical profile -->
