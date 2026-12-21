@@ -152,7 +152,11 @@ class SymptomViewModel @Inject constructor(
             try {
                 val userId = userSession.currentUserId()
                 val id = "${userId}_${date.toEpochDay()}_measurement_$category"
-                if (value == null) {
+                // Achado E05 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): um
+                // valor não finito (NaN/Infinity, ex. vindo de uma entrada digitada extrema)
+                // quebra a exportação JSON e o roundToInt do relatório — tratado aqui como
+                // campo limpo (mesmo caminho de value == null), não como medida persistida.
+                if (value == null || !value.isFinite()) {
                     symptomRepository.deleteSymptom(userId, id)
                     if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                     return@launch

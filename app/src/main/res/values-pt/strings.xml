@@ -127,6 +127,7 @@
     <string name="reports_unlock_button">Desbloquear Relatório Médico Completo (PDF)</string>
     <string name="reports_generate_pdf_button">Gerar e compartilhar PDF</string>
     <string name="reports_export_csv_button">Exportar CSV</string>
+    <string name="reports_export_error">Não foi possível salvar o arquivo. Verifique o espaço disponível e tente novamente.</string>
     <plurals name="reports_top_symptom_days">
         <item quantity="one">%1$d dia</item>
         <item quantity="other">%1$d dias</item>

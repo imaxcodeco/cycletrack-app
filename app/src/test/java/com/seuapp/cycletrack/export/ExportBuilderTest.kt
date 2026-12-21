@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.export
 
 import com.seuapp.cycletrack.domain.model.Cycle
+import com.seuapp.cycletrack.domain.model.PartnerConnection
 import com.seuapp.cycletrack.domain.model.Symptom
 import com.seuapp.cycletrack.domain.model.UserProfile
 import com.seuapp.cycletrack.domain.model.Pregnancy
@@ -66,7 +67,7 @@ class ExportBuilderTest {
         assertFalse(json.contains("startDate"))
         val data = Json.parseToJsonElement(json).jsonObject
         assertEquals(JsonNull, data.getValue("clinicalProfile"))
-        for (key in listOf("medications", "pregnancies", "contraceptiveMethods", "contraceptiveEvents")) {
+        for (key in listOf("medications", "pregnancies", "contraceptiveMethods", "contraceptiveEvents", "partners")) {
             assertTrue(data.getValue(key).jsonArray.isEmpty())
         }
     }
@@ -86,6 +87,7 @@ class ExportBuilderTest {
                 status = ContraceptiveMethodStatus.ENDED,
             )),
             contraceptiveEvents = listOf(ContraceptiveEvent("e1", "u1", "c1", ContraceptiveEventType.PILL_TAKEN, date)),
+            partners = listOf(PartnerConnection("pt1", "u1", partnerName = "João", status = PartnerConnection.STATUS_CONNECTED)),
         )
         val data = Json.parseToJsonElement(json).jsonObject
         val clinical = data.getValue("clinicalProfile").jsonObject
@@ -96,6 +98,23 @@ class ExportBuilderTest {
         val event = data.getValue("contraceptiveEvents").jsonArray.single().jsonObject
         assertEquals("ended", method.getValue("status").jsonPrimitive.content)
         assertEquals(method.getValue("id"), event.getValue("methodId"))
+        // Achado E01 da auditoria: parceiro não podia ficar de fora da exportação completa.
+        val partner = data.getValue("partners").jsonArray.single().jsonObject
+        assertEquals("João", partner.getValue("partnerName").jsonPrimitive.content)
+        assertEquals(PartnerConnection.STATUS_CONNECTED, partner.getValue("status").jsonPrimitive.content)
     }
 
+    @Test
+    fun `ciclo exporta notas, origem e sinalizacao de previsao`() {
+        val cycle = Cycle.createManual("u1", LocalDate.of(2026, 1, 1), periodLength = 5, previousCycleLength = 28)
+            .copy(notes = "Fluxo intenso", isPredicted = true, source = "prediction")
+
+        val json = ExportBuilder.build(null, listOf(cycle), emptyList(), "2026-01-10T00:00:00Z")
+
+        val data = Json.parseToJsonElement(json).jsonObject
+        val exported = data.getValue("cycles").jsonArray.single().jsonObject
+        assertEquals("Fluxo intenso", exported.getValue("notes").jsonPrimitive.content)
+        assertEquals("prediction", exported.getValue("source").jsonPrimitive.content)
+        assertTrue(exported.getValue("isPredicted").jsonPrimitive.content.toBoolean())
+    }
 }

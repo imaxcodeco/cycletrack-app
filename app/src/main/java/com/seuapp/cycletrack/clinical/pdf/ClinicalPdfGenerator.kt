@@ -32,21 +32,34 @@ class ClinicalPdfGenerator @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
 
+    /**
+     * Achado E03 [CRÍTICO] da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): antes,
+     * uma exceção em qualquer seção deixava o PDF sem fechar (arquivo incompleto/corrompido)
+     * e propagava para o chamador sem tratamento. Agora o fechamento do documento sempre
+     * roda (try/finally) e qualquer falha é relançada para o chamador decidir como sinalizar
+     * (ver ReportsViewModel.writePdf).
+     */
     fun write(report: ClinicalReport, output: OutputStream) {
         val locale = AppLanguage.current(context)
         val pdf = PdfDocument(PdfWriter(output))
         val doc = Document(pdf, PageSize.A4)
         doc.setMargins(MARGIN, MARGIN, MARGIN, MARGIN)
 
-        addHeader(doc, report, locale)
-        addTimeline(doc, report, locale)
-        addTopSymptoms(doc, report, locale)
-        addCrisis(doc, report, locale)
-        addNotes(doc, report, locale)
-        addContraceptiveSection(doc, report, locale)
-        addFooter(doc, locale)
-
-        doc.close()
+        try {
+            addHeader(doc, report, locale)
+            addTimeline(doc, report, locale)
+            addTopSymptoms(doc, report, locale)
+            addCrisis(doc, report, locale)
+            addNotes(doc, report, locale)
+            addContraceptiveSection(doc, report, locale)
+            addFooter(doc, locale)
+            doc.close()
+        } catch (e: Exception) {
+            // Fechar aqui é best-effort: se o documento já está em estado inconsistente por
+            // causa da exceção original, uma falha ao fechar não pode mascarar essa exceção.
+            runCatching { doc.close() }
+            throw e
+        }
     }
 
     private fun addHeader(doc: Document, report: ClinicalReport, locale: AppLocale) {
