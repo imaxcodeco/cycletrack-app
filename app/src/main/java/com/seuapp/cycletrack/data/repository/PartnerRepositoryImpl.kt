@@ -23,6 +23,10 @@ class PartnerRepositoryImpl @Inject constructor(
         partnerDao.upsertPartner(partner.toRealm())
     }
 
+    override suspend fun startInvite(connection: PartnerConnection) {
+        partnerDao.startInvite(connection.toRealm())
+    }
+
     override suspend fun deletePartner(userId: String, id: String) {
         partnerDao.deletePartner(userId, id)
     }

@@ -99,7 +99,15 @@ fun AddContraceptiveMethodScreen(
     }
 
     val selectedType = type
-    val isValid = selectedType != null && startDate != null
+    // Achado V07 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): intervalo
+    // vazio continua permitido (método sem agenda, dados desconhecidos), mas se preenchido
+    // precisa ser positivo — intervalo 0 vira "próxima aplicação hoje" e pode cancelar o
+    // lembrete por já ter passado do horário. Data da última aplicação, se preenchida, não
+    // pode ser anterior ao início do método.
+    val intervalValid = intervalDaysText.isBlank() || (intervalDaysText.toIntOrNull()?.let { it > 0 } ?: false)
+    val lastApplicationValid = lastApplicationDate == null || startDate == null ||
+        !lastApplicationDate!!.isBefore(startDate)
+    val isValid = selectedType != null && startDate != null && intervalValid && lastApplicationValid
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),

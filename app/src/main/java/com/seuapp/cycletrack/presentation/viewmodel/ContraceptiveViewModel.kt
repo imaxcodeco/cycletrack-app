@@ -143,8 +143,21 @@ class ContraceptiveViewModel @Inject constructor(
 
                 // Aplicação de injetável: recalcula a próxima data a partir do intervalo que
                 // a própria usuária informou no cadastro do método (nunca um valor fixo).
+                //
+                // Achado V06 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): só
+                // atualiza lastApplicationDate/nextApplicationDate se este evento for, de
+                // fato, o mais recente registrado — sem essa checagem, registrar uma
+                // aplicação RETROATIVA (anterior à última já salva) regredia a próxima data
+                // para o passado, cancelando o lembrete futuro real.
                 val method = eventWithUser.methodId?.let { id -> _methods.value.firstOrNull { it.id == id } }
-                if (eventWithUser.type == ContraceptiveEventType.INJECTION && method != null && method.intervalDays != null) {
+                val isMostRecentApplication = method?.lastApplicationDate == null ||
+                    !eventWithUser.date.isBefore(method.lastApplicationDate)
+                if (
+                    eventWithUser.type == ContraceptiveEventType.INJECTION &&
+                    method != null &&
+                    method.intervalDays != null &&
+                    isMostRecentApplication
+                ) {
                     saveMethod(
                         method.copy(
                             lastApplicationDate = eventWithUser.date,

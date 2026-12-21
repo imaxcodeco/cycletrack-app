@@ -31,6 +31,10 @@ class UserProfileViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _isLoading.value = true
+                // Achado V10 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): sem
+                // isso, um erro de uma tentativa anterior continuava visível mesmo depois de
+                // uma nova tentativa bem-sucedida.
+                _error.value = null
                 _profile.value = userProfileRepository.getProfile(userSession.currentUserId())
             } catch (e: Exception) {
                 _error.value = e.message
@@ -44,6 +48,7 @@ class UserProfileViewModel @Inject constructor(
     fun updateGoal(goal: String) {
         viewModelScope.launch {
             try {
+                _error.value = null
                 val userId = userSession.currentUserId()
                 val current = _profile.value ?: userProfileRepository.getProfile(userId)
                 val updated = (current ?: UserProfile(id = userId, email = "")).copy(goal = goal)
