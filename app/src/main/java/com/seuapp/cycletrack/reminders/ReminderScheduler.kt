@@ -55,15 +55,17 @@ object ReminderScheduler {
         return instant.toEpochMilli() - nowMillis
     }
 
-    fun scheduleDaily(context: Context, type: ReminderType, time: String) {
+    fun scheduleDaily(context: Context, userId: String, type: ReminderType, time: String) {
         val target = parseTime(time) ?: return
         val delay = nextDailyDelayMillis(System.currentTimeMillis(), ZoneId.systemDefault(), target)
         val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-            .setInputData(dataFor(type, context.getString(type.defaultTitleRes), context.getString(type.defaultTextRes)))
+            .setInputData(
+                dataFor(userId, type, context.getString(type.defaultTitleRes), context.getString(type.defaultTextRes)),
+            )
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            type.uniqueWorkName,
+            uniqueWorkName(userId, type),
             ExistingPeriodicWorkPolicy.UPDATE,
             request,
         )
@@ -75,6 +77,7 @@ object ReminderScheduler {
      */
     fun scheduleOneTimeAt(
         context: Context,
+        userId: String,
         type: ReminderType,
         date: LocalDate,
         time: String,
@@ -84,25 +87,32 @@ object ReminderScheduler {
         val target = parseTime(time) ?: return
         val delay = delayUntilDateMillis(System.currentTimeMillis(), ZoneId.systemDefault(), date, target)
         if (delay <= 0) {
-            cancel(context, type)
+            cancel(context, userId, type)
             return
         }
         val request = OneTimeWorkRequestBuilder<ReminderWorker>()
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-            .setInputData(dataFor(type, title, text))
+            .setInputData(dataFor(userId, type, title, text))
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
-            type.uniqueWorkName,
+            uniqueWorkName(userId, type),
             ExistingWorkPolicy.REPLACE,
             request,
         )
     }
 
-    fun cancel(context: Context, type: ReminderType) {
-        WorkManager.getInstance(context).cancelUniqueWork(type.uniqueWorkName)
+    fun cancel(context: Context, userId: String, type: ReminderType) {
+        WorkManager.getInstance(context).cancelUniqueWork(uniqueWorkName(userId, type))
     }
 
-    private fun dataFor(type: ReminderType, title: String, text: String) = workDataOf(
+    // Achado L03 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): o nome único de
+    // trabalho no WorkManager agora inclui o userId — assim a troca de conta no mesmo
+    // aparelho não substitui/cancela sem querer o trabalho agendado de outra conta, e
+    // ReminderWorker consegue validar a sessão (ver KEY_USER_ID) antes de notificar.
+    private fun uniqueWorkName(userId: String, type: ReminderType) = "${type.uniqueWorkName}_$userId"
+
+    private fun dataFor(userId: String, type: ReminderType, title: String, text: String) = workDataOf(
+        ReminderWorker.KEY_USER_ID to userId,
         ReminderWorker.KEY_TYPE to type.key,
         ReminderWorker.KEY_TITLE to title,
         ReminderWorker.KEY_TEXT to text,

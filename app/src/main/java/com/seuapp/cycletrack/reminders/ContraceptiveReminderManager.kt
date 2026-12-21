@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.reminders
 
 import android.content.Context
+import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -14,8 +15,11 @@ import javax.inject.Singleton
 @Singleton
 class ContraceptiveReminderManager @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val userSession: UserSession,
 ) {
-    val prefs: ReminderPrefs = ReminderPrefs(context)
+    // Achado L03 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): por UID, e
+    // computado por acesso — ver comentário equivalente em CycleReminderManager.
+    val prefs: ReminderPrefs get() = ReminderPrefs(context, userSession.currentUserId())
 
     private val allTypes = listOf(
         ReminderType.CONTRACEPTIVE_INJECTION,
@@ -42,15 +46,17 @@ class ContraceptiveReminderManager @Inject constructor(
     }
 
     private fun scheduleOrCancel(type: ReminderType, applicable: Boolean, date: java.time.LocalDate?) {
+        val userId = userSession.currentUserId()
         if (applicable && prefs.isEnabled(type) && date != null) {
-            ReminderScheduler.scheduleOneTimeAt(context, type, date, prefs.getTime(type))
+            ReminderScheduler.scheduleOneTimeAt(context, userId, type, date, prefs.getTime(type))
         } else {
-            ReminderScheduler.cancel(context, type)
+            ReminderScheduler.cancel(context, userId, type)
         }
     }
 
     fun cancelAll() {
-        allTypes.forEach { ReminderScheduler.cancel(context, it) }
+        val userId = userSession.currentUserId()
+        allTypes.forEach { ReminderScheduler.cancel(context, userId, it) }
     }
 
     /** Consulta agendada manualmente pela usuária (data livre, não derivada do método). */
@@ -58,6 +64,7 @@ class ContraceptiveReminderManager @Inject constructor(
         if (prefs.isEnabled(ReminderType.CONTRACEPTIVE_CONSULTATION)) {
             ReminderScheduler.scheduleOneTimeAt(
                 context,
+                userSession.currentUserId(),
                 ReminderType.CONTRACEPTIVE_CONSULTATION,
                 date,
                 prefs.getTime(ReminderType.CONTRACEPTIVE_CONSULTATION),
@@ -66,6 +73,6 @@ class ContraceptiveReminderManager @Inject constructor(
     }
 
     fun cancelConsultation() {
-        ReminderScheduler.cancel(context, ReminderType.CONTRACEPTIVE_CONSULTATION)
+        ReminderScheduler.cancel(context, userSession.currentUserId(), ReminderType.CONTRACEPTIVE_CONSULTATION)
     }
 }

@@ -75,6 +75,7 @@ class PregnancyViewModel @Inject constructor(
             try {
                 pregnancyRepository.upsertPregnancy(current.copy(startDate = startDate, dueDate = dueDate))
                 load()
+                reminderManager.rescheduleCycleReminders()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao atualizar datas da gravidez")
             }

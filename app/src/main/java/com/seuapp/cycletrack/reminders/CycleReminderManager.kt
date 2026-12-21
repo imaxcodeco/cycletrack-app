@@ -29,7 +29,10 @@ class CycleReminderManager @Inject constructor(
     private val cycleRepository: CycleRepository,
     private val pregnancyRepository: PregnancyRepository,
 ) {
-    val prefs: ReminderPrefs = ReminderPrefs(context)
+    // Achado L03 da auditoria: computado por acesso (não um val fixo), já que o UID
+    // autenticado pode mudar dentro do mesmo processo (logout/login) — um val fixo
+    // continuaria apontando para o arquivo de preferências da conta anterior.
+    val prefs: ReminderPrefs get() = ReminderPrefs(context, userSession.currentUserId())
 
     private val scheduling = Mutex()
 
@@ -40,7 +43,7 @@ class CycleReminderManager @Inject constructor(
                 cycleReminderDates(null, hidePeriod = false)
             } else {
                 val cycle = forecastCycle(cycleRepository.getRecentCycles(userId, FORECAST_HISTORY_SIZE))
-                val hidePeriod = clinicalRepository.getClinicalProfile(userId)?.suppressLateCycleAlerts == true
+                val hidePeriod = isLateCycleAlertSuppressed(userId)
                 cycleReminderDates(cycle, hidePeriod)
             }
         } catch (e: CancellationException) {
@@ -50,26 +53,41 @@ class CycleReminderManager @Inject constructor(
             cycleReminderDates(null, hidePeriod = false)
         }
         try {
-            scheduleOrCancel(ReminderType.PERIOD, dates.period)
-            scheduleOrCancel(ReminderType.OVULATION, dates.fertileWindow)
+            scheduleOrCancel(userSession.currentUserId(), ReminderType.PERIOD, dates.period)
+            scheduleOrCancel(userSession.currentUserId(), ReminderType.OVULATION, dates.fertileWindow)
         } catch (e: Exception) {
             Timber.e(e, "Could not update cycle reminders")
         }
     }
 
-    private fun scheduleOrCancel(type: ReminderType, date: LocalDate?) {
+    /**
+     * Achado L02 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): se não for
+     * possível verificar o perfil clínico, a falha não pode "parecer" ausência da condição
+     * — o padrão seguro é suprimir o lembrete de atraso, não deixá-lo passar sem checagem.
+     */
+    private suspend fun isLateCycleAlertSuppressed(userId: String): Boolean = try {
+        clinicalRepository.getClinicalProfile(userId)?.suppressLateCycleAlerts == true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "Could not verify clinical suppression state — suppressing as a precaution")
+        true
+    }
+
+    private fun scheduleOrCancel(userId: String, type: ReminderType, date: LocalDate?) {
         if (date != null && prefs.isEnabled(type)) {
-            ReminderScheduler.scheduleOneTimeAt(context, type, date, prefs.getTime(type))
+            ReminderScheduler.scheduleOneTimeAt(context, userId, type, date, prefs.getTime(type))
         } else {
-            ReminderScheduler.cancel(context, type)
+            ReminderScheduler.cancel(context, userId, type)
         }
     }
 
     fun rescheduleDailyTip() {
+        val userId = userSession.currentUserId()
         if (prefs.isEnabled(ReminderType.DAILY_TIP)) {
-            ReminderScheduler.scheduleDaily(context, ReminderType.DAILY_TIP, prefs.getTime(ReminderType.DAILY_TIP))
+            ReminderScheduler.scheduleDaily(context, userId, ReminderType.DAILY_TIP, prefs.getTime(ReminderType.DAILY_TIP))
         } else {
-            ReminderScheduler.cancel(context, ReminderType.DAILY_TIP)
+            ReminderScheduler.cancel(context, userId, ReminderType.DAILY_TIP)
         }
     }
 }
