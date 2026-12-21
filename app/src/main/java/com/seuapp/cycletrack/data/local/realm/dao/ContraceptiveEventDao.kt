@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.ContraceptiveEventRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import io.realm.Sort
 import kotlinx.coroutines.Dispatchers
@@ -8,7 +9,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class ContraceptiveEventDao @Inject constructor() {
+class ContraceptiveEventDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     suspend fun getEvents(userId: String): List<ContraceptiveEventRealm> = withContext(Dispatchers.IO) {
         try {
@@ -28,6 +31,10 @@ class ContraceptiveEventDao @Inject constructor() {
     }
 
     suspend fun upsertEvent(event: ContraceptiveEventRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(event.userId)) {
+            Timber.w("Gravação de evento contraceptivo bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->

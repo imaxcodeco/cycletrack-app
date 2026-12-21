@@ -1,13 +1,16 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.CycleRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class CycleDao @Inject constructor() {
+class CycleDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     suspend fun getCycles(userId: String): List<CycleRealm> = withContext(Dispatchers.IO) {
         Realm.getDefaultInstance().use { realm ->
@@ -117,6 +120,10 @@ class CycleDao @Inject constructor() {
     }
 
     suspend fun upsertCycle(cycle: CycleRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(cycle.userId)) {
+            Timber.w("Gravação de ciclo bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
@@ -131,11 +138,16 @@ class CycleDao @Inject constructor() {
     }
 
     suspend fun upsertCycles(cycles: List<CycleRealm>) = withContext(Dispatchers.IO) {
+        val allowed = cycles.filterNot { userSession.isWriteBlocked(it.userId) }
+        if (allowed.isEmpty()) {
+            if (cycles.isNotEmpty()) Timber.w("Gravação de ciclos bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
-                    cycles.forEach { preserveDeletedAtTombstone(tx, it) }
-                    tx.insertOrUpdate(cycles)
+                    allowed.forEach { preserveDeletedAtTombstone(tx, it) }
+                    tx.insertOrUpdate(allowed)
                 }
             }
         } catch (e: Exception) {

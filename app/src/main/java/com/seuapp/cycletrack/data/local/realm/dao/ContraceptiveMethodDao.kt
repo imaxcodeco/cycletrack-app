@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.ContraceptiveMethodRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import io.realm.Sort
 import kotlinx.coroutines.Dispatchers
@@ -8,7 +9,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class ContraceptiveMethodDao @Inject constructor() {
+class ContraceptiveMethodDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     /** Todos os métodos (histórico incluído), mais recente primeiro. */
     suspend fun getMethods(userId: String): List<ContraceptiveMethodRealm> = withContext(Dispatchers.IO) {
@@ -47,6 +50,10 @@ class ContraceptiveMethodDao @Inject constructor() {
     }
 
     suspend fun upsertMethod(method: ContraceptiveMethodRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(method.userId)) {
+            Timber.w("Gravação de método contraceptivo bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->

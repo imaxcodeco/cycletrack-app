@@ -1,13 +1,16 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.UserProfileRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class UserProfileDao @Inject constructor() {
+class UserProfileDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     suspend fun getProfile(userId: String): UserProfileRealm? = withContext(Dispatchers.IO) {
         try {
@@ -42,6 +45,10 @@ class UserProfileDao @Inject constructor() {
     }
 
     suspend fun upsertProfile(profile: UserProfileRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(profile.id)) {
+            Timber.w("Gravação de perfil bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->

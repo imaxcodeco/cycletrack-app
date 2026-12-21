@@ -1,13 +1,16 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.ClinicalProfileRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class ClinicalProfileDao @Inject constructor() {
+class ClinicalProfileDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     suspend fun getProfile(userId: String): ClinicalProfileRealm? = withContext(Dispatchers.IO) {
         try {
@@ -25,6 +28,10 @@ class ClinicalProfileDao @Inject constructor() {
     }
 
     suspend fun upsertProfile(profile: ClinicalProfileRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(profile.userId)) {
+            Timber.w("Gravação de perfil clínico bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx -> tx.insertOrUpdate(profile) }

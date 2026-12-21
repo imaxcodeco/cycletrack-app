@@ -43,6 +43,7 @@ class DeleteAllUserDataUseCaseImplTest {
     @Before
     fun setup() {
         every { userSession.authenticatedUserId() } returns userId
+        every { userSession.blockWrites(any()) } returns Unit
         coEvery { authRepository.deleteAccount(userId) } returns Result.success(Unit)
 
         useCase = DeleteAllUserDataUseCaseImpl(
@@ -63,6 +64,9 @@ class DeleteAllUserDataUseCaseImplTest {
         val result = useCase()
 
         assertTrue(result.isSuccess)
+        // Achado A01 da auditoria: bloqueia escritas com este userId antes de qualquer
+        // exclusão, para que uma coroutine de gravação concorrente não ressuscite dados.
+        coVerify { userSession.blockWrites(userId) }
         coVerify { cycleRepository.hardDeleteAllForUser(userId) }
         coVerify { symptomRepository.hardDeleteAllForUser(userId) }
         coVerify { clinicalRepository.hardDeleteAllForUser(userId) }

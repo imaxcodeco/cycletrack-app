@@ -2,6 +2,7 @@ package com.seuapp.cycletrack.data.session
 
 import com.google.firebase.auth.FirebaseAuth
 import timber.log.Timber
+import java.util.Collections
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,7 +26,34 @@ import javax.inject.Singleton
 class UserSession @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
 ) {
-    private val fallbackSessionId by lazy { "anonymous-${UUID.randomUUID()}" }
+    // Achado A04 da auditoria: nasce bloqueado para escrita — uma chamada sem usuária
+    // autenticada não deve conseguir criar um registro "órfão" de sessão (associado a um id
+    // que nunca mais poderá ser alcançado por login, histórico ou exclusão por UID). Leituras
+    // continuam funcionando (telas simplesmente voltam vazias); gravações viram no-op
+    // logado pelos DAOs, em vez de dado fantasma.
+    private val fallbackSessionId by lazy {
+        "anonymous-${UUID.randomUUID()}".also { blockedUserIds.add(it) }
+    }
+
+    // UIDs em exclusão/excluídos ou que já fizeram logout nesta sessão do processo (achado
+    // A01 da auditoria, docs/reviews/2026-12-18-codex-full-audit.md). Uma coroutine de
+    // gravação iniciada antes da exclusão/logout pode retomar depois e ressuscitar dados já
+    // removidos; os DAOs consultam isWriteBlocked antes de gravar para fechar essa corrida.
+    // É um conjunto por processo (não precisa sobreviver a restart: dados já excluídos no
+    // Realm não voltam a existir sozinhos depois que o processo reinicia).
+    private val blockedUserIds = Collections.synchronizedSet(mutableSetOf<String>())
+
+    fun blockWrites(userId: String) {
+        blockedUserIds.add(userId)
+    }
+
+    /** Chamado após login/signup bem-sucedido: um logout normal não deve bloquear
+     * permanentemente a mesma conta ao fazer login de novo mais tarde no mesmo processo. */
+    fun unblockWrites(userId: String) {
+        blockedUserIds.remove(userId)
+    }
+
+    fun isWriteBlocked(userId: String): Boolean = userId in blockedUserIds
 
     fun currentUserId(): String {
         val uid = authenticatedUserId()

@@ -313,8 +313,7 @@ fun ProfileScreen(
                         subtitle = stringResource(R.string.profile_sign_out_subtitle),
                         onClick = {
                             coroutineScope.launch {
-                                authViewModel.signOut()
-                                onSignOut()
+                                if (authViewModel.signOut()) onSignOut()
                             }
                         }
                     )

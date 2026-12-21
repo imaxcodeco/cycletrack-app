@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.PregnancyRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import io.realm.Sort
 import kotlinx.coroutines.Dispatchers
@@ -8,7 +9,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class PregnancyDao @Inject constructor() {
+class PregnancyDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     /** Todas as gravidezes (histórico incluído), mais recente primeiro. */
     suspend fun getPregnancies(userId: String): List<PregnancyRealm> = withContext(Dispatchers.IO) {
@@ -64,6 +67,10 @@ class PregnancyDao @Inject constructor() {
     }
 
     suspend fun upsertPregnancy(pregnancy: PregnancyRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(pregnancy.userId)) {
+            Timber.w("Gravação de gestação bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->

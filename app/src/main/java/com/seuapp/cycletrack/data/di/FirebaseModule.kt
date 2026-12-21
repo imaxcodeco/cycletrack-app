@@ -4,12 +4,15 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 import com.seuapp.cycletrack.data.remote.firebase.FirebaseAuthRepository
+import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.repository.AuthRepository
 import com.seuapp.cycletrack.domain.usecase.GetCurrentUserUseCase
+import com.seuapp.cycletrack.domain.usecase.ObserveAuthStateUseCase
 import com.seuapp.cycletrack.domain.usecase.SignInUseCase
 import com.seuapp.cycletrack.domain.usecase.SignOutUseCase
 import com.seuapp.cycletrack.domain.usecase.SignUpUseCase
 import com.seuapp.cycletrack.domain.usecase.impl.GetCurrentUserUseCaseImpl
+import com.seuapp.cycletrack.domain.usecase.impl.ObserveAuthStateUseCaseImpl
 import com.seuapp.cycletrack.domain.usecase.impl.SignInUseCaseImpl
 import com.seuapp.cycletrack.domain.usecase.impl.SignOutUseCaseImpl
 import com.seuapp.cycletrack.domain.usecase.impl.SignUpUseCaseImpl
@@ -43,17 +46,25 @@ object FirebaseModule {
     @Singleton
     fun provideSignInUseCase(
         authRepository: AuthRepository,
-    ): SignInUseCase = SignInUseCaseImpl(authRepository)
+        userSession: UserSession,
+    ): SignInUseCase = SignInUseCaseImpl(authRepository, userSession)
 
     @Provides
     @Singleton
     fun provideSignOutUseCase(
         authRepository: AuthRepository,
-    ): SignOutUseCase = SignOutUseCaseImpl(authRepository)
+        userSession: UserSession,
+    ): SignOutUseCase = SignOutUseCaseImpl(authRepository, userSession)
 
     @Provides
     @Singleton
     fun provideGetCurrentUserUseCase(
         authRepository: AuthRepository,
     ): GetCurrentUserUseCase = GetCurrentUserUseCaseImpl(authRepository)
+
+    @Provides
+    @Singleton
+    fun provideObserveAuthStateUseCase(
+        authRepository: AuthRepository,
+    ): ObserveAuthStateUseCase = ObserveAuthStateUseCaseImpl(authRepository)
 }

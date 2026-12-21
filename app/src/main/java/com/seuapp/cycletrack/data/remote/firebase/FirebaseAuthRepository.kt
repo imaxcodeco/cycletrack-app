@@ -2,6 +2,7 @@ package com.seuapp.cycletrack.data.remote.firebase
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.seuapp.cycletrack.domain.model.AuthState
 import com.seuapp.cycletrack.domain.model.User
@@ -24,12 +25,23 @@ class FirebaseAuthRepository @Inject constructor(
             val firebaseUser = authResult.user
                 ?: throw Exception("Falha ao criar usuário no Firebase")
 
+            // A conta já existe e a usuária já está autenticada a partir daqui (achado A08
+            // da auditoria): uma falha só em atualizar o nome (ex. perda de rede) não pode
+            // virar um erro de cadastro — isso faria a usuária tentar cadastrar de novo e
+            // esbarrar em "e-mail já em uso", sem conseguir completar o nome depois. O nome
+            // pode ser completado mais tarde via updateProfile; aqui seguimos com sucesso e
+            // devolvemos o nome pretendido mesmo que a gravação no Firebase ainda não tenha
+            // confirmado.
             val profileUpdate = UserProfileChangeRequest.Builder()
                 .setDisplayName(name)
                 .build()
-            firebaseUser.updateProfile(profileUpdate).await()
+            try {
+                firebaseUser.updateProfile(profileUpdate).await()
+            } catch (e: Exception) {
+                Timber.e(e, "Conta criada, mas falhou ao salvar o nome — pode ser completado depois")
+            }
 
-            val user = firebaseUser.toUser()
+            val user = firebaseUser.toUser().copy(name = name)
             Timber.d("Sign-up realizado")
             Result.success(user)
         } catch (e: Exception) {
@@ -56,7 +68,11 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun signInWithGoogle(idToken: String): Result<User> {
         return try {
-            val task = firebaseAuth.signInWithCustomToken(idToken)
+            // idToken vem do Google Sign-In, não é um custom token do Firebase (achado A07
+            // da auditoria) — precisa virar uma credencial do GoogleAuthProvider antes de
+            // autenticar no Firebase.
+            val credential = GoogleAuthProvider.getCredential(idToken, null)
+            val task = firebaseAuth.signInWithCredential(credential)
             val authResult = task.await()
             val firebaseUser = authResult.user
                 ?: throw Exception("Falha ao fazer login com Google")
