@@ -61,7 +61,9 @@ class ReminderViewModel @Inject constructor(
                     -> Unit
                 }
             } catch (e: Exception) {
-                Timber.e(e, "Error scheduling reminder $type")
+                // Achado S02 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): não
+                // logar qual tipo de lembrete (ex. contraceptivo) falhou — é dado clínico.
+                Timber.e(e, "Error scheduling reminder")
             }
         }
     }

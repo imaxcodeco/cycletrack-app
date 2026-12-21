@@ -4,11 +4,22 @@
     Exclui dados sensíveis de saúde e credenciais.
 -->
 <full-backup-content>
-    <!-- Nome real do arquivo de preferências que guarda a chave de criptografia do Realm
-         (ver RealmEncryption.PREFS_NAME) — "secure_prefs.xml" não corresponde a nenhum
-         arquivo gerado pelo app e não excluía nada. -->
+    <!-- Achado S03 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): allowlist em
+         vez de lista de exclusão — ReminderPrefs agora é um arquivo por usuária
+         ("cycletrack_reminders.<userId>.xml"), impossível de enumerar por nome fixo. Ao
+         usar <include>, o domínio sharedpref vira "só o que for listado aqui entra no
+         backup"; qualquer outro arquivo de preferências (lembretes, chave do Realm, tokens
+         internos do Firebase Auth) fica de fora por padrão, sem precisar prever o nome. -->
+    <include domain="sharedpref" path="cycletrack_prefs.xml" />
+    <include domain="sharedpref" path="cycletrack_onboarding.xml" />
+    <!-- Já excluído por padrão (não está na allowlist acima) — mantido explícito como
+         defesa em profundidade: guarda a chave de criptografia do Realm. -->
     <exclude domain="sharedpref" path="cycletrack_realm_key_prefs.xml" />
     <exclude domain="database" path="cycletrack_analytics.db" />
+    <!-- Arquivos auxiliares do SQLite (Room, legado) que o exclude acima sozinho não cobre. -->
+    <exclude domain="database" path="cycletrack_analytics.db-wal" />
+    <exclude domain="database" path="cycletrack_analytics.db-shm" />
+    <exclude domain="database" path="cycletrack_analytics.db-journal" />
     <exclude domain="file" path="export/" />
     <!-- Banco Realm (ciclos, sintomas, perfil clínico, medicações, contraceptivos,
          parceiro). Mesmo criptografado em repouso, não deve ir para backup na nuvem. -->

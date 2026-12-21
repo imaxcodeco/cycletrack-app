@@ -106,7 +106,9 @@ class HomeViewModel @Inject constructor(
                     0
                 }
 
-                Timber.d("Cycles loaded: ${recentCycles.size}")
+                // Achado S02 da auditoria: quantidade de ciclos é dado clínico (histórico de
+                // fertilidade), não um contador técnico neutro.
+                Timber.d("Cycles loaded")
             } catch (e: Exception) {
                 Timber.e(e, "Error in loadCurrentCycle")
                 _error.value = e.message
@@ -141,7 +143,8 @@ class HomeViewModel @Inject constructor(
                 _isLoading.value = true
                 cycleRepository.upsertCycle(cycle)
                 reminderManager.rescheduleCycleReminders()
-                Timber.d("Cycle added: ${cycle.id}")
+                // Achado S02 da auditoria: evita logar o id do ciclo.
+                Timber.d("Cycle added")
                 loadCurrentCycle()
             } catch (e: Exception) {
                 _error.value = e.message
