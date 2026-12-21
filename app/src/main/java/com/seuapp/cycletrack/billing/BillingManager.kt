@@ -53,6 +53,21 @@ class BillingManager @Inject constructor(
     private val _priceText = MutableStateFlow<String?>(null)
     val priceText: StateFlow<String?> = _priceText.asStateFlow()
 
+    /**
+     * Achado B05 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): estados
+     * intermediários/erros de compra (item já possuído, serviço indisponível, compra
+     * pendente) eram descartados silenciosamente — a tela não tinha como reagir. Enum em
+     * vez de BillingResponseCode cru para a UI não precisar conhecer a API do Play Billing.
+     */
+    enum class PurchaseEvent { ALREADY_OWNED, PENDING, SERVICE_UNAVAILABLE, ERROR }
+
+    private val _purchaseEvent = MutableStateFlow<PurchaseEvent?>(null)
+    val purchaseEvent: StateFlow<PurchaseEvent?> = _purchaseEvent.asStateFlow()
+
+    fun consumePurchaseEvent() {
+        _purchaseEvent.value = null
+    }
+
     private var productDetails: ProductDetails? = null
 
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
@@ -100,9 +115,14 @@ class BillingManager @Inject constructor(
         billingClient.queryProductDetailsAsync(params) { result, queryResult ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                 productDetails = queryResult.productDetailsList.firstOrNull()
+                // Achado B06 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): a
+                // primeira fase de uma oferta pode ser um trial/preço introdutório (ex. "R$
+                // 0,00" por 7 dias) — mostrar essa fase como se fosse o valor recorrente
+                // engana a usuária sobre quanto vai pagar na renovação. A ÚLTIMA fase é
+                // sempre o preço recorrente estável (documentado pelo próprio Play Billing).
                 _priceText.value = productDetails
                     ?.subscriptionOfferDetails?.firstOrNull()
-                    ?.pricingPhases?.pricingPhaseList?.firstOrNull()
+                    ?.pricingPhases?.pricingPhaseList?.lastOrNull()
                     ?.formattedPrice
             } else {
                 Timber.w("queryProductDetails falhou: ${result.debugMessage}")
@@ -140,12 +160,38 @@ class BillingManager @Inject constructor(
                         .build(),
                 ),
             ).build()
-        billingClient.launchBillingFlow(activity, params)
+        val launchResult = billingClient.launchBillingFlow(activity, params)
+        if (launchResult.responseCode != BillingClient.BillingResponseCode.OK) {
+            Timber.w("launchBillingFlow falhou: ${launchResult.debugMessage}")
+            handleNonOkResponse(launchResult.responseCode)
+        }
     }
 
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
         if (result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
             updateEntitlement(purchases)
+        } else if (result.responseCode != BillingClient.BillingResponseCode.USER_CANCELED) {
+            Timber.w("onPurchasesUpdated não-OK: ${result.responseCode} ${result.debugMessage}")
+            handleNonOkResponse(result.responseCode)
+        }
+    }
+
+    private fun handleNonOkResponse(responseCode: Int) {
+        when (responseCode) {
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                // A usuária já possui a assinatura — reconsulta para sincronizar o
+                // entitlement local em vez de deixar a tela oferecendo a compra de novo.
+                _purchaseEvent.value = PurchaseEvent.ALREADY_OWNED
+                queryPurchases()
+            }
+            BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+            BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
+            BillingClient.BillingResponseCode.BILLING_UNAVAILABLE,
+            -> {
+                _purchaseEvent.value = PurchaseEvent.SERVICE_UNAVAILABLE
+                start()
+            }
+            else -> _purchaseEvent.value = PurchaseEvent.ERROR
         }
     }
 
@@ -157,7 +203,21 @@ class BillingManager @Inject constructor(
         }
         var entitled = false
         purchases.forEach { purchase ->
+            if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
+                // Ex.: pagamento em dinheiro/boleto aguardando confirmação — não é erro, mas
+                // a usuária precisa saber que o Pro ainda não foi liberado por esse motivo.
+                _purchaseEvent.value = PurchaseEvent.PENDING
+                return@forEach
+            }
             if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return@forEach
+            // Achado B02 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): sem
+            // isso, qualquer compra PURCHASED assinada — inclusive de um produto diferente
+            // que viesse a existir no catálogo — concederia o Pro. O único produto válido
+            // para o entitlement Pro é PRODUCT_ID.
+            if (!purchase.products.contains(PRODUCT_ID)) {
+                Timber.w("Compra de produto inesperado ignorada: ${purchase.products}")
+                return@forEach
+            }
             if (!verifyPurchaseSignature(purchase)) {
                 Timber.w("Compra com assinatura inválida ignorada (token=${purchase.purchaseToken.take(8)}…)")
                 return@forEach

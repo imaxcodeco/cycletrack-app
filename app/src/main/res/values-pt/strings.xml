@@ -195,6 +195,10 @@
     <string name="subscription_subscribe_for">Assinar por %1$s</string>
     <string name="subscription_subscribe">Assinar o Pro</string>
     <string name="subscription_billing_notice">Cobrança pelo Google Play, renovação automática. Cancele quando quiser nas assinaturas da Play Store.</string>
+    <string name="subscription_already_owned">Você já possui essa assinatura. Sincronizando seu status Pro…</string>
+    <string name="subscription_pending">Seu pagamento ainda está sendo confirmado. O Pro será liberado automaticamente assim que for aprovado.</string>
+    <string name="subscription_service_unavailable">O Google Play Billing está indisponível no momento. Tente novamente em instantes.</string>
+    <string name="subscription_purchase_error">Algo deu errado com a compra. Tente novamente.</string>
     <string name="subscription_debug_unlock">Desbloquear (debug, sem compra)</string>
 
     <!-- Perfil clínico -->

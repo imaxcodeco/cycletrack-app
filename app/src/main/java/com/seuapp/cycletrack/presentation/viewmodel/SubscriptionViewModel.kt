@@ -13,12 +13,15 @@ class SubscriptionViewModel @Inject constructor(
 
     val isPro = billingManager.isPro
     val priceText = billingManager.priceText
+    val purchaseEvent = billingManager.purchaseEvent
 
     init {
         billingManager.start()
     }
 
     fun subscribe(activity: Activity) = billingManager.launchPurchase(activity)
+
+    fun consumePurchaseEvent() = billingManager.consumePurchaseEvent()
 
     /** Somente debug: libera o Pro sem compra para testar. */
     fun debugGrantPro() = billingManager.debugGrantPro()
