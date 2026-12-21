@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.repository.ClinicalRepository
 import com.seuapp.cycletrack.domain.repository.ContraceptiveRepository
+import com.seuapp.cycletrack.domain.repository.PartnerRepository
 import com.seuapp.cycletrack.domain.repository.PregnancyRepository
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.repository.SymptomRepository
@@ -25,6 +26,7 @@ class ExportViewModel @Inject constructor(
     private val clinicalRepository: ClinicalRepository,
     private val contraceptiveRepository: ContraceptiveRepository,
     private val pregnancyRepository: PregnancyRepository,
+    private val partnerRepository: PartnerRepository,
     private val userSession: UserSession,
 ) : ViewModel() {
 
@@ -43,6 +45,9 @@ class ExportViewModel @Inject constructor(
             pregnancies = pregnancyRepository.getPregnancies(userId),
             contraceptiveMethods = contraceptiveRepository.getMethods(userId),
             contraceptiveEvents = contraceptiveRepository.getEvents(userId),
+            // Achado E01 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): a
+            // exportação "completa" ainda omitia a conexão de parceiro.
+            partners = partnerRepository.getPartners(userId),
         )
     }
 

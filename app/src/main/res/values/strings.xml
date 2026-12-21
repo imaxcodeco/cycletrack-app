@@ -127,6 +127,7 @@
     <string name="reports_unlock_button">Unlock Full Medical Report (PDF)</string>
     <string name="reports_generate_pdf_button">Generate and share PDF</string>
     <string name="reports_export_csv_button">Export CSV</string>
+    <string name="reports_export_error">Could not save the file. Check available storage and try again.</string>
     <plurals name="reports_top_symptom_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

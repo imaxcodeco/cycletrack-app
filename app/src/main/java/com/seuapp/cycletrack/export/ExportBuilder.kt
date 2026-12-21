@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.export
 
 import com.seuapp.cycletrack.domain.model.Cycle
+import com.seuapp.cycletrack.domain.model.PartnerConnection
 import com.seuapp.cycletrack.domain.model.Pregnancy
 import com.seuapp.cycletrack.domain.model.Symptom
 import com.seuapp.cycletrack.domain.model.UserProfile
@@ -35,6 +36,7 @@ object ExportBuilder {
         pregnancies: List<Pregnancy> = emptyList(),
         contraceptiveMethods: List<ContraceptiveMethod> = emptyList(),
         contraceptiveEvents: List<ContraceptiveEvent> = emptyList(),
+        partners: List<PartnerConnection> = emptyList(),
     ): String {
         val dto = ExportDto(
             exportedAt = exportedAt,
@@ -60,6 +62,9 @@ object ExportBuilder {
                     ovulationDate = it.ovulationDate?.toString(),
                     fertileWindowStart = it.fertileWindowStart?.toString(),
                     fertileWindowEnd = it.fertileWindowEnd?.toString(),
+                    isPredicted = it.isPredicted,
+                    source = it.source,
+                    notes = it.notes,
                 )
             },
             symptoms = symptoms.map {
@@ -69,7 +74,10 @@ object ExportBuilder {
                     category = it.category,
                     severity = it.severity,
                     notes = it.notes,
-                    value = it.value,
+                    // Achado E05 da auditoria: valor legado não finito (NaN/Infinity) faria
+                    // o serializador JSON padrão falhar para a exportação inteira — tratado
+                    // como ausente em vez de derrubar o arquivo completo.
+                    value = it.value?.takeIf { v -> v.isFinite() },
                 )
             },
             clinicalProfile = clinicalProfile?.let {
@@ -129,6 +137,16 @@ object ExportBuilder {
                     createdAt = Instant.ofEpochMilli(it.createdAt).toString(),
                 )
             },
+            partners = partners.map {
+                PartnerDto(
+                    id = it.id,
+                    partnerName = it.partnerName,
+                    inviteCode = it.inviteCode,
+                    status = it.status,
+                    shareLevel = it.shareLevel,
+                    createdAt = Instant.ofEpochMilli(it.createdAt).toString(),
+                )
+            },
         )
         return json.encodeToString(dto)
     }
@@ -145,6 +163,7 @@ object ExportBuilder {
         val pregnancies: List<PregnancyDto>,
         val medications: List<MedicationDto>,
         val clinicalProfile: ClinicalProfileDto?,
+        val partners: List<PartnerDto>,
     )
 
     @Serializable
@@ -169,6 +188,9 @@ object ExportBuilder {
         val ovulationDate: String?,
         val fertileWindowStart: String?,
         val fertileWindowEnd: String?,
+        val isPredicted: Boolean,
+        val source: String,
+        val notes: String,
     )
 
     @Serializable
@@ -235,6 +257,16 @@ object ExportBuilder {
         val date: String,
         val description: String,
         val notes: String,
+        val createdAt: String,
+    )
+
+    @Serializable
+    private data class PartnerDto(
+        val id: String,
+        val partnerName: String,
+        val inviteCode: String,
+        val status: String,
+        val shareLevel: String,
         val createdAt: String,
     )
 }

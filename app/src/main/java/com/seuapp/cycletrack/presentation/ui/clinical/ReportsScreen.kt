@@ -101,13 +101,23 @@ fun ReportsScreen(
         )
     }
 
+    // Achado E03 [CRÍTICO] da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): a
+    // escrita agora é feita inteiramente dentro do ViewModel (writePdf/writeCsv), que
+    // captura qualquer exceção de I/O/geração e expõe exportError — nada aqui pode mais
+    // propagar para esta coroutine de UI sem tratamento. openOutputStream(uri) == null
+    // (provedor recusou abrir o destino) também vira falha explícita, não um no-op silencioso.
+    val exportError by viewModel.exportError.collectAsStateWithLifecycle()
     val pdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
         if (uri != null) {
+            viewModel.consumeExportError()
             scope.launch {
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { viewModel.writePdf(it) }
+                val output = withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri) }
+                try {
+                    viewModel.writePdf(output)
+                } finally {
+                    withContext(Dispatchers.IO) { runCatching { output?.close() } }
                 }
             }
         }
@@ -116,12 +126,13 @@ fun ReportsScreen(
         ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri ->
         if (uri != null) {
-            val content = viewModel.csvContent()
-            if (content != null) {
-                scope.launch {
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray()) }
-                    }
+            viewModel.consumeExportError()
+            scope.launch {
+                val output = withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri) }
+                try {
+                    viewModel.writeCsv(output)
+                } finally {
+                    withContext(Dispatchers.IO) { runCatching { output?.close() } }
                 }
             }
         }
@@ -222,6 +233,13 @@ fun ReportsScreen(
                                 onClick = { csvLauncher.launch(viewModel.suggestedCsvName()) },
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.reports_export_csv_button)) }
+                            if (exportError) {
+                                Text(
+                                    text = stringResource(R.string.reports_export_error),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
                     }
                 }
