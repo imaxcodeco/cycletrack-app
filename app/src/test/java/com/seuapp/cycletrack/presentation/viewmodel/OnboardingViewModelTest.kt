@@ -88,11 +88,17 @@ class OnboardingViewModelTest {
         coEvery { repository.save(any(), any(), any(), any()) } throws IllegalStateException()
 
         assertFalse(viewModel.finishOnboarding(answers))
+        coVerify(exactly = 1) { repository.save(any(), any(), any(), any()) }
 
         coEvery { repository.save(any(), any(), any(), any()) } returns Unit
         assertTrue(viewModel.finishOnboarding(answers))
         coVerify(exactly = 2) {
-            repository.save(any(), match { it.startDate == answers.lastPeriodStart }, ClinicalCondition.PCOS, null)
+            repository.save(
+                match { it.id == "user" && it.onboardingCompleted },
+                match { it.userId == "user" && it.startDate == answers.lastPeriodStart },
+                ClinicalCondition.PCOS,
+                null,
+            )
         }
     }
 }

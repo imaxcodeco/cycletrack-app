@@ -66,4 +66,54 @@ class PeriodRegistrationTest {
         assertNull(cycleReminderDates(forecast, hidePeriod = true).period)
         assertNull(cycleReminderDates(null, hidePeriod = false).fertileWindow)
     }
+
+    @Test
+    fun `intervalo minimo de dez dias distingue mesmo periodo e novo ciclo`() {
+        val previous = cycle(0)
+        val tooClose = planPeriodRegistration("user", start.plusDays(9), listOf(previous))
+        assertEquals(PeriodRegistration.SAME_PERIOD, tooClose.result)
+        assertTrue(tooClose.writes.isEmpty())
+
+        // O planejamento fecha ciclos de 10 e 11 dias mesmo abaixo da fase lutea.
+        for (gap in listOf(10L, 11L)) {
+            val plan = planPeriodRegistration("user", start.plusDays(gap), listOf(previous))
+            assertEquals(PeriodRegistration.NEW, plan.result)
+            assertEquals(2, plan.writes.size)
+            assertEquals(previous.id, plan.writes.first().id)
+            assertEquals(gap.toInt(), plan.writes.first().cycleLength)
+            assertEquals(start.plusDays(gap), plan.writes.last().startDate)
+        }
+    }
+
+    @Test
+    fun `registra fevereiro bissexto e marco contando o dia vinte e nove`() {
+        // Datas fixas no planejador puro. O repositorio rejeita registros futuros.
+        val february = LocalDate.of(2028, 2, 28)
+        val march = february.plusMonths(1)
+        val first = planPeriodRegistration("user", february, emptyList())
+        val next = planPeriodRegistration("user", march, first.writes)
+
+        assertEquals(PeriodRegistration.FIRST, first.result)
+        assertEquals(PeriodRegistration.NEW, next.result)
+        assertEquals(LocalDate.of(2028, 3, 28), next.writes.last().startDate)
+        assertEquals(29, next.writes.first().cycleLength)
+        assertEquals(29, next.writes.last().cycleLength)
+        assertEquals(LocalDate.of(2028, 3, 3), first.writes.single().endDate)
+    }
+
+    @Test
+    fun `registra ciclo que atravessa a virada do ano e evita repetir o inicio`() {
+        val december = LocalDate.of(2025, 12, 31)
+        val january = december.plusDays(28)
+        val first = planPeriodRegistration("user", december, emptyList())
+        val next = planPeriodRegistration("user", january, first.writes)
+
+        assertEquals(LocalDate.of(2026, 1, 4), first.writes.single().endDate)
+        assertEquals(PeriodRegistration.NEW, next.result)
+        assertEquals(28, next.writes.first().cycleLength)
+        assertEquals(LocalDate.of(2026, 1, 28), next.writes.last().startDate)
+        val repeated = planPeriodRegistration("user", january, next.writes)
+        assertEquals(PeriodRegistration.ALREADY_RECORDED, repeated.result)
+        assertTrue(repeated.writes.isEmpty())
+    }
 }

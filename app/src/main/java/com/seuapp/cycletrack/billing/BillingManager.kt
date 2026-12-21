@@ -146,15 +146,6 @@ class BillingManager @Inject constructor(
         retryDelayMillis = minOf(retryDelayMillis * 2, MAX_RETRY_DELAY_MILLIS)
     }
 
-    private fun isRetryable(responseCode: Int): Boolean = when (responseCode) {
-        BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
-        BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
-        BillingClient.BillingResponseCode.NETWORK_ERROR,
-        BillingClient.BillingResponseCode.ERROR,
-        -> true
-        else -> false
-    }
-
     private fun queryProduct() {
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(
@@ -280,7 +271,7 @@ class BillingManager @Inject constructor(
             // isso, qualquer compra PURCHASED assinada — inclusive de um produto diferente
             // que viesse a existir no catálogo — concederia o Pro. O único produto válido
             // para o entitlement Pro é PRODUCT_ID.
-            if (!purchase.products.contains(PRODUCT_ID)) {
+            if (!isProProduct(purchase.products)) {
                 Timber.w("Compra de produto inesperado ignorada: ${purchase.products}")
                 return@forEach
             }
@@ -383,6 +374,17 @@ class BillingManager @Inject constructor(
     }
 
     companion object {
+        internal fun isRetryable(responseCode: Int): Boolean = when (responseCode) {
+            BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+            BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
+            BillingClient.BillingResponseCode.NETWORK_ERROR,
+            BillingClient.BillingResponseCode.ERROR,
+            -> true
+            else -> false
+        }
+
+        internal fun isProProduct(products: List<String>): Boolean = PRODUCT_ID in products
+
         private const val INITIAL_RETRY_DELAY_MILLIS = 2_000L
         private const val MAX_RETRY_DELAY_MILLIS = 60_000L
         private const val MAX_ACKNOWLEDGE_ATTEMPTS = 3

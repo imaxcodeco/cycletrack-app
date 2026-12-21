@@ -88,6 +88,8 @@ class HomeViewModelPregnancyTest {
         assertNull(viewModel.activePregnancy.value)
     }
 
+    // PregnancyDao.getActivePregnancy relança falhas de leitura. O retorno null
+    // significa ausência de gravidez ativa e já é coberto pelo teste de encerramento acima.
     @Test
     fun `falha ao atualizar gravidez preserva a ativa e permite recarregar ciclos`() = runTest(dispatcher) {
         coEvery { pregnancyRepository.getActivePregnancy(userId) } returns pregnancy

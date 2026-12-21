@@ -1,3 +1,5 @@
+// Mantido desativado: CyclePredictionEngine, Prediction e o antigo CycleUseCases
+// foram removidos. O fluxo atual usa PeriodRegistration e CycleForecast, com testes ativos.
 package com.seuapp.cycletrack.domain.algorithm
 
 import com.seuapp.cycletrack.domain.model.Cycle
