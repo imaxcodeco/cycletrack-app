@@ -101,7 +101,7 @@ class CycleClinicalAccuracyTest {
 
     @Test
     fun `ciclo com duracao menor ou igual a fase lutea nao gera previsoes`() {
-        for (length in listOf(10, 14)) {
+        for (length in listOf(9, 10, 11, 14)) {
             val cycle = Cycle.createManual("u", start, 5, previousCycleLength = length)
             assertFalse(cycle.canCalculate(start))
             assertNull(cycle.calculatedOvulationDate(start))

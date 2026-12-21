@@ -1,5 +1,8 @@
 package com.seuapp.cycletrack.domain.usecase.impl
 
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.seuapp.cycletrack.data.remote.firebase.FirebaseAuthRepository
 import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.repository.AuthRepository
 import com.seuapp.cycletrack.domain.repository.ClinicalRepository
@@ -14,6 +17,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -125,7 +129,49 @@ class DeleteAllUserDataUseCaseImplTest {
 
         assertTrue(result.isFailure)
         coVerify { cycleRepository.hardDeleteAllForUser(userId) }
+        coVerify { symptomRepository.hardDeleteAllForUser(userId) }
+        coVerify { clinicalRepository.hardDeleteAllForUser(userId) }
+        coVerify { contraceptiveRepository.hardDeleteAllForUser(userId) }
+        coVerify { pregnancyRepository.hardDeleteAllForUser(userId) }
+        coVerify { partnerRepository.hardDeleteAllForUser(userId) }
+        coVerify { userProfileRepository.hardDeleteProfile(userId) }
+        coVerify(exactly = 0) { authRepository.deleteAccount(any()) }
     }
+
+    @Test
+    fun `troca de UID durante a exclusao preserva a nova conta`() = runTest {
+        val original = mockk<FirebaseUser> { every { uid } returns userId }
+        val other = mockk<FirebaseUser> { every { uid } returns "other_user" }
+        val firebase = mockk<FirebaseAuth> { every { currentUser } returns original }
+        every { userSession.authenticatedUserId() } answers { firebase.currentUser?.uid }
+        coEvery { symptomRepository.hardDeleteAllForUser(userId) } coAnswers {
+            every { firebase.currentUser } returns other
+        }
+        val useCaseWithFirebase = DeleteAllUserDataUseCaseImpl(
+            cycleRepository, symptomRepository, clinicalRepository, contraceptiveRepository,
+            pregnancyRepository, partnerRepository, userProfileRepository,
+            FirebaseAuthRepository(firebase), userSession,
+        )
+
+        val result = useCaseWithFirebase()
+
+        assertTrue(result.exceptionOrNull() is AccountDeletionException)
+        assertTrue(result.exceptionOrNull()?.cause is IllegalStateException)
+        coVerify(exactly = 1) {
+            cycleRepository.hardDeleteAllForUser(userId)
+            symptomRepository.hardDeleteAllForUser(userId)
+            clinicalRepository.hardDeleteAllForUser(userId)
+            contraceptiveRepository.hardDeleteAllForUser(userId)
+            pregnancyRepository.hardDeleteAllForUser(userId)
+            partnerRepository.hardDeleteAllForUser(userId)
+            userProfileRepository.hardDeleteProfile(userId)
+        }
+        verify(exactly = 0) {
+            original.delete()
+            other.delete()
+        }
+    }
+
     @Test
     fun `mantem a conta disponivel para repetir a exclusao depois de uma falha parcial`() = runTest {
         coEvery { symptomRepository.hardDeleteAllForUser(userId) } throws IllegalStateException()

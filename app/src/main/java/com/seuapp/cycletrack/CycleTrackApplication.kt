@@ -49,15 +49,11 @@ class CycleTrackApplication : Application(), Configuration.Provider {
         storageLock.withLock {
             if (storageReady) return@withLock true
 
-            try {
+            tryOpenLocalStorage {
                 val config = localStorageConfiguration()
                 Realm.getInstance(config).close()
                 Realm.setDefaultConfiguration(config)
                 storageReady = true
-                true
-            } catch (e: Exception) {
-                Timber.e(e, "Falha ao abrir o banco local")
-                false
             }
         }
     }
@@ -99,4 +95,12 @@ class CycleTrackApplication : Application(), Configuration.Provider {
          */
         private const val REALM_SCHEMA_VERSION = 3L
     }
+}
+
+internal fun tryOpenLocalStorage(open: () -> Unit): Boolean = try {
+    open()
+    true
+} catch (e: Exception) {
+    Timber.e(e, "Falha ao abrir o banco local")
+    false
 }
