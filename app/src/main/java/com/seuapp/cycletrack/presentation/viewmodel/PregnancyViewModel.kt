@@ -46,12 +46,23 @@ class PregnancyViewModel @Inject constructor(
         }
     }
 
-    /** Inicia (ou substitui) a gravidez ativa. [startDate] é a DUM; [dueDate] a DPP (editável). */
+    /**
+     * Inicia (ou substitui) a gravidez ativa. [startDate] é a DUM; [dueDate] a DPP (editável).
+     *
+     * Achado V02 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): guard de
+     * isLoading evita que um toque duplo antes da primeira gravação terminar dispare duas
+     * inserções; startPregnancy (repositório) encerra qualquer ACTIVE existente numa única
+     * transação antes de inserir a nova, em vez de só inserir mais uma ao lado.
+     */
     fun startPregnancy(startDate: LocalDate, dueDate: LocalDate) {
+        // O guard precisa travar aqui, de forma síncrona — se ficasse dentro do launch, dois
+        // toques antes da primeira coroutine sequer começar a rodar passariam os dois.
+        if (_isLoading.value) return
+        _isLoading.value = true
         viewModelScope.launch {
             try {
                 val userId = userSession.currentUserId()
-                pregnancyRepository.upsertPregnancy(
+                pregnancyRepository.startPregnancy(
                     Pregnancy(
                         id = UUID.randomUUID().toString(),
                         userId = userId,
@@ -60,10 +71,11 @@ class PregnancyViewModel @Inject constructor(
                         status = PregnancyStatus.ACTIVE,
                     ),
                 )
-                load()
                 reminderManager.rescheduleCycleReminders()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao iniciar gravidez")
+            } finally {
+                load()
             }
         }
     }
@@ -82,16 +94,24 @@ class PregnancyViewModel @Inject constructor(
         }
     }
 
-    /** Encerra a gravidez ativa (parto ou perda) — estado neutro, sem distinguir o motivo. */
+    /**
+     * Encerra a gravidez ativa (parto ou perda) — estado neutro, sem distinguir o motivo.
+     *
+     * Achado V02: encerra TODAS as gravidezes ACTIVE da usuária (endActivePregnancy), não só
+     * a que a tela mostrava — uma duplicata de um toque duplo antigo não "reaparece" como
+     * ativa depois disso.
+     */
     fun endPregnancy() {
-        val current = _activePregnancy.value ?: return
+        if (_activePregnancy.value == null || _isLoading.value) return
+        _isLoading.value = true
         viewModelScope.launch {
             try {
-                pregnancyRepository.upsertPregnancy(current.copy(status = PregnancyStatus.ENDED))
-                load()
+                pregnancyRepository.endActivePregnancy(userSession.currentUserId())
                 reminderManager.rescheduleCycleReminders()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao encerrar gravidez")
+            } finally {
+                load()
             }
         }
     }

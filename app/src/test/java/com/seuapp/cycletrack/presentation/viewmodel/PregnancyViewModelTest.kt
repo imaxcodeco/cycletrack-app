@@ -88,7 +88,7 @@ class PregnancyViewModelTest {
         createViewModel()
 
         val slot = slot<Pregnancy>()
-        coEvery { pregnancyRepository.upsertPregnancy(capture(slot)) } returns Unit
+        coEvery { pregnancyRepository.startPregnancy(capture(slot)) } returns Unit
 
         viewModel.startPregnancy(start, due)
         advanceUntilIdle()
@@ -97,6 +97,18 @@ class PregnancyViewModelTest {
         assertEquals(start, slot.captured.startDate)
         assertEquals(due, slot.captured.dueDate)
         assertEquals(PregnancyStatus.ACTIVE, slot.captured.status)
+    }
+
+    @Test
+    fun `toque duplo em startPregnancy so grava uma vez`() = runTest(dispatcher) {
+        coEvery { pregnancyRepository.getActivePregnancy(userId) } returns null
+        createViewModel()
+
+        viewModel.startPregnancy(start, due)
+        viewModel.startPregnancy(start, due)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { pregnancyRepository.startPregnancy(any()) }
     }
 
     @Test
@@ -116,17 +128,14 @@ class PregnancyViewModelTest {
     }
 
     @Test
-    fun `endPregnancy marca status ENDED sem apagar o registro`() = runTest(dispatcher) {
+    fun `endPregnancy encerra todas as gravidezes ativas sem apagar o registro`() = runTest(dispatcher) {
         coEvery { pregnancyRepository.getActivePregnancy(userId) } returns pregnancy(id = "p1")
         createViewModel()
-
-        val slot = slot<Pregnancy>()
-        coEvery { pregnancyRepository.upsertPregnancy(capture(slot)) } returns Unit
 
         viewModel.endPregnancy()
         advanceUntilIdle()
 
-        assertEquals(PregnancyStatus.ENDED, slot.captured.status)
+        coVerify(exactly = 1) { pregnancyRepository.endActivePregnancy(userId) }
         coVerify(exactly = 0) { pregnancyRepository.deletePregnancy(any(), any()) }
     }
 
@@ -138,6 +147,6 @@ class PregnancyViewModelTest {
         viewModel.endPregnancy()
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { pregnancyRepository.upsertPregnancy(any()) }
+        coVerify(exactly = 0) { pregnancyRepository.endActivePregnancy(any()) }
     }
 }

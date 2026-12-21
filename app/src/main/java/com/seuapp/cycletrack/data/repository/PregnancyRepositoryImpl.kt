@@ -25,6 +25,14 @@ class PregnancyRepositoryImpl @Inject constructor(
         dao.upsertPregnancy(pregnancy.toRealm())
     }
 
+    override suspend fun startPregnancy(pregnancy: Pregnancy) {
+        dao.startPregnancy(pregnancy.toRealm())
+    }
+
+    override suspend fun endActivePregnancy(userId: String) {
+        dao.endActivePregnancy(userId)
+    }
+
     override suspend fun deletePregnancy(userId: String, id: String) {
         dao.deletePregnancy(userId, id)
     }

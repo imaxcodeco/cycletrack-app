@@ -44,6 +44,11 @@ class PartnerViewModel @Inject constructor(
     /**
      * Gera um convite local (sem backend real): cria uma conexao pendente
      * com um codigo de 6 digitos para compartilhar com o parceiro.
+     *
+     * Achado V11 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): startInvite
+     * apaga qualquer conexão existente antes de criar a nova, numa única transação — um
+     * toque duplo não deixa duas conexões para trás (a mais antiga "reaparecendo" depois
+     * de desconectar a mais recente).
      */
     fun generateInvite() {
         viewModelScope.launch {
@@ -55,7 +60,7 @@ class PartnerViewModel @Inject constructor(
                     inviteCode = code,
                     status = PartnerConnection.STATUS_PENDING
                 )
-                partnerRepository.upsertPartner(connection)
+                partnerRepository.startInvite(connection)
                 _partner.value = connection
             } catch (e: Exception) {
                 Timber.e(e, "Error generating invite")
@@ -85,10 +90,13 @@ class PartnerViewModel @Inject constructor(
         }
     }
 
+    /** Achado V11: remove TODAS as conexões da usuária, não só a exibida — uma duplicata
+     * esquecida não pode "reaparecer" como parceiro ativo depois disso. */
     fun disconnect() {
+        if (_partner.value == null) return
         viewModelScope.launch {
             try {
-                _partner.value?.let { partnerRepository.deletePartner(userSession.currentUserId(), it.id) }
+                partnerRepository.hardDeleteAllForUser(userSession.currentUserId())
                 _partner.value = null
             } catch (e: Exception) {
                 Timber.e(e, "Error disconnecting partner")

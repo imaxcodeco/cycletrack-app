@@ -107,15 +107,21 @@ fun ReportsScreen(
     // propagar para esta coroutine de UI sem tratamento. openOutputStream(uri) == null
     // (provedor recusou abrir o destino) também vira falha explícita, não um no-op silencioso.
     val exportError by viewModel.exportError.collectAsStateWithLifecycle()
+    // Achado V05 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): capturado no
+    // clique do botão, antes de abrir o SAF — a usuária pode trocar de período enquanto o
+    // seletor de destino está aberto, e a escrita deve usar o relatório que ela via ao
+    // pedir a exportação, não o que estiver em memória quando o SAF retornar.
+    var exportSnapshot by remember { mutableStateOf<ClinicalReport?>(null) }
     val pdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
         if (uri != null) {
             viewModel.consumeExportError()
+            val snapshot = exportSnapshot
             scope.launch {
                 val output = withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri) }
                 try {
-                    viewModel.writePdf(output)
+                    viewModel.writePdf(output, snapshot)
                 } finally {
                     withContext(Dispatchers.IO) { runCatching { output?.close() } }
                 }
@@ -127,10 +133,11 @@ fun ReportsScreen(
     ) { uri ->
         if (uri != null) {
             viewModel.consumeExportError()
+            val snapshot = exportSnapshot
             scope.launch {
                 val output = withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri) }
                 try {
-                    viewModel.writeCsv(output)
+                    viewModel.writeCsv(output, snapshot)
                 } finally {
                     withContext(Dispatchers.IO) { runCatching { output?.close() } }
                 }
@@ -226,11 +233,17 @@ fun ReportsScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(CycleTrackDimens.spacingSm)) {
                             Button(
-                                onClick = { pdfLauncher.launch(viewModel.suggestedPdfName()) },
+                                onClick = {
+                                    exportSnapshot = viewModel.snapshotReportForExport()
+                                    pdfLauncher.launch(viewModel.suggestedPdfName())
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.reports_generate_pdf_button)) }
                             OutlinedButton(
-                                onClick = { csvLauncher.launch(viewModel.suggestedCsvName()) },
+                                onClick = {
+                                    exportSnapshot = viewModel.snapshotReportForExport()
+                                    csvLauncher.launch(viewModel.suggestedCsvName())
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.reports_export_csv_button)) }
                             if (exportError) {

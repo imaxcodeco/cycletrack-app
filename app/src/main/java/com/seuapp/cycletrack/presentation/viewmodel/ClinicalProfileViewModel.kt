@@ -12,6 +12,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.time.LocalDate
 import java.util.UUID
@@ -94,19 +96,30 @@ class ClinicalProfileViewModel @Inject constructor(
         }
     }
 
+    // Achado V08 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): duas chamadas
+    // de saveProfile() em sequência rápida (ex. marcar SOP e, logo em seguida, marcar
+    // irregularidade) disparam duas gravações Realm independentes; sem serialização, a
+    // gravação mais antiga (com estado desatualizado) pode concluir DEPOIS da mais nova,
+    // revertendo a mudança mais recente. O Mutex garante que as escritas concluem na mesma
+    // ordem em que foram chamadas.
+    private val saveMutex = Mutex()
+
     private fun saveProfile() {
+        // Snapshot síncrono no momento da chamada — garante que a ordem de construção
+        // (qual chamada "viu" o quê) corresponda à ordem real das ações da usuária.
+        val snapshot = ClinicalProfile(
+            userId = userSession.currentUserId(),
+            conditions = _conditions.value.toList(),
+            irregularCycle = _irregularCycle.value,
+        )
         viewModelScope.launch {
-            try {
-                clinicalRepository.upsertClinicalProfile(
-                    ClinicalProfile(
-                        userId = userSession.currentUserId(),
-                        conditions = _conditions.value.toList(),
-                        irregularCycle = _irregularCycle.value,
-                    ),
-                )
-                reminderManager.rescheduleCycleReminders()
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao salvar perfil clínico")
+            saveMutex.withLock {
+                try {
+                    clinicalRepository.upsertClinicalProfile(snapshot)
+                    reminderManager.rescheduleCycleReminders()
+                } catch (e: Exception) {
+                    Timber.e(e, "Erro ao salvar perfil clínico")
+                }
             }
         }
     }

@@ -75,6 +75,33 @@ class PartnerDao @Inject constructor(
         }
     }
 
+    /**
+     * Achado V11 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): cria o convite
+     * numa transação que primeiro apaga qualquer conexão existente da usuária — getPartner
+     * ativo sempre pega "a mais recente de qualquer status" sem filtro, então um toque duplo
+     * em generateInvite (ou qualquer retomada) que deixasse duas conexões para trás fazia a
+     * mais antiga "reaparecer" depois de desconectar a mais recente.
+     */
+    suspend fun startInvite(connection: PartnerRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(connection.userId)) {
+            Timber.w("Gravação de parceiro bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
+        try {
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    tx.where(PartnerRealm::class.java)
+                        .equalTo("userId", connection.userId)
+                        .findAll()
+                        .deleteAllFromRealm()
+                    tx.insertOrUpdate(connection)
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Falha ao gerar o convite de parceiro")
+        }
+    }
+
     suspend fun deletePartner(userId: String, partnerId: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->

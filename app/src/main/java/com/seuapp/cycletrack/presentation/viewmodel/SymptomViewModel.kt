@@ -82,6 +82,11 @@ class SymptomViewModel @Inject constructor(
     fun toggleSymptom(date: LocalDate, category: String, name: String) {
         viewModelScope.launch {
             try {
+                // Achado V10 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): uma
+                // tentativa nova (bem-sucedida ou não) não pode deixar o erro de uma
+                // gravação anterior visível. Só limpa SAVE — não mexe num erro de LOAD
+                // independente.
+                _error.compareAndSet(LoggingFailure.SAVE, null)
                 val userId = userSession.currentUserId()
                 val id = "${userId}_${date.toEpochDay()}_${category}_$name"
                 val existing = _symptoms.value.find { it.id == id }
@@ -115,6 +120,7 @@ class SymptomViewModel @Inject constructor(
     fun setSymptomIntensity(date: LocalDate, category: String, name: String, severity: Int?) {
         viewModelScope.launch {
             try {
+                _error.compareAndSet(LoggingFailure.SAVE, null)
                 val userId = userSession.currentUserId()
                 val id = "${userId}_${date.toEpochDay()}_${category}_$name"
                 if (severity == null) {
@@ -150,6 +156,7 @@ class SymptomViewModel @Inject constructor(
     fun saveMeasurement(date: LocalDate, category: String, value: Double?) {
         viewModelScope.launch {
             try {
+                _error.compareAndSet(LoggingFailure.SAVE, null)
                 val userId = userSession.currentUserId()
                 val id = "${userId}_${date.toEpochDay()}_measurement_$category"
                 // Achado E05 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): um
@@ -183,6 +190,7 @@ class SymptomViewModel @Inject constructor(
     fun addSymptom(symptom: Symptom) {
         viewModelScope.launch {
             try {
+                _error.compareAndSet(LoggingFailure.SAVE, null)
                 symptomRepository.upsertSymptom(symptom)
                 _symptoms.value = _symptoms.value + symptom
             } catch (e: CancellationException) {
@@ -201,6 +209,7 @@ class SymptomViewModel @Inject constructor(
     fun saveNote(date: LocalDate, text: String) {
         viewModelScope.launch {
             try {
+                _error.compareAndSet(LoggingFailure.SAVE, null)
                 val userId = userSession.currentUserId()
                 val id = "${userId}_${date.toEpochDay()}_note"
                 val trimmed = text.trim()
@@ -232,6 +241,7 @@ class SymptomViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _isLoading.value = true
+                _error.compareAndSet(LoggingFailure.SAVE, null)
                 val result = cycleRepository.recordPeriodStart(userSession.currentUserId(), date)
                 _periodLogMessage.value = result
                 if (result != PeriodRegistration.ALREADY_RECORDED && result != PeriodRegistration.SAME_PERIOD) {

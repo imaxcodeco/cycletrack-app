@@ -14,6 +14,8 @@ import com.seuapp.cycletrack.domain.usecase.forecastCycle
 import com.seuapp.cycletrack.domain.usecase.withForecastLength
 import com.seuapp.cycletrack.reminders.CycleReminderManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -74,8 +76,15 @@ class HomeViewModel @Inject constructor(
         loadCurrentCycle()
     }
 
+    private var loadJob: Job? = null
+
+    // Achado V12 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): a carga do
+    // init e a do efeito de resume (refreshCurrentCycle) podiam rodar em paralelo sem
+    // nenhuma coordenação — a mais lenta das duas podia concluir por último e publicar um
+    // estado fora de ordem. Cancela a anterior antes de iniciar uma nova.
     private fun loadCurrentCycle() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
 
@@ -83,6 +92,8 @@ class HomeViewModel @Inject constructor(
                 val userId = userSession.currentUserId()
                 _activePregnancy.value = try {
                     pregnancyRepository.getActivePregnancy(userId)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to load active pregnancy")
                     // Uma falha temporária não deve reativar previsões durante a gravidez.
@@ -91,6 +102,8 @@ class HomeViewModel @Inject constructor(
 
                 val recentCycles = try {
                     cycleRepository.getRecentCycles(userId, FORECAST_HISTORY_SIZE)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to load recent cycles")
                     emptyList()
@@ -102,6 +115,8 @@ class HomeViewModel @Inject constructor(
 
                 _cycleCount.value = try {
                     cycleRepository.getCycleCount(userId)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     0
                 }
@@ -109,6 +124,8 @@ class HomeViewModel @Inject constructor(
                 // Achado S02 da auditoria: quantidade de ciclos é dado clínico (histórico de
                 // fertilidade), não um contador técnico neutro.
                 Timber.d("Cycles loaded")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Error in loadCurrentCycle")
                 _error.value = e.message
