@@ -16,7 +16,9 @@ import java.time.temporal.ChronoUnit
  * sintomas, e nunca inventa dados para uma janela sem registros.
  */
 object ContraceptiveComparisonCalculator {
-    private const val DEFAULT_WINDOW_DAYS = 90
+    /** Exposto para quem carrega os sintomas (ex. ViewModel) poder limitar a consulta à
+     * mesma janela usada por [build], em vez de carregar o histórico inteiro. */
+    const val DEFAULT_WINDOW_DAYS = 90
 
     fun build(
         symptoms: List<Symptom>,

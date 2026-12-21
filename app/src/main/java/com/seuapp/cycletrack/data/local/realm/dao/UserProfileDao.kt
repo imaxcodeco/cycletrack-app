@@ -44,7 +44,18 @@ class UserProfileDao @Inject constructor() {
     suspend fun upsertProfile(profile: UserProfileRealm) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(profile) }
+                r.executeTransaction { tx ->
+                    // Preserva o tombstone de exclusão: um upsert comum não deve ressuscitar
+                    // um perfil já apagado.
+                    val existingDeletedAt = tx.where(UserProfileRealm::class.java)
+                        .equalTo("id", profile.id)
+                        .findFirst()
+                        ?.deletedAt
+                    if (existingDeletedAt != null && existingDeletedAt != 0L) {
+                        profile.deletedAt = existingDeletedAt
+                    }
+                    tx.insertOrUpdate(profile)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar o perfil da usuária")

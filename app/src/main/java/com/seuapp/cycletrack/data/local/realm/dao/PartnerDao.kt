@@ -42,12 +42,13 @@ class PartnerDao @Inject constructor() {
         }
     }
 
-    suspend fun getPartner(partnerId: String): PartnerRealm? = withContext(Dispatchers.IO) {
+    suspend fun getPartner(userId: String, partnerId: String): PartnerRealm? = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.refresh()
                 r.where(PartnerRealm::class.java)
                     .equalTo("id", partnerId)
+                    .equalTo("userId", userId)
                     .findFirst()
                     ?.let { r.copyFromRealm(it) }
             }
@@ -67,11 +68,15 @@ class PartnerDao @Inject constructor() {
         }
     }
 
-    suspend fun deletePartner(partnerId: String) = withContext(Dispatchers.IO) {
+    suspend fun deletePartner(userId: String, partnerId: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
-                    tx.where(PartnerRealm::class.java).equalTo("id", partnerId).findFirst()?.deleteFromRealm()
+                    tx.where(PartnerRealm::class.java)
+                        .equalTo("id", partnerId)
+                        .equalTo("userId", userId)
+                        .findFirst()
+                        ?.deleteFromRealm()
                 }
             }
         } catch (e: Exception) {
@@ -79,7 +84,7 @@ class PartnerDao @Inject constructor() {
         }
     }
 
-    suspend fun hardDeletePartner(partnerId: String) = deletePartner(partnerId)
+    suspend fun hardDeletePartner(userId: String, partnerId: String) = deletePartner(userId, partnerId)
 
     /** Remove definitivamente todas as conexões de parceiro (exclusão de conta/dados — LGPD). */
     suspend fun hardDeleteAllForUser(userId: String) = withContext(Dispatchers.IO) {

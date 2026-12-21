@@ -10,6 +10,7 @@ import com.seuapp.cycletrack.domain.model.clinical.Medication
 import com.seuapp.cycletrack.domain.repository.ClinicalRepository
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 class ClinicalRepositoryImpl @Inject constructor(
     private val clinicalProfileDao: ClinicalProfileDao,
@@ -30,13 +31,32 @@ class ClinicalRepositoryImpl @Inject constructor(
         medicationDao.upsertMedication(medication.toRealm())
     }
 
-    override suspend fun deleteMedication(id: String) {
-        medicationDao.deleteMedication(id)
+    override suspend fun deleteMedication(userId: String, id: String) {
+        medicationDao.deleteMedication(userId, id)
     }
 
+    /**
+     * Tenta excluir perfil clínico e medicações de forma independente: uma falha na
+     * primeira tabela não deve impedir a tentativa na segunda — os dois são dados
+     * sensíveis sob a LGPD e igualmente merecem a tentativa de remoção.
+     */
     override suspend fun hardDeleteAllForUser(userId: String) {
-        clinicalProfileDao.hardDeleteProfile(userId)
-        medicationDao.hardDeleteAllForUser(userId)
+        var firstError: Exception? = null
+        try {
+            clinicalProfileDao.hardDeleteProfile(userId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            firstError = e
+        }
+        try {
+            medicationDao.hardDeleteAllForUser(userId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (firstError == null) firstError = e
+        }
+        firstError?.let { throw it }
     }
 
     // ---- Mapeamentos ----

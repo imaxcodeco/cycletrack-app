@@ -20,13 +20,16 @@ class SymptomRepositoryImpl @Inject constructor(
     override suspend fun getAllSymptoms(userId: String): List<Symptom> =
         symptomDao.getSymptoms(userId).map { it.toDomain() }
 
-    override suspend fun getSymptom(id: String): Symptom? {
-        return symptomDao.getSymptom(id)?.toDomain()
+    override suspend fun getSymptom(userId: String, id: String): Symptom? {
+        return symptomDao.getSymptom(userId, id)?.toDomain()
     }
 
     override suspend fun getSymptomsForDate(userId: String, date: Long): List<Symptom> {
         return symptomDao.getSymptomsForDate(userId, date).map { it.toDomain() }
     }
+
+    override suspend fun getSymptomsInRange(userId: String, startEpochDay: Long, endEpochDay: Long): List<Symptom> =
+        symptomDao.getSymptomsInRange(userId, startEpochDay, endEpochDay).map { it.toDomain() }
 
     override suspend fun upsertSymptom(symptom: Symptom) {
         symptomDao.upsertSymptom(symptom.toRealm())
@@ -36,8 +39,8 @@ class SymptomRepositoryImpl @Inject constructor(
         symptomDao.upsertSymptoms(symptoms.map { it.toRealm() })
     }
 
-    override suspend fun deleteSymptom(id: String) {
-        symptomDao.deleteSymptom(id)
+    override suspend fun deleteSymptom(userId: String, id: String) {
+        symptomDao.deleteSymptom(userId, id)
     }
 
     override suspend fun getSymptomCount(userId: String): Int {

@@ -21,12 +21,13 @@ class CycleDao @Inject constructor() {
         }
     }
 
-    suspend fun getCycle(cycleId: String): CycleRealm? = withContext(Dispatchers.IO) {
+    suspend fun getCycle(userId: String, cycleId: String): CycleRealm? = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.refresh()
                 r.where(CycleRealm::class.java)
                     .equalTo("id", cycleId)
+                    .equalTo("userId", userId)
                     .equalTo("deletedAt", 0L)
                     .findFirst()
                     ?.let { r.copyFromRealm(it) }
@@ -103,10 +104,25 @@ class CycleDao @Inject constructor() {
         return emptyList()
     }
 
+    /** Se já existe um registro com este ID marcado como excluído, preserva o tombstone —
+     * um upsert comum não deve "ressuscitar" um ciclo já apagado. */
+    private fun preserveDeletedAtTombstone(tx: Realm, cycle: CycleRealm) {
+        val existingDeletedAt = tx.where(CycleRealm::class.java)
+            .equalTo("id", cycle.id)
+            .findFirst()
+            ?.deletedAt
+        if (existingDeletedAt != null && existingDeletedAt != 0L) {
+            cycle.deletedAt = existingDeletedAt
+        }
+    }
+
     suspend fun upsertCycle(cycle: CycleRealm) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(cycle) }
+                r.executeTransaction { tx ->
+                    preserveDeletedAtTombstone(tx, cycle)
+                    tx.insertOrUpdate(cycle)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar o ciclo")
@@ -117,7 +133,10 @@ class CycleDao @Inject constructor() {
     suspend fun upsertCycles(cycles: List<CycleRealm>) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(cycles) }
+                r.executeTransaction { tx ->
+                    cycles.forEach { preserveDeletedAtTombstone(tx, it) }
+                    tx.insertOrUpdate(cycles)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar os ciclos")
@@ -125,12 +144,13 @@ class CycleDao @Inject constructor() {
     }
 
     /** Soft-delete: oculta o ciclo das consultas, mas o registro continua no Realm. */
-    suspend fun deleteCycle(cycleId: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteCycle(userId: String, cycleId: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
                     tx.where(CycleRealm::class.java)
                         .equalTo("id", cycleId)
+                        .equalTo("userId", userId)
                         .findFirst()
                         ?.deletedAt = System.currentTimeMillis()
                 }
@@ -141,12 +161,13 @@ class CycleDao @Inject constructor() {
     }
 
     /** Remove o registro definitivamente do Realm (usado na exclusão real de dados). */
-    suspend fun hardDeleteCycle(cycleId: String) = withContext(Dispatchers.IO) {
+    suspend fun hardDeleteCycle(userId: String, cycleId: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
                     tx.where(CycleRealm::class.java)
                         .equalTo("id", cycleId)
+                        .equalTo("userId", userId)
                         .findFirst()
                         ?.deleteFromRealm()
                 }

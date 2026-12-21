@@ -49,19 +49,33 @@ class ContraceptiveMethodDao @Inject constructor() {
     suspend fun upsertMethod(method: ContraceptiveMethodRealm) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(method) }
+                r.executeTransaction { tx ->
+                    // Se já existe um registro com este ID marcado como excluído, preserva o
+                    // tombstone — um upsert comum (ex. tela de edição com cópia antiga) não
+                    // deve "ressuscitar" um registro já apagado. Só uma exclusão explícita
+                    // altera deletedAt.
+                    val existingDeletedAt = tx.where(ContraceptiveMethodRealm::class.java)
+                        .equalTo("id", method.id)
+                        .findFirst()
+                        ?.deletedAt
+                    if (existingDeletedAt != null && existingDeletedAt != 0L) {
+                        method.deletedAt = existingDeletedAt
+                    }
+                    tx.insertOrUpdate(method)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar o método contraceptivo")
         }
     }
 
-    suspend fun deleteMethod(id: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteMethod(userId: String, id: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
                     tx.where(ContraceptiveMethodRealm::class.java)
                         .equalTo("id", id)
+                        .equalTo("userId", userId)
                         .findFirst()
                         ?.deletedAt = System.currentTimeMillis()
                 }

@@ -26,12 +26,13 @@ class SymptomDao @Inject constructor() {
         }
     }
 
-    suspend fun getSymptom(id: String): SymptomRealm? = withContext(Dispatchers.IO) {
+    suspend fun getSymptom(userId: String, id: String): SymptomRealm? = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.refresh()
                 r.where(SymptomRealm::class.java)
                     .equalTo("id", id)
+                    .equalTo("userId", userId)
                     .equalTo("deletedAt", 0L)
                     .findFirst()
                     ?.let { r.copyFromRealm(it) }
@@ -77,10 +78,25 @@ class SymptomDao @Inject constructor() {
             }
         }
 
+    /** Se já existe um registro com este ID marcado como excluído, preserva o tombstone —
+     * um upsert comum não deve "ressuscitar" um sintoma já apagado. */
+    private fun preserveDeletedAtTombstone(tx: Realm, symptom: SymptomRealm) {
+        val existingDeletedAt = tx.where(SymptomRealm::class.java)
+            .equalTo("id", symptom.id)
+            .findFirst()
+            ?.deletedAt
+        if (existingDeletedAt != null && existingDeletedAt != 0L) {
+            symptom.deletedAt = existingDeletedAt
+        }
+    }
+
     suspend fun upsertSymptom(symptom: SymptomRealm) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(symptom) }
+                r.executeTransaction { tx ->
+                    preserveDeletedAtTombstone(tx, symptom)
+                    tx.insertOrUpdate(symptom)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar o sintoma")
@@ -91,19 +107,23 @@ class SymptomDao @Inject constructor() {
     suspend fun upsertSymptoms(symptoms: List<SymptomRealm>) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(symptoms) }
+                r.executeTransaction { tx ->
+                    symptoms.forEach { preserveDeletedAtTombstone(tx, it) }
+                    tx.insertOrUpdate(symptoms)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar os sintomas")
         }
     }
 
-    suspend fun deleteSymptom(symptomId: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteSymptom(userId: String, symptomId: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
                     tx.where(SymptomRealm::class.java)
                         .equalTo("id", symptomId)
+                        .equalTo("userId", userId)
                         .findFirst()
                         ?.deleteFromRealm()
                 }

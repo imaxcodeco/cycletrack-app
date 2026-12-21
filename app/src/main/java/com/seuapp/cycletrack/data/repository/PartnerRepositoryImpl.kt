@@ -16,15 +16,15 @@ class PartnerRepositoryImpl @Inject constructor(
     override suspend fun getPartners(userId: String): List<PartnerConnection> =
         partnerDao.getPartners(userId).map { it.toDomain() }
 
-    override suspend fun getPartner(id: String): PartnerConnection? =
-        partnerDao.getPartner(id)?.toDomain()
+    override suspend fun getPartner(userId: String, id: String): PartnerConnection? =
+        partnerDao.getPartner(userId, id)?.toDomain()
 
     override suspend fun upsertPartner(partner: PartnerConnection) {
         partnerDao.upsertPartner(partner.toRealm())
     }
 
-    override suspend fun deletePartner(id: String) {
-        partnerDao.deletePartner(id)
+    override suspend fun deletePartner(userId: String, id: String) {
+        partnerDao.deletePartner(userId, id)
     }
 
     override suspend fun hardDeleteAllForUser(userId: String) {

@@ -86,7 +86,7 @@ class ClinicalProfileViewModel @Inject constructor(
     fun removeMedication(id: String) {
         viewModelScope.launch {
             try {
-                clinicalRepository.deleteMedication(id)
+                clinicalRepository.deleteMedication(userSession.currentUserId(), id)
                 _medications.value = _medications.value.filterNot { it.id == id }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao remover medicação")

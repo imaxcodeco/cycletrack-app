@@ -88,7 +88,7 @@ class PartnerViewModel @Inject constructor(
     fun disconnect() {
         viewModelScope.launch {
             try {
-                _partner.value?.let { partnerRepository.deletePartner(it.id) }
+                _partner.value?.let { partnerRepository.deletePartner(userSession.currentUserId(), it.id) }
                 _partner.value = null
             } catch (e: Exception) {
                 Timber.e(e, "Error disconnecting partner")

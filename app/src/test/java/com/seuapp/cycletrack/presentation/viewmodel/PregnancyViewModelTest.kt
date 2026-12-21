@@ -127,7 +127,7 @@ class PregnancyViewModelTest {
         advanceUntilIdle()
 
         assertEquals(PregnancyStatus.ENDED, slot.captured.status)
-        coVerify(exactly = 0) { pregnancyRepository.deletePregnancy(any()) }
+        coVerify(exactly = 0) { pregnancyRepository.deletePregnancy(any(), any()) }
     }
 
     @Test
