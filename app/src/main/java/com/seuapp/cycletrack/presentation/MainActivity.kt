@@ -2,6 +2,7 @@ package com.seuapp.cycletrack.presentation
 
 import android.content.Context
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -43,6 +44,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Achado S01 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): sem isso,
+        // a miniatura em "Recentes" e capturas de tela/gravação expõem dados clínicos
+        // sensíveis (sintomas, gestação, relatórios) mesmo sem o app estar desbloqueado ou
+        // aberto. Única Activity do app — cobre todas as telas, não só as clínicas.
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         setContent {
             var attempt by remember { mutableIntStateOf(0) }
             var storageReady by remember { mutableStateOf<Boolean?>(null) }

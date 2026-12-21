@@ -5,11 +5,18 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- Nome real do arquivo de preferências que guarda a chave de criptografia do
-             Realm (ver RealmEncryption.PREFS_NAME) — "secure_prefs.xml" não corresponde a
-             nenhum arquivo gerado pelo app e não excluía nada. -->
+        <!-- Achado S03 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): allowlist
+             em vez de lista de exclusão — ReminderPrefs agora é um arquivo por usuária
+             ("cycletrack_reminders.<userId>.xml"), impossível de enumerar por nome fixo. -->
+        <include domain="sharedpref" path="cycletrack_prefs.xml" />
+        <include domain="sharedpref" path="cycletrack_onboarding.xml" />
+        <!-- Já excluído por padrão (fora da allowlist) — mantido explícito como defesa em
+             profundidade: guarda a chave de criptografia do Realm. -->
         <exclude domain="sharedpref" path="cycletrack_realm_key_prefs.xml" />
         <exclude domain="database" path="cycletrack_analytics.db" />
+        <exclude domain="database" path="cycletrack_analytics.db-wal" />
+        <exclude domain="database" path="cycletrack_analytics.db-shm" />
+        <exclude domain="database" path="cycletrack_analytics.db-journal" />
         <exclude domain="file" path="export/" />
         <!-- Banco Realm (ciclos, sintomas, perfil clínico, medicações, contraceptivos,
              parceiro). Mesmo criptografado em repouso, não deve ir para backup na nuvem. -->
@@ -18,7 +25,15 @@
         <exclude domain="file" path="default.realm.management/" />
     </cloud-backup>
     <device-transfer>
+        <!-- Mesma allowlist do cloud-backup acima, pelo mesmo motivo (S03): preferências de
+             lembrete e o banco auxiliar legado não podem ser copiados para o novo aparelho. -->
+        <include domain="sharedpref" path="cycletrack_prefs.xml" />
+        <include domain="sharedpref" path="cycletrack_onboarding.xml" />
         <exclude domain="sharedpref" path="cycletrack_realm_key_prefs.xml" />
+        <exclude domain="database" path="cycletrack_analytics.db" />
+        <exclude domain="database" path="cycletrack_analytics.db-wal" />
+        <exclude domain="database" path="cycletrack_analytics.db-shm" />
+        <exclude domain="database" path="cycletrack_analytics.db-journal" />
         <exclude domain="file" path="export/" />
         <exclude domain="file" path="default.realm" />
         <exclude domain="file" path="default.realm.lock" />

@@ -285,7 +285,8 @@ class BillingManager @Inject constructor(
                 return@forEach
             }
             if (!verifyPurchaseSignature(purchase)) {
-                Timber.w("Compra com assinatura inválida ignorada (token=${purchase.purchaseToken.take(8)}…)")
+                // Achado S02 da auditoria: nem um fragmento do purchaseToken deve ir ao log.
+                Timber.w("Compra com assinatura inválida ignorada")
                 return@forEach
             }
             entitled = true

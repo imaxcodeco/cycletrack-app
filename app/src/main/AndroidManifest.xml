@@ -38,23 +38,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Deep links -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="cycletrack" android:host="app" />
-            </intent-filter>
-
-            <!-- App Links -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="cycletrack.app" android:pathPrefix="/cycle" />
-                <data android:scheme="https" android:host="cycletrack.app" android:pathPrefix="/symptom" />
-                <data android:scheme="https" android:host="cycletrack.app" android:pathPrefix="/partner" />
-            </intent-filter>
+            <!--
+                Achado S04 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md):
+                filtros de deep link (esquema cycletrack://app e três caminhos https) foram
+                removidos — não havia nenhum roteamento correspondente no NavHost
+                (CycleTrackApp.kt), então um link recebido só abria a tela inicial sem
+                resolver o destino anunciado. O esquema customizado cycletrack:// também não
+                tem verificação de domínio: qualquer outro app pode registrar o mesmo
+                esquema e capturar a abertura desses links. Reintroduzir só junto com
+                roteamento real + App Links HTTPS verificado (assetlinks.json em
+                cycletrack.app), nunca para transportar credenciais ou dados de saúde.
+            -->
         </activity>
 
         <!-- ============ WorkManager: notificações de sync ============ -->
