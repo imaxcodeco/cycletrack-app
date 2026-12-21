@@ -43,6 +43,12 @@ class DeleteAllUserDataUseCaseImpl @Inject constructor(
         val userId = userSession.authenticatedUserId()
             ?: return Result.failure(IllegalStateException("Sessão indisponível"))
 
+        // Bloqueia novas escritas com este userId ANTES de iniciar a exclusão (achado A01 da
+        // auditoria): uma coroutine de gravação já em andamento em outra tela (ex. registro
+        // de sintoma suspenso aguardando I/O) pode retomar e ressuscitar um registro já
+        // apagado. Os DAOs consultam esse bloqueio antes de cada upsert.
+        userSession.blockWrites(userId)
+
         // Cada passo é tentado independentemente (best-effort): se um repositório falhar,
         // os demais ainda são tentados, para que uma única falha não deixe outros dados
         // clínicos igualmente sensíveis intocados. O primeiro erro encontrado é reportado

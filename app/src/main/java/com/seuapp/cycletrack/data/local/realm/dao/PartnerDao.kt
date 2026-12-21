@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.PartnerRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import io.realm.Sort
 import kotlinx.coroutines.Dispatchers
@@ -8,7 +9,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class PartnerDao @Inject constructor() {
+class PartnerDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     suspend fun getActivePartner(userId: String): PartnerRealm? = withContext(Dispatchers.IO) {
         try {
@@ -59,6 +62,10 @@ class PartnerDao @Inject constructor() {
     }
 
     suspend fun upsertPartner(partner: PartnerRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(partner.userId)) {
+            Timber.w("Gravação de parceiro bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx -> tx.insertOrUpdate(partner) }

@@ -1,13 +1,16 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.SymptomRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class SymptomDao @Inject constructor() {
+class SymptomDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     suspend fun getSymptoms(userId: String): List<SymptomRealm> = withContext(Dispatchers.IO) {
         try {
@@ -91,6 +94,10 @@ class SymptomDao @Inject constructor() {
     }
 
     suspend fun upsertSymptom(symptom: SymptomRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(symptom.userId)) {
+            Timber.w("Gravação de sintoma bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
@@ -105,11 +112,16 @@ class SymptomDao @Inject constructor() {
     }
 
     suspend fun upsertSymptoms(symptoms: List<SymptomRealm>) = withContext(Dispatchers.IO) {
+        val allowed = symptoms.filterNot { userSession.isWriteBlocked(it.userId) }
+        if (allowed.isEmpty()) {
+            if (symptoms.isNotEmpty()) Timber.w("Gravação de sintomas bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
-                    symptoms.forEach { preserveDeletedAtTombstone(tx, it) }
-                    tx.insertOrUpdate(symptoms)
+                    allowed.forEach { preserveDeletedAtTombstone(tx, it) }
+                    tx.insertOrUpdate(allowed)
                 }
             }
         } catch (e: Exception) {

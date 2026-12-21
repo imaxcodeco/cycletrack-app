@@ -1,6 +1,7 @@
 package com.seuapp.cycletrack.data.local.realm.dao
 
 import com.seuapp.cycletrack.data.local.realm.entities.MedicationRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import io.realm.Realm
 import io.realm.Sort
 import kotlinx.coroutines.Dispatchers
@@ -8,7 +9,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
-class MedicationDao @Inject constructor() {
+class MedicationDao @Inject constructor(
+    private val userSession: UserSession,
+) {
 
     suspend fun getMedications(userId: String): List<MedicationRealm> = withContext(Dispatchers.IO) {
         try {
@@ -28,6 +31,10 @@ class MedicationDao @Inject constructor() {
     }
 
     suspend fun upsertMedication(medication: MedicationRealm) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(medication.userId)) {
+            Timber.w("Gravação de medicação bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->

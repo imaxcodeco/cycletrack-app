@@ -21,8 +21,8 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideCycleRepository(cycleDao: CycleDao): CycleRepository {
-        return CycleRepositoryImpl(cycleDao)
+    fun provideCycleRepository(cycleDao: CycleDao, userSession: UserSession): CycleRepository {
+        return CycleRepositoryImpl(cycleDao, userSession)
     }
 
     @Provides
@@ -63,8 +63,9 @@ object RepositoryModule {
     fun provideContraceptiveRepository(
         contraceptiveMethodDao: ContraceptiveMethodDao,
         contraceptiveEventDao: ContraceptiveEventDao,
+        userSession: UserSession,
     ): ContraceptiveRepository {
-        return ContraceptiveRepositoryImpl(contraceptiveMethodDao, contraceptiveEventDao)
+        return ContraceptiveRepositoryImpl(contraceptiveMethodDao, contraceptiveEventDao, userSession)
     }
 
     @Provides

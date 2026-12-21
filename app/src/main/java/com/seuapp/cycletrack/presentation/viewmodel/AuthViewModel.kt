@@ -10,7 +10,7 @@ import com.seuapp.cycletrack.domain.usecase.DeleteAllUserDataUseCase
 import com.seuapp.cycletrack.domain.usecase.impl.AccountDeletionRequiresReauthException
 import com.seuapp.cycletrack.domain.usecase.impl.AccountDeletionException
 import com.seuapp.cycletrack.domain.usecase.impl.LocalDataDeletionException
-import com.seuapp.cycletrack.domain.usecase.GetCurrentUserUseCase
+import com.seuapp.cycletrack.domain.usecase.ObserveAuthStateUseCase
 import com.seuapp.cycletrack.domain.usecase.SignInUseCase
 import com.seuapp.cycletrack.domain.usecase.SignInRequest
 import com.seuapp.cycletrack.domain.usecase.SignOutUseCase
@@ -29,7 +29,7 @@ class AuthViewModel @Inject constructor(
     private val signUpUseCase: SignUpUseCase,
     private val signInUseCase: SignInUseCase,
     private val signOutUseCase: SignOutUseCase,
-    private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val observeAuthStateUseCase: ObserveAuthStateUseCase,
     private val deleteAllUserDataUseCase: DeleteAllUserDataUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -56,7 +56,18 @@ class AuthViewModel @Inject constructor(
     val isDeletingAllData: StateFlow<Boolean> = _isDeletingAllData
 
     init {
-        checkCurrentUser()
+        // Achado A05 da auditoria: antes, o estado de autenticação da UI só mudava em
+        // resposta a ações locais (signIn/signUp/signOut), nunca acompanhando o Firebase em
+        // si — uma sessão invalidada remotamente (ex. token revogado, logout em outro
+        // dispositivo) deixava a UI "autenticada" mesmo sem sessão real. Observar o fluxo do
+        // Firebase diretamente mantém a UI alinhada à fonte de verdade a qualquer momento,
+        // não só logo após uma ação explícita.
+        viewModelScope.launch {
+            observeAuthStateUseCase().collect { state ->
+                _authState.value = state
+                _isCheckingSession.value = false
+            }
+        }
     }
 
     fun signUp(email: String, password: String, name: String) {
@@ -107,40 +118,27 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    suspend fun signOut() {
-        try {
+    /**
+     * Retorna true somente se o sign-out local do Firebase foi confirmado. A tela de
+     * Perfil só deve navegar para fora da área autenticada quando o retorno for true (achado
+     * A05 da auditoria: antes, a navegação acontecia incondicionalmente após chamar esta
+     * função, mesmo que o sign-out tivesse falhado).
+     */
+    suspend fun signOut(): Boolean {
+        return try {
             _isLoading.value = true
             val result = signOutUseCase()
 
             result.onSuccess {
-                _authState.value = AuthState.Unauthenticated
                 _signUpError.value = null
                 _signInError.value = null
                 Timber.d("Sign-out realizado com sucesso")
             }.onFailure { e ->
                 Timber.e(e, "Erro no sign-out")
             }
+            result.isSuccess
         } finally {
             _isLoading.value = false
-        }
-    }
-
-    private fun checkCurrentUser() {
-        viewModelScope.launch {
-            try {
-                val user = getCurrentUserUseCase()
-                if (user != null) {
-                    _authState.value = AuthState.Authenticated(user)
-                    Timber.d("Usuário já autenticado")
-                } else {
-                    _authState.value = AuthState.Unauthenticated
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao verificar usuário atual")
-                _authState.value = AuthState.Unauthenticated
-            } finally {
-                _isCheckingSession.value = false
-            }
         }
     }
 

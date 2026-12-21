@@ -10,6 +10,7 @@ import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveEventType
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodStatus
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodType
+import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.repository.ContraceptiveRepository
 import io.realm.Realm
 import java.time.LocalDate
@@ -23,6 +24,7 @@ import timber.log.Timber
 class ContraceptiveRepositoryImpl @Inject constructor(
     private val methodDao: ContraceptiveMethodDao,
     private val eventDao: ContraceptiveEventDao,
+    private val userSession: UserSession,
 ) : ContraceptiveRepository {
 
     override suspend fun getMethods(userId: String): List<ContraceptiveMethod> =
@@ -32,6 +34,10 @@ class ContraceptiveRepositoryImpl @Inject constructor(
         methodDao.getActiveMethod(userId)?.toDomain()
 
     override suspend fun switchActiveMethod(newMethod: ContraceptiveMethod) = withContext(Dispatchers.IO) {
+        if (userSession.isWriteBlocked(newMethod.userId)) {
+            Timber.w("Troca de método contraceptivo bloqueada: usuária em exclusão/logout")
+            return@withContext
+        }
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->

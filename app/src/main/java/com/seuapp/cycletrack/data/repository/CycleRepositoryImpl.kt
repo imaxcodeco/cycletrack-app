@@ -2,6 +2,7 @@ package com.seuapp.cycletrack.data.repository
 
 import com.seuapp.cycletrack.data.local.realm.dao.CycleDao
 import com.seuapp.cycletrack.data.local.realm.entities.CycleRealm
+import com.seuapp.cycletrack.data.session.UserSession
 import com.seuapp.cycletrack.domain.model.Cycle
 import com.seuapp.cycletrack.domain.repository.CycleRepository
 import com.seuapp.cycletrack.domain.usecase.PeriodRegistration
@@ -13,9 +14,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 import javax.inject.Inject
+import timber.log.Timber
 
 class CycleRepositoryImpl @Inject constructor(
-    private val cycleDao: CycleDao
+    private val cycleDao: CycleDao,
+    private val userSession: UserSession,
 ) : CycleRepository {
 
     override fun getCycles(userId: String): Flow<List<Cycle>> {
@@ -61,6 +64,14 @@ class CycleRepositoryImpl @Inject constructor(
     override suspend fun recordPeriodStart(userId: String, date: LocalDate): PeriodRegistration =
         withContext(Dispatchers.IO) {
             require(!date.isAfter(LocalDate.now()))
+            if (userSession.isWriteBlocked(userId)) {
+                // Usuária em exclusão/logout (achado A01 da auditoria): não há um estado de
+                // PeriodRegistration para "bloqueado", então ALREADY_RECORDED é o mais
+                // próximo em significado (nenhuma escrita nova ocorreu) sem inventar um
+                // status que a UI não trataria.
+                Timber.w("Registro de menstruação bloqueado: usuária em exclusão/logout")
+                return@withContext PeriodRegistration.ALREADY_RECORDED
+            }
             Realm.getDefaultInstance().use { realm ->
                 lateinit var result: PeriodRegistration
                 realm.executeTransaction { transaction ->
