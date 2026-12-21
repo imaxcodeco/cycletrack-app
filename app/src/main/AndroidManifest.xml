@@ -57,20 +57,15 @@
             </intent-filter>
         </activity>
 
-        <!-- ============ Hilt / App Startup ============ -->
-        <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            android:exported="false"
-            tools:node="merge">
-            <!-- WorkManager: inicialização customizada -->
-            <meta-data
-                android:name="androidx.work.WorkManagerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" />
-        </provider>
-
         <!-- ============ WorkManager: notificações de sync ============ -->
+        <!--
+            O inicializador padrão do WorkManagerInitializer (via androidx-startup) fica
+            ativo. CycleTrackApplication implementa Configuration.Provider (achado L01 da
+            auditoria, docs/reviews/2026-12-18-codex-full-audit.md): antes, o inicializador
+            automático era removido aqui sem nenhuma inicialização manual equivalente, o que
+            fazia WorkManager.getInstance(context) falhar em runtime em qualquer tentativa de
+            agendar um lembrete.
+        -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

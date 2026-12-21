@@ -2,6 +2,7 @@ package com.seuapp.cycletrack
 
 import android.app.Application
 import android.content.Context
+import androidx.work.Configuration
 import com.seuapp.cycletrack.data.local.realm.RealmEncryption
 import com.seuapp.cycletrack.util.AppLanguage
 import dagger.hilt.android.HiltAndroidApp
@@ -14,7 +15,17 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 @HiltAndroidApp
-class CycleTrackApplication : Application() {
+class CycleTrackApplication : Application(), Configuration.Provider {
+
+    // Achado L01 da auditoria (docs/reviews/2026-12-18-codex-full-audit.md): o manifest
+    // removia o inicializador automático do WorkManager sem nenhuma inicialização manual
+    // equivalente, então WorkManager.getInstance(context) lançava exceção em runtime em
+    // qualquer tentativa de agendar um lembrete (dica diária, menstruação, ovulação,
+    // contraceptivos). ReminderWorker é um CoroutineWorker simples sem dependências
+    // injetadas (ver comentário na própria classe), então a configuração padrão do
+    // WorkManager basta — não precisa de um WorkerFactory customizado para Hilt.
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
     private val storageLock = Mutex()
     private var storageReady = false
 

@@ -222,7 +222,7 @@ fun AddContraceptiveMethodScreen(
                     )
                 }
             }
-            if (t.isInjectable) {
+            if (t.isInjectable || t.isPatch || t.isRing) {
                 item {
                     DateField(
                         label = stringResource(R.string.contraceptive_form_last_application_date_label),
@@ -282,9 +282,9 @@ fun AddContraceptiveMethodScreen(
                         expectedRemovalDate = expectedRemovalDate.takeIf { t.isImplant || t.isIud },
                         dosage = dosage.trim().takeIf { t.isPill } ?: "",
                         regimen = regimen.trim().takeIf { t.isPill } ?: "",
-                        lastApplicationDate = lastApplicationDate.takeIf { t.isInjectable },
-                        intervalDays = intervalDaysText.toIntOrNull().takeIf { t.isInjectable },
-                        nextApplicationDate = if (t.isInjectable) {
+                        lastApplicationDate = lastApplicationDate.takeIf { t.isInjectable || t.isPatch || t.isRing },
+                        intervalDays = intervalDaysText.toIntOrNull().takeIf { t.isInjectable || t.isPatch || t.isRing },
+                        nextApplicationDate = if (t.isInjectable || t.isPatch || t.isRing) {
                             val last = lastApplicationDate
                             val interval = intervalDaysText.toIntOrNull()
                             if (last != null && interval != null) last.plusDays(interval.toLong()) else null
