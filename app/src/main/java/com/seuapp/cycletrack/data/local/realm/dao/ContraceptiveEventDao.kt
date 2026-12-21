@@ -30,19 +30,31 @@ class ContraceptiveEventDao @Inject constructor() {
     suspend fun upsertEvent(event: ContraceptiveEventRealm) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(event) }
+                r.executeTransaction { tx ->
+                    // Preserva o tombstone de exclusão: um upsert comum não deve ressuscitar
+                    // um evento já apagado.
+                    val existingDeletedAt = tx.where(ContraceptiveEventRealm::class.java)
+                        .equalTo("id", event.id)
+                        .findFirst()
+                        ?.deletedAt
+                    if (existingDeletedAt != null && existingDeletedAt != 0L) {
+                        event.deletedAt = existingDeletedAt
+                    }
+                    tx.insertOrUpdate(event)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar o evento contraceptivo")
         }
     }
 
-    suspend fun deleteEvent(id: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteEvent(userId: String, id: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
                     tx.where(ContraceptiveEventRealm::class.java)
                         .equalTo("id", id)
+                        .equalTo("userId", userId)
                         .findFirst()
                         ?.deletedAt = System.currentTimeMillis()
                 }

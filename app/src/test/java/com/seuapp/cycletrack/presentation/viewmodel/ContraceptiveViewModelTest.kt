@@ -91,41 +91,35 @@ class ContraceptiveViewModelTest {
     }
 
     @Test
-    fun `primeiro cadastro - registra evento START e nao encerra nenhum metodo anterior`() = runTest(dispatcher) {
+    fun `switchMethod - delega a troca inteira ao repositorio numa unica operacao atomica`() = runTest(dispatcher) {
         advanceUntilIdle() // load() inicial, sem método ativo
 
         val newMethod = method()
-        val savedEvent = slot<ContraceptiveEvent>()
-        coEvery { contraceptiveRepository.upsertEvent(capture(savedEvent)) } returns Unit
+        val savedMethod = slot<ContraceptiveMethod>()
+        coEvery { contraceptiveRepository.switchActiveMethod(capture(savedMethod)) } returns Unit
 
         viewModel.switchMethod(newMethod)
         advanceUntilIdle()
 
-        assertEquals(ContraceptiveEventType.START, savedEvent.captured.type)
-        coVerify(exactly = 1) { contraceptiveRepository.upsertMethod(any()) }
+        // A decisão START/SWITCH e o encerramento do método anterior passaram a ser
+        // responsabilidade do repositório (lidos transacionalmente do banco, não de um
+        // estado em memória do ViewModel) — ver ContraceptiveRepositoryImpl.switchActiveMethod.
+        coVerify(exactly = 1) { contraceptiveRepository.switchActiveMethod(any()) }
+        assertEquals(newMethod.id, savedMethod.captured.id)
+        assertEquals(userId, savedMethod.captured.userId)
+        coVerify(exactly = 0) { contraceptiveRepository.upsertMethod(any()) }
+        coVerify(exactly = 0) { contraceptiveRepository.upsertEvent(any()) }
     }
 
     @Test
-    fun `trocar metodo - encerra o anterior na data de inicio do novo e registra SWITCH`() = runTest(dispatcher) {
-        val previous = method(id = "previous", startDate = start)
-        coEvery { contraceptiveRepository.getMethods(userId) } returns listOf(previous)
-        viewModel.load()
-        advanceUntilIdle()
-
-        val newStart = start.plusDays(90)
-        val newMethod = method(id = "new", startDate = newStart)
-        val savedMethods = mutableListOf<ContraceptiveMethod>()
-        coEvery { contraceptiveRepository.upsertMethod(capture(savedMethods)) } returns Unit
-        val savedEvent = slot<ContraceptiveEvent>()
-        coEvery { contraceptiveRepository.upsertEvent(capture(savedEvent)) } returns Unit
+    fun `switchMethod - reagenda lembretes e recarrega apos a troca`() = runTest(dispatcher) {
+        val newMethod = method(id = "new", startDate = start.plusDays(90))
+        coEvery { contraceptiveRepository.switchActiveMethod(any()) } returns Unit
 
         viewModel.switchMethod(newMethod)
         advanceUntilIdle()
 
-        assertEquals(ContraceptiveEventType.SWITCH, savedEvent.captured.type)
-        val endedPrevious = savedMethods.first { it.id == previous.id }
-        assertEquals(ContraceptiveMethodStatus.ENDED, endedPrevious.status)
-        assertEquals(newStart, endedPrevious.endDate)
+        coVerify(exactly = 1) { reminderManager.rescheduleForMethod(match { it.id == "new" }) }
     }
 
     @Test
@@ -193,7 +187,7 @@ class ContraceptiveViewModelTest {
 
         val date = LocalDate.of(2026, 2, 1)
         coEvery { contraceptiveRepository.upsertEvent(any()) } returns Unit
-        coEvery { contraceptiveRepository.deleteEvent(any()) } returns Unit
+        coEvery { contraceptiveRepository.deleteEvent(any(), any()) } returns Unit
 
         viewModel.toggleQuickEvent(ContraceptiveEventType.PILL_TAKEN, date)
         advanceUntilIdle()

@@ -46,12 +46,13 @@ class PregnancyDao @Inject constructor() {
         }
     }
 
-    suspend fun getPregnancy(pregnancyId: String): PregnancyRealm? = withContext(Dispatchers.IO) {
+    suspend fun getPregnancy(userId: String, pregnancyId: String): PregnancyRealm? = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.refresh()
                 r.where(PregnancyRealm::class.java)
                     .equalTo("id", pregnancyId)
+                    .equalTo("userId", userId)
                     .equalTo("deletedAt", 0L)
                     .findFirst()
                     ?.let { r.copyFromRealm(it) }
@@ -65,7 +66,18 @@ class PregnancyDao @Inject constructor() {
     suspend fun upsertPregnancy(pregnancy: PregnancyRealm) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(pregnancy) }
+                r.executeTransaction { tx ->
+                    // Preserva o tombstone de exclusão: um upsert comum não deve ressuscitar
+                    // uma gestação já apagada.
+                    val existingDeletedAt = tx.where(PregnancyRealm::class.java)
+                        .equalTo("id", pregnancy.id)
+                        .findFirst()
+                        ?.deletedAt
+                    if (existingDeletedAt != null && existingDeletedAt != 0L) {
+                        pregnancy.deletedAt = existingDeletedAt
+                    }
+                    tx.insertOrUpdate(pregnancy)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar a gestação")
@@ -73,12 +85,13 @@ class PregnancyDao @Inject constructor() {
         }
     }
 
-    suspend fun deletePregnancy(id: String) = withContext(Dispatchers.IO) {
+    suspend fun deletePregnancy(userId: String, id: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
                     tx.where(PregnancyRealm::class.java)
                         .equalTo("id", id)
+                        .equalTo("userId", userId)
                         .findFirst()
                         ?.deletedAt = System.currentTimeMillis()
                 }

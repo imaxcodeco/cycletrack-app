@@ -11,8 +11,14 @@ import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethod
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodStatus
 import com.seuapp.cycletrack.domain.model.contraceptive.ContraceptiveMethodType
 import com.seuapp.cycletrack.domain.repository.ContraceptiveRepository
+import io.realm.Realm
 import java.time.LocalDate
+import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 class ContraceptiveRepositoryImpl @Inject constructor(
     private val methodDao: ContraceptiveMethodDao,
@@ -25,12 +31,47 @@ class ContraceptiveRepositoryImpl @Inject constructor(
     override suspend fun getActiveMethod(userId: String): ContraceptiveMethod? =
         methodDao.getActiveMethod(userId)?.toDomain()
 
+    override suspend fun switchActiveMethod(newMethod: ContraceptiveMethod) = withContext(Dispatchers.IO) {
+        try {
+            Realm.getDefaultInstance().use { r ->
+                r.executeTransaction { tx ->
+                    val previous = tx.where(ContraceptiveMethodRealm::class.java)
+                        .equalTo("userId", newMethod.userId)
+                        .equalTo("statusKey", ContraceptiveMethodStatus.ACTIVE.key)
+                        .equalTo("deletedAt", 0L)
+                        .notEqualTo("id", newMethod.id)
+                        .findFirst()
+                    val eventType = if (previous != null) {
+                        previous.statusKey = ContraceptiveMethodStatus.ENDED.key
+                        previous.endDate = newMethod.startDate.toEpochDay()
+                        ContraceptiveEventType.SWITCH
+                    } else {
+                        ContraceptiveEventType.START
+                    }
+                    tx.insertOrUpdate(newMethod.toRealm())
+                    tx.insertOrUpdate(
+                        ContraceptiveEvent(
+                            id = UUID.randomUUID().toString(),
+                            userId = newMethod.userId,
+                            methodId = newMethod.id,
+                            type = eventType,
+                            date = newMethod.startDate,
+                        ).toRealm(),
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Falha ao trocar o método contraceptivo")
+            throw e
+        }
+    }
+
     override suspend fun upsertMethod(method: ContraceptiveMethod) {
         methodDao.upsertMethod(method.toRealm())
     }
 
-    override suspend fun deleteMethod(id: String) {
-        methodDao.deleteMethod(id)
+    override suspend fun deleteMethod(userId: String, id: String) {
+        methodDao.deleteMethod(userId, id)
     }
 
     override suspend fun getEvents(userId: String): List<ContraceptiveEvent> =
@@ -40,13 +81,31 @@ class ContraceptiveRepositoryImpl @Inject constructor(
         eventDao.upsertEvent(event.toRealm())
     }
 
-    override suspend fun deleteEvent(id: String) {
-        eventDao.deleteEvent(id)
+    override suspend fun deleteEvent(userId: String, id: String) {
+        eventDao.deleteEvent(userId, id)
     }
 
+    /**
+     * Tenta excluir métodos e eventos de forma independente: uma falha num deles não deve
+     * impedir a tentativa no outro — ambos são dados sensíveis sob a LGPD.
+     */
     override suspend fun hardDeleteAllForUser(userId: String) {
-        methodDao.hardDeleteAllForUser(userId)
-        eventDao.hardDeleteAllForUser(userId)
+        var firstError: Exception? = null
+        try {
+            methodDao.hardDeleteAllForUser(userId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            firstError = e
+        }
+        try {
+            eventDao.hardDeleteAllForUser(userId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (firstError == null) firstError = e
+        }
+        firstError?.let { throw it }
     }
 
     // ---- Mapeamentos ----

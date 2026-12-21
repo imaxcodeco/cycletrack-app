@@ -30,19 +30,31 @@ class MedicationDao @Inject constructor() {
     suspend fun upsertMedication(medication: MedicationRealm) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
-                r.executeTransaction { tx -> tx.insertOrUpdate(medication) }
+                r.executeTransaction { tx ->
+                    // Preserva o tombstone de exclusão: um upsert comum não deve ressuscitar
+                    // uma medicação já apagada.
+                    val existingDeletedAt = tx.where(MedicationRealm::class.java)
+                        .equalTo("id", medication.id)
+                        .findFirst()
+                        ?.deletedAt
+                    if (existingDeletedAt != null && existingDeletedAt != 0L) {
+                        medication.deletedAt = existingDeletedAt
+                    }
+                    tx.insertOrUpdate(medication)
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Falha ao salvar a medicação")
         }
     }
 
-    suspend fun deleteMedication(id: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteMedication(userId: String, id: String) = withContext(Dispatchers.IO) {
         try {
             Realm.getDefaultInstance().use { r ->
                 r.executeTransaction { tx ->
                     tx.where(MedicationRealm::class.java)
                         .equalTo("id", id)
+                        .equalTo("userId", userId)
                         .findFirst()
                         ?.deletedAt = System.currentTimeMillis()
                 }

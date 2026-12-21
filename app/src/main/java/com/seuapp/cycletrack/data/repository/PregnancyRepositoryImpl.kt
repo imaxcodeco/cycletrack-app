@@ -18,15 +18,15 @@ class PregnancyRepositoryImpl @Inject constructor(
     override suspend fun getPregnancies(userId: String): List<Pregnancy> =
         dao.getPregnancies(userId).map { it.toDomain() }
 
-    override suspend fun getPregnancy(id: String): Pregnancy? =
-        dao.getPregnancy(id)?.toDomain()
+    override suspend fun getPregnancy(userId: String, id: String): Pregnancy? =
+        dao.getPregnancy(userId, id)?.toDomain()
 
     override suspend fun upsertPregnancy(pregnancy: Pregnancy) {
         dao.upsertPregnancy(pregnancy.toRealm())
     }
 
-    override suspend fun deletePregnancy(id: String) {
-        dao.deletePregnancy(id)
+    override suspend fun deletePregnancy(userId: String, id: String) {
+        dao.deletePregnancy(userId, id)
     }
 
     override suspend fun hardDeleteAllForUser(userId: String) {

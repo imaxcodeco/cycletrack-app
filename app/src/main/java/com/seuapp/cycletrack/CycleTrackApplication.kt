@@ -62,6 +62,20 @@ class CycleTrackApplication : Application() {
             // Migração aditiva: as entidades novas (ClinicalProfileRealm, MedicationRealm)
             // são criadas automaticamente pelo Realm. Nenhuma entidade existente muda, então
             // os registros antigos (ciclos, sintomas, perfil) são preservados.
+            //
+            // NOTA (achados D02/D04 da auditoria, docs/reviews/2026-12-18-codex-full-audit.md):
+            // D02 — a migração v2→v3 não transformou PregnancyRealm (que teria existido antes
+            // com só id+userId). Pelo histórico do git, o commit que expandiu o schema é o
+            // MESMO que desbloqueou o primeiro envio ao Play Console — ou seja, a forma antiga
+            // provavelmente nunca chegou a uma instalação real publicada (só builds de dev
+            // bloqueados de envio). Risco residual: dispositivos de teste do próprio
+            // desenvolvedor que não foram reinstalados desde então.
+            // D04 — PartnerRealm.userId/UserProfileRealm.email sem índice; Realm local é por
+            // usuário (uma linha cada), então o ganho de indexar é praticamente nulo.
+            // Ambos ficaram de fora desta leva: exigem teste de migração em dispositivo real
+            // (emulador/fixture de banco antigo), que não está disponível nesta sessão —
+            // erro de schema numa migração só aparece em runtime (crash ao abrir o banco),
+            // não em tempo de compilação, e atinge 100% das usuárias que atualizarem o app.
             .migration { _, _, _ -> }
             .build()
 

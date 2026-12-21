@@ -86,7 +86,7 @@ class SymptomViewModel @Inject constructor(
                 val id = "${userId}_${date.toEpochDay()}_${category}_$name"
                 val existing = _symptoms.value.find { it.id == id }
                 if (existing != null) {
-                    symptomRepository.deleteSymptom(id)
+                    symptomRepository.deleteSymptom(userId, id)
                     if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                 } else {
                     val symptom = Symptom(
@@ -118,7 +118,7 @@ class SymptomViewModel @Inject constructor(
                 val userId = userSession.currentUserId()
                 val id = "${userId}_${date.toEpochDay()}_${category}_$name"
                 if (severity == null) {
-                    symptomRepository.deleteSymptom(id)
+                    symptomRepository.deleteSymptom(userId, id)
                     if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                     return@launch
                 }
@@ -153,7 +153,7 @@ class SymptomViewModel @Inject constructor(
                 val userId = userSession.currentUserId()
                 val id = "${userId}_${date.toEpochDay()}_measurement_$category"
                 if (value == null) {
-                    symptomRepository.deleteSymptom(id)
+                    symptomRepository.deleteSymptom(userId, id)
                     if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                     return@launch
                 }
@@ -201,7 +201,7 @@ class SymptomViewModel @Inject constructor(
                 val id = "${userId}_${date.toEpochDay()}_note"
                 val trimmed = text.trim()
                 if (trimmed.isEmpty()) {
-                    symptomRepository.deleteSymptom(id)
+                    symptomRepository.deleteSymptom(userId, id)
                     if (displayedDate == date) _symptoms.value = _symptoms.value.filterNot { it.id == id }
                     return@launch
                 }

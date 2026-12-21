@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
-import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -65,8 +64,14 @@ class ContraceptiveViewModel @Inject constructor(
                 _events.value = contraceptiveRepository.getEvents(userId)
 
                 _comparison.value = if (active != null && (active.type.isImplant || active.type.isIud)) {
-                    val symptoms = symptomRepository.getAllSymptoms(userId)
-                    ContraceptiveComparisonCalculator.build(symptoms, active.startDate)
+                    val today = LocalDate.now()
+                    val windowDays = ContraceptiveComparisonCalculator.DEFAULT_WINDOW_DAYS.toLong()
+                    val symptoms = symptomRepository.getSymptomsInRange(
+                        userId,
+                        active.startDate.minusDays(windowDays).toEpochDay(),
+                        minOf(today, active.startDate.plusDays(windowDays - 1)).toEpochDay(),
+                    )
+                    ContraceptiveComparisonCalculator.build(symptoms, active.startDate, today)
                 } else {
                     null
                 }
@@ -106,32 +111,9 @@ class ContraceptiveViewModel @Inject constructor(
             try {
                 val userId = userSession.currentUserId()
                 val methodWithUser = newMethod.copy(userId = userId)
-                val previous = _activeMethod.value
-                if (previous != null && previous.id != methodWithUser.id) {
-                    contraceptiveRepository.upsertMethod(
-                        previous.copy(status = ContraceptiveMethodStatus.ENDED, endDate = methodWithUser.startDate),
-                    )
-                    contraceptiveRepository.upsertEvent(
-                        ContraceptiveEvent(
-                            id = UUID.randomUUID().toString(),
-                            userId = userId,
-                            methodId = methodWithUser.id,
-                            type = ContraceptiveEventType.SWITCH,
-                            date = methodWithUser.startDate,
-                        ),
-                    )
-                } else {
-                    contraceptiveRepository.upsertEvent(
-                        ContraceptiveEvent(
-                            id = UUID.randomUUID().toString(),
-                            userId = userId,
-                            methodId = methodWithUser.id,
-                            type = ContraceptiveEventType.START,
-                            date = methodWithUser.startDate,
-                        ),
-                    )
-                }
-                contraceptiveRepository.upsertMethod(methodWithUser)
+                // Troca inteira (encerrar anterior + evento + novo método) numa única
+                // transação no repositório — evita estado parcial se uma etapa falhar.
+                contraceptiveRepository.switchActiveMethod(methodWithUser)
                 reminderManager.rescheduleForMethod(methodWithUser)
                 load()
             } catch (e: Exception) {
@@ -143,7 +125,7 @@ class ContraceptiveViewModel @Inject constructor(
     fun deleteMethod(id: String) {
         viewModelScope.launch {
             try {
-                contraceptiveRepository.deleteMethod(id)
+                contraceptiveRepository.deleteMethod(userSession.currentUserId(), id)
                 if (_activeMethod.value?.id == id) reminderManager.cancelAll()
                 load()
             } catch (e: Exception) {
@@ -189,7 +171,7 @@ class ContraceptiveViewModel @Inject constructor(
                 val id = quickEventId(userId, type, date)
                 val existing = _events.value.find { it.id == id }
                 if (existing != null) {
-                    contraceptiveRepository.deleteEvent(id)
+                    contraceptiveRepository.deleteEvent(userId, id)
                     _events.value = _events.value.filterNot { it.id == id }
                 } else {
                     val event = ContraceptiveEvent(id = id, userId = userId, methodId = active.id, type = type, date = date)

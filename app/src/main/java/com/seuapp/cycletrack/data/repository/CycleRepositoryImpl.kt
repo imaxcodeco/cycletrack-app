@@ -25,8 +25,8 @@ class CycleRepositoryImpl @Inject constructor(
     override suspend fun getAllCycles(userId: String): List<Cycle> =
         cycleDao.getCycles(userId).map { it.toDomain() }
 
-    override suspend fun getCycle(cycleId: String): Cycle? {
-        val realmCycle = cycleDao.getCycle(cycleId) ?: return null
+    override suspend fun getCycle(userId: String, cycleId: String): Cycle? {
+        val realmCycle = cycleDao.getCycle(userId, cycleId) ?: return null
         return realmCycle.toDomain()
     }
 
@@ -90,12 +90,12 @@ class CycleRepositoryImpl @Inject constructor(
         cycleDao.upsertCycles(realmCycles)
     }
 
-    override suspend fun deleteCycle(cycleId: String) {
-        cycleDao.deleteCycle(cycleId)
+    override suspend fun deleteCycle(userId: String, cycleId: String) {
+        cycleDao.deleteCycle(userId, cycleId)
     }
 
-    override suspend fun hardDeleteCycle(cycleId: String) {
-        cycleDao.hardDeleteCycle(cycleId)
+    override suspend fun hardDeleteCycle(userId: String, cycleId: String) {
+        cycleDao.hardDeleteCycle(userId, cycleId)
     }
 
     override suspend fun hardDeleteAllForUser(userId: String) {

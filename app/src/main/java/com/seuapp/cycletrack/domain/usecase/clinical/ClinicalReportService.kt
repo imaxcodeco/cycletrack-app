@@ -29,7 +29,10 @@ class ClinicalReportService @Inject constructor(
         val profile = clinicalRepository.getClinicalProfile(userId)
         val medications = clinicalRepository.getMedications(userId)
         val cycles = cycleRepository.getRecentCycles(userId, MAX_CYCLES)
-        val symptoms = symptomRepository.getAllSymptoms(userId)
+        // Só os sintomas do próprio período do relatório — o comparativo contraceptivo
+        // (calculado dentro de ClinicalReportCalculator.build) já é restrito a essa mesma
+        // janela, então carregar o histórico completo não traria nenhum dado a mais.
+        val symptoms = symptomRepository.getSymptomsInRange(userId, periodStart.toEpochDay(), periodEnd.toEpochDay())
         val contraceptiveMethods = contraceptiveRepository.getMethods(userId)
         val contraceptiveEvents = contraceptiveRepository.getEvents(userId)
         return ClinicalReportCalculator.build(

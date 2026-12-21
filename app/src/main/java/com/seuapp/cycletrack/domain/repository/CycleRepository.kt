@@ -11,7 +11,7 @@ interface CycleRepository {
 
     suspend fun getAllCycles(userId: String): List<Cycle>
 
-    suspend fun getCycle(cycleId: String): Cycle?
+    suspend fun getCycle(userId: String, cycleId: String): Cycle?
 
     suspend fun getLatestCycle(userId: String): Cycle?
 
@@ -30,9 +30,9 @@ interface CycleRepository {
 
     suspend fun upsertCycles(cycles: List<Cycle>)
 
-    suspend fun deleteCycle(cycleId: String)
+    suspend fun deleteCycle(userId: String, cycleId: String)
 
-    suspend fun hardDeleteCycle(cycleId: String)
+    suspend fun hardDeleteCycle(userId: String, cycleId: String)
 
     /** Remove definitivamente todos os ciclos da usuária (exclusão de conta/dados — LGPD). */
     suspend fun hardDeleteAllForUser(userId: String)
