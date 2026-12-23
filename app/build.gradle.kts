@@ -11,10 +11,16 @@ plugins {
     id("org.jlleitschuh.gradle.ktlint")
 }
 
-// Verifica se o keystore de release existe (para evitar falha em builds locais)
+// Verifica se o keystore de release existe (para evitar falha em builds locais).
+// rootProject.file(...) resolve sempre a partir da raiz do repositório, não do módulo
+// app/ — antes usava file(...) (relativo a app/), então o KEYSTORE_PATH do CI
+// ("keystore/release.keystore", relativo à raiz) resolvia para "app/keystore/release.keystore"
+// (inexistente), releaseKeystoreExists dava false, o signingConfig nunca era atribuído ao
+// build type release, e o bundleRelease gerava um .aab sem assinatura nenhuma — sem
+// nenhum erro no build, só rejeitado depois pelo Play Console.
 val releaseKeystoreExists: Boolean = run {
-    val path = System.getenv("KEYSTORE_PATH") ?: "../keystore/release.keystore"
-    file(path).exists()
+    val path = System.getenv("KEYSTORE_PATH") ?: "keystore/release.keystore"
+    rootProject.file(path).exists()
 }
 
 android {
@@ -36,8 +42,8 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("KEYSTORE_PATH") ?: "../keystore/release.keystore"
-            storeFile = file(keystorePath)
+            val keystorePath = System.getenv("KEYSTORE_PATH") ?: "keystore/release.keystore"
+            storeFile = rootProject.file(keystorePath)
             storePassword = System.getenv("KEYSTORE_PASSWORD")
             keyAlias = System.getenv("KEY_ALIAS")
             keyPassword = System.getenv("KEY_PASSWORD")
